@@ -1,0 +1,4 @@
+Comment,Designator,Footprint,LCSC
+10u,"C1,C2,C3,C4",Capacitor_SMD:C_0805_2012Metric,C1713
+Conn_01x06,"J1,J2,J3,J4,J5,J6,J7,J8,J9,J10,J11,J12",Connector_PinHeader_2.54mm:PinHeader_2x03_P2.54mm_Vertical,C7501274
+HL118,"U1,U2,U3,U4",JLC:HL118,C42372074
