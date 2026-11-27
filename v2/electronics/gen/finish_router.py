@@ -296,7 +296,9 @@ class Grid:
             for sh in self.items.get(netname, []):
                 self.draw(win, sh, -1, j0, i0)
         blk = win > 0
-        e = int(round((EDGE + W_TRACK / 2) / RES))
+        # cells whose track would come within EDGE of the outline (the grid starts
+        # at the outside of the 0.1 mm Edge.Cuts line, its centre is 0.05 in)
+        e = int(math.ceil((EDGE + W_TRACK / 2 + 0.05) / RES - 1e-9))
         if j0 < e: blk[:, :e - j0, :] = True
         if i0 < e: blk[:, :, :e - i0] = True
         if j1 > self.ny - e: blk[:, (self.ny - e) - j0:, :] = True
