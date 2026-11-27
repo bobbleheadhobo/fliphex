@@ -55,47 +55,22 @@ class Part:
         return LCSC[self.kind][0]
 
 
-def pinwheel(rows, cols):
-    """Large boards spread the drivers over all four edges (two line groups
-    of 8 per side), small ones keep rows on the left and columns at the bottom.
-    MUST match firmware/core/src/layout.cpp. (FHX_PINWHEEL=0 turns it off in
-    the generator only, for routing experiments.)"""
-    if os.environ.get("FHX_PINWHEEL") == "0":
-        return False
-    return rows >= 16 and cols >= 16
-
-
 def shift_bits(rows, cols):
     """Bit index (within the module frame) of every driver line.
     MUST match firmware/core/src/layout.cpp module_type_fliphex().
 
-    The registers are chained in board order so that the chain and the
-    control bus follow the edges instead of zig-zagging across the board;
-    SET and RESET (H and L) registers of a line group sit side by side.
-    Small boards: row registers up the left edge (bottom rows first), then
-    column registers along the bottom edge. Large boards (pinwheel): once
-    around the board, bottom -> right -> top -> left. Register k holds frame
-    bits 8k..8k+7."""
+    The registers are chained in board order, starting next to the control
+    corner (bottom left): the row registers up the left edge (bottom rows
+    first), then the column registers along the bottom edge (left columns
+    first). SET and RESET (H and L) registers of a line group sit side by
+    side, so the chain and the control bus follow one L-shaped path instead
+    of zig-zagging across the board. Register k holds frame bits 8k..8k+7."""
     cr, rr = math.ceil(cols / 8), math.ceil(rows / 8)
     regs = []
-    if pinwheel(rows, cols):
-        # large boards: the drivers sit on all four edges (see make_pcb.plan):
-        # columns 0..C/2 on the bottom, rows R/2..R on the right, columns C/2..C
-        # on the top, rows 0..R/2 on the left. The chain runs once around.
-        ch, rh = cr // 2, rr // 2
-        for g in range(ch):
-            regs += [("col_h", 8 * g), ("col_l", 8 * g)]
-        for g in range(rh, rr):
-            regs += [("row_set", 8 * g), ("row_rst", 8 * g)]
-        for g in range(ch, cr):
-            regs += [("col_h", 8 * g), ("col_l", 8 * g)]
-        for g in range(rh):
-            regs += [("row_set", 8 * g), ("row_rst", 8 * g)]
-    else:
-        for g in reversed(range(rr)):
-            regs += [("row_set", 8 * g), ("row_rst", 8 * g)]
-        for g in range(cr):
-            regs += [("col_h", 8 * g), ("col_l", 8 * g)]
+    for g in reversed(range(rr)):
+        regs += [("row_set", 8 * g), ("row_rst", 8 * g)]
+    for g in range(cr):
+        regs += [("col_h", 8 * g), ("col_l", 8 * g)]
     n = {"row_set": rows, "row_rst": rows, "col_h": cols, "col_l": cols}
     bits = {k: [0] * n[k] for k in n}
     for k, (kind, first) in enumerate(regs):

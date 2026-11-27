@@ -115,20 +115,12 @@ def plan(rows, cols, strip):
         return best
 
     centers = {}
-    wheel = circuit.pinwheel(rows, cols)
     for r in range(rows):
-        if wheel and r >= rows // 2:
-            # right edge: a row driver can tap its full-width bus in any column,
-            # so step inwards past a screw-boss cell
-            c = cols - 1 if (cols - 1, r) in free else cols - 2
-            s = (c, r)
-        else:
-            s = (0, r)
+        s = (0, r)
         free.discard(s)
         slot_of[("row", r)] = zone_center(*s)
     for c in range(cols):
-        top = wheel and c >= cols // 2
-        tgt = zone_center(c, 0 if top else rows - 1)
+        tgt = zone_center(c, rows - 1)
         s = take(tgt)
         slot_of[("col", c)] = zone_center(*s)
     # strip slots (test blocks): virtual zones below the cell area
@@ -180,14 +172,10 @@ def plan(rows, cols, strip):
         tx = sum(p[0] for p in pts) / len(pts)
         ty = sum(p[1] for p in pts) / len(pts)
         slot_of[("reg", k)] = take_near((tx, ty))
-    # control cluster (connectors, buffers, gating, limiter): on small boards
-    # next to the corner; on large boards a few cells in from it, so the
-    # corner keeps room for the row and column drivers and registers that
-    # meet there (FHX_IO_CELL="c,r" overrides)
-    if circuit.pinwheel(rows, cols):
-        io_c, io_r = 1, (rows * 5) // 8      # lower left edge: between the chain's ends
-    else:
-        io_c, io_r = (1, rows - 2) if rows * cols <= 64 else (4, rows - 5)
+    # control cluster (connectors, buffers, gating, limiter) next to the
+    # bottom-left corner, where the register chain starts and ends
+    # (FHX_IO_CELL="c,r" overrides, for experiments)
+    io_c, io_r = 1, rows - 2
     if os.environ.get("FHX_IO_CELL"):
         io_c, io_r = (int(v) for v in os.environ["FHX_IO_CELL"].split(","))
     io_target = (PX["pitch_x"] * (io_c + 0.5), PX["pitch_y"] * (io_r + 0.5))
@@ -229,11 +217,11 @@ def plan(rows, cols, strip):
 
 # ------------------------------------------------------------- board build
 def copper_layers(rows, cols):
-    """2 layers for small boards; the 16x16 module is 4 layers with a GND plane
-    (In1) and a +5V plane (In2), see decision 22. FHX_LAYERS overrides."""
+    """2 layers (the cheapest; both boards route on 2 layers). FHX_LAYERS=4
+    gives In1 = GND plane and In2 = +5V plane (decision 22)."""
     if os.environ.get("FHX_LAYERS"):
         return int(os.environ["FHX_LAYERS"])
-    return 4 if rows * cols > 64 else 2
+    return 2
 
 
 def build_board(rows, cols, strip, out):
