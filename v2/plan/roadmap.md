@@ -8,8 +8,8 @@ Four stages. Each one looks like the final design and **feeds numbers back into
 | **0. Fit prints** | fit coupon, 9 test rotors, 3x3 frame, coil base | filament | 1 evening | bore/fit clearances, print profile |
 | **1. First pixel** | 3x3 test block on the printed coil base, 2 coils wired to a DRV8833 | **~$35** ([first order](first-order.md)) | 1-2 weekends | coil value, gap, magnet size, axle, pulse width |
 | **2. Density block** | 4x4 factory-assembled PCB + 4x4 frame: the real electronics | ~$25 + shipping | 1 weekend | matrix drive, crosstalk in an array, firmware |
-| **3. First module** | one 16x16 board (factory SMT) + 2 rotor plates + frame | ~$100 (single-module order) | ~2 weekends incl. 18 h printing | everything at scale; a working panel on a USB-C charger |
-| **4. Wall** | 14 more modules in batches of 5, joiners, hangers, 5 V 10 A supply | ~$60 per module | months, at your pace | - |
+| **3. First module** | one 16x16 4-layer board (factory SMT) + 2 rotor plates + frame | ~$105 (single-module order) | ~2 weekends incl. 18 h printing | everything at scale; a working panel on a USB-C charger |
+| **4. Wall** | 14 more modules in batches of 5, joiners, hangers, 5 V 10 A supply | ~$63-69 per module | months, at your pace | - |
 
 Tools: the multimeter and the ESP32 are enough. **Truly needed:** a USB-C breakout
 (5 V, $1) to power things from a phone charger. **Recommended:** digital calipers
@@ -77,7 +77,8 @@ Solder J1, J2, J3 and C1. Print `frame_density_block_4x4` and 16 rotors. Flash
 
 ## Stage 3: first module (16x16)
 
-Order `electronics/pcb/module_16x16/fab/*` (1-5 boards). Print the frame and two
+Order `electronics/pcb/module_16x16/fab/*` (1-5 boards) as a **4-layer** board (JLCPCB's
+default stackup, 1.6 mm, SMT top side). Print the frame and two
 128-rotor plates, then assemble (`assembly-guide.md`).
 
 | test | pass |

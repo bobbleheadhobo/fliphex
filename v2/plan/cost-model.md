@@ -30,10 +30,10 @@ figure) and **+30 %** on AliExpress items. Re-check both at checkout.
 
 | build | modules | per module $ | per pixel $ | electronics PCB+assembly per module $ | total $ |
 |---|---:|---:|---:|---:|---:|
-| first module, factory SMT | 1 | 97.67 | 0.382 | 56.07 | 99 |
-| first module, hand soldered | 1 | 68.34 | 0.267 | 26.75 | 69 |
-| full wall 5x3, factory SMT (one order) | 15 | 55.97 | 0.219 | 14.37 | 867 |
-| full wall 5x3, factory SMT (3 orders of 5) | 15 | 61.92 | 0.242 | 20.33 | 957 |
+| first module, factory SMT | 1 | 104.42 | 0.408 | 62.82 | 105 |
+| first module, hand soldered | 1 | 75.09 | 0.293 | 33.50 | 76 |
+| full wall 5x3, factory SMT (one order) | 15 | 62.72 | 0.245 | 21.12 | 969 |
+| full wall 5x3, factory SMT (3 orders of 5) | 15 | 68.67 | 0.268 | 27.08 | 1058 |
 
 Commercial reference (unverified forum figure): about EUR 1.12 per dot, i.e. ~EUR 4,301 for the same 3840 dots.
 
@@ -42,12 +42,12 @@ Hand soldering one module: ~7 h of SMD work (estimate) versus ~$29 of factory as
 
 ## Reading it
 
-- **Per dot, the wall lands at ~$0.22-0.24 with tariffs**, versus a commercial
+- **Per dot, the wall lands at ~$0.25-0.27 with tariffs**, versus a commercial
   reference of about €1.1 per dot (an unverified forum figure for AlfaZeta-class panels).
-- The **first module costs ~$70-100** because one-off PCB and assembly fees dominate.
+- The **first module costs ~$75-105** because one-off PCB and assembly fees dominate.
   Order boards in batches of 5+ once Stage 3 has passed.
 - **Where the money goes per module:** magnets (~$12), coils (~$10), diodes (~$9),
-  PCB + assembly (~$14), plastic (~$4).
+  PCB + assembly (~$21, of which ~$10 is the 4-layer board), plastic (~$4).
 
 ## Levers (owner's choice; the design takes any of these by editing params)
 
@@ -57,4 +57,5 @@ Hand soldering one module: ~7 h of SMD work (estimate) versus ~$29 of factory as
 | buy magnets in 1,000+ lots | ~30-50 % on the biggest item | storage |
 | LCSC volume tiers (3,000+ coils/diodes per order) | ~20-30 % on coils and diodes | one big order |
 | order boards in a single batch of 15 | ~$90 in fees vs. three batches | money up front |
+| 2-layer module board instead of 4-layer | ~$5/module (estimate) | the generator then leaves a few connections to finish by hand in KiCad, and +5V runs in tracks instead of a plane (decision 22) |
 | 1.75 mm filament axles | ~$1.3/module | slightly more friction (Stage 1 test 1.9) |

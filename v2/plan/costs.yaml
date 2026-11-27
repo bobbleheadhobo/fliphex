@@ -20,7 +20,7 @@ parts:
   connectors:  {price: 0.60, qty_per_module: 1, src: "2x 2x4 headers, screw terminal, 1000uF radial", status: estimate, origin: china_electronics}
   screws:      {price: 0.60, qty_per_module: 1, src: "~12 M3 screws/nuts + joiners/hanger plastic", status: estimate, origin: us}
 pcb:
-  board_per_module: 5.0      # 240x240 2-layer 1.6 mm, qty 5-15; JLC prices large boards by area. ESTIMATE - quote it
+  board_per_module: 10.0     # 240x240 4-layer (In1 GND, In2 +5V planes) 1.6 mm, qty 5-15; ~2x a 2-layer board (2-layer ~5.0). ESTIMATE - quote it
   block_4x4_5pcs: 4.0        # 60x98 mm fits the "<=100x100" promo price, 5 pcs. ESTIMATE
 pcba:                         # JLCPCB Economic PCBA (help page, late 2025)
   setup_per_order: 8.18

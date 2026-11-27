@@ -3,7 +3,7 @@
 A modular flip-dot display you can print and assemble yourself: 16 x 16-dot modules
 (240 mm square) that join seamlessly into a **1.20 x 0.72 m wall of 80 x 48 = 3,840
 dots**. Every module runs on its own from a USB-C charger. The wall is driven by one
-**ESP32-C6** and runs **Home Assistant** content. It costs about **$0.22 per dot**
+**ESP32-C6** and runs **Home Assistant** content. It costs about **$0.25 per dot**
 including estimated tariffs, versus ~€1.1 for commercial panels.
 
 ![the wall, simulated](mechanical/renders/wall_5x3_life.png)
@@ -37,8 +37,9 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
   (bistable, no power needed), and end stops 10° past the detents preload it. A
   12-20 ms pulse swings it 160° to the other face.
 - **Drive:** a row/column matrix (2 Schottky diodes per pixel) with MOSFET line
-  drivers and 74HC595s. Two separately enabled driver groups make shoot-through
-  impossible, and an RC limiter cuts any pulse longer than ~70 ms.
+  drivers and 74HC595s on a factory-assembled board (4 layers, with GND and +5V
+  planes). Two separately enabled driver groups make shoot-through impossible, and
+  an RC limiter cuts any pulse longer than ~70 ms.
 - **Chain:** one 5-wire bus runs through every module. Adding a module is a cable
   plus one YAML line.
 - **Firmware:** flips only the dots that change, in a chosen visual order (wipes,
@@ -66,7 +67,7 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 | Rotor + CD54 flips; disc magnets fix crosstalk; the hard case needs ~335 A·t | simulation only; see [research](research/README.md) |
 | Every coil is addressable both ways with no sneak paths or shoot-through | 15 host tests (`firmware/tests`), plus the electrical model on every simulated pulse |
 | PCB wiring matches firmware bit order | `firmware/tools/check_bitmap.py` |
-| PCBs route with no clearance errors | KiCad DRC reports in `electronics/pcb/*/fab/` |
+| Both PCBs are fully routed: 0 unconnected, 0 clearance/short/edge errors | KiCad DRC reports in `electronics/pcb/*/fab/` (the 16x16 module is 4 layers, decision 22) |
 | ESPHome config and code generation | `esphome config` + `compile --only-generate`, ESPHome 2026.11.1 |
 | Printability | the parts slice in PrusaSlicer (two-colour 3MF loads as multi-part); Bambu Studio not available here |
 | **Not verified** | any hardware behaviour, ESP32-C6 compile/link, Bambu Studio's reading of the 3MF part colours, live prices and tariffs |

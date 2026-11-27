@@ -38,14 +38,14 @@ AO3401A in SOT-23, with 100 k gate pulls that hold everything off.
 **Control** ([sheet 3](schematics/3_control.svg)):
 
 - **74HC595 chain.** Columns and rows have their own registers, and the SET-group and
-  RESET-group switches sit on different chips. The chain runs in board order from the
-  control corner (bottom left): up the left edge, then along the bottom edge, so the
-  data chain and the control bus follow one L-shaped path. For a 16x16 module:
-  `U1 ROW_SET8-15 | U2 ROW_RST8-15 | U3 ROW_SET0-7 | U4 ROW_RST0-7 | U5 COL_H0-7 |
-  U6 COL_L0-7 | U7 COL_H8-15 | U8 COL_L8-15`. Frame bit `b` is register `b/8`, output
-  `Q(b%8)`. P-FET bits are active low. `firmware/tools/check_bitmap.py` checks the
-  firmware's bit map against the generator's, and every gate net and /OE in the
-  generated netlist.
+  RESET-group switches sit on different chips. On the 16x16 board the drivers sit on
+  all four edges ("pinwheel": columns 0-7 bottom, rows 8-15 right, columns 8-15 top,
+  rows 0-7 left, each next to its two registers), and the chain runs once around:
+  `U1 COL_H0-7 | U2 COL_L0-7 | U3 ROW_SET8-15 | U4 ROW_RST8-15 | U5 COL_H8-15 |
+  U6 COL_L8-15 | U7 ROW_SET0-7 | U8 ROW_RST0-7`. (The 4x4 block keeps rows on the left
+  and columns at the bottom.) Frame bit `b` is register `b/8`, output `Q(b%8)`. P-FET
+  bits are active low. `firmware/tools/check_bitmap.py` checks the firmware's bit map
+  against the generator's, and every gate net and /OE in the generated netlist.
 - **Shoot-through protection.** `/OE_SET = NAND(PULSE_LIM, POL)` and
   `/OE_RST = NAND(PULSE_LIM, NOT POL)` (one 74HC132), so the high and low switch of a
   column can never be on together.
@@ -69,13 +69,14 @@ to `max_parallel` across the wall.
 | First module | any **5 V 3 A USB-C charger** + a $1 USB-C breakout into J3; `max_parallel: 3-4` |
 | Wall | **5 V 10 A** brick, 16 AWG pair along each module row into every J3; `max_parallel: 8-12`, `max_avg_watts` caps average power |
 | Logic | the 595s and buffers run from the same 5 V; 1000 µF + 100 nF per IC ride through the pulses |
+| Distribution | **16x16 board: 4 layers, In1 = solid GND plane, In2 = solid +5V plane**; every GND and +5V pad has its own via, so coil pulses never run through thin tracks. The 4x4 block is 2-layer (GND pours, +5V tracks ≥ 0.19 mm, short runs) |
 
 ## Boards and fabrication files
 
 | board | size | purpose | status |
 |---|---|---|---|
 | `pcb/block_4x4/` | 60 x 98 mm (cells + 38 mm strip) | Stage 2 density block; fits the "≤100x100" price; same circuit as the module | generated, routed, DRC below |
-| `pcb/module_16x16/` | 239.7 x 239.7 mm | the wall module | generated; routing status below |
+| `pcb/module_16x16/` | 239.7 x 239.7 mm, **4 layers** | the wall module | generated, routed, DRC below |
 
 Each board folder has the KiCad files (`*.kicad_pcb`, open in KiCad 7+) and `fab/`:
 `*_gerbers.zip` (upload to JLCPCB), `*_bom_jlc.csv` + `*_cpl_jlc.csv` (SMT assembly),
@@ -87,9 +88,11 @@ Each board folder has the KiCad files (`*.kicad_pcb`, open in KiCad 7+) and `fab
 | board | unconnected | copper clearance / shorts | other |
 |---|---:|---:|---|
 | 4x4 density block | **0** | **0** | 126 `lib_footprint_issues` (no library table in this headless setup), 2 silkscreen-at-edge, 1 `starved_thermal` (a GND pad with fewer pour spokes; still connected) |
-| 16x16 module | see `pcb/module_16x16/fab/drc_summary.txt` | | |
+| 16x16 module | **0** | **0** | 199 `lib_footprint_issues` (as above), 9 `starved_thermal` (GND pads with fewer pour spokes; each also has its own via to the GND plane) |
 
-![4x4 board, front copper](pcb/block_4x4/fab/fliphex_block_front.png)
+| 4x4 density block (2 layers) | 16x16 module (4 layers), front copper |
+|---|---|
+| ![4x4 board, front copper](pcb/block_4x4/fab/fliphex_block_front.png) | ![16x16 board, front copper](pcb/module_16x16/fab/fliphex_module_front.png) |
 <!-- /DRC -->
 
 **Check before ordering** (things this generator can't verify):
@@ -105,6 +108,15 @@ Each board folder has the KiCad files (`*.kicad_pcb`, open in KiCad 7+) and `fab
 4. JLCPCB's capabilities page lists economic assembly for single boards up to
    470 x 500 mm (panels up to 250 x 250 mm). The 239.7 mm module board fits as a
    single board, so don't panelise it.
+5. **Order the module board as 4 layers** (the gerber zip has `In1_Cu` = GND plane and
+   `In2_Cu` = +5V plane; JLCPCB's default 4-layer stackup is fine). Its price is the
+   least certain number in the cost model (estimated ~$10/board, about twice a 2-layer
+   board): get the quote before ordering. Minimum track 0.15 mm, via 0.6/0.3 mm, both
+   within JLCPCB's standard capabilities.
+6. Each P-FET source (+5V) and N-FET source (GND) reaches its plane through one
+   0.3 mm via and a ~0.3 mm stub. That is fine for 20 ms pulses of a few amps; if
+   Stage 2 shows supply sag at the drivers, a second via per source is a one-line
+   change in the generator.
 
 ## BOM (per 16x16 module)
 
@@ -175,9 +187,9 @@ cd electronics/gen
 /usr/bin/python3.12 make_pcb.py --rows 4 --cols 4 --strip 38 --out ../pcb/block_4x4/fliphex_block
 /usr/bin/python3.12 finish_router.py ../pcb/block_4x4/fliphex_block.kicad_pcb   # A* for leftovers
 /usr/bin/python3.12 fab.py ../pcb/block_4x4/fliphex_block.kicad_pcb
-# 16x16: place, pour, A* (FHX_WTRACK sets the signal width; a second argument to
-# finish_router.py sets the rounds, and it can be re-run on its output to resume)
-FHX_WTRACK=0.15 /usr/bin/python3.12 make_pcb.py --rows 16 --cols 16 --out ../pcb/module_16x16/fliphex_module
+# 16x16 (4 layers): place, planes and pours, A*. A second argument to finish_router.py
+# sets the rounds, and it can be re-run on its own output to resume.
+/usr/bin/python3.12 make_pcb.py --rows 16 --cols 16 --out ../pcb/module_16x16/fliphex_module
 /usr/bin/python3.12 fab.py ../pcb/module_16x16/fliphex_module.kicad_pcb
 python3 schematic.py                                                            # sheets in ../schematics
 ```
@@ -188,13 +200,15 @@ cells in from the bottom-left corner), pre-routes and locks the coil matrix, and
 pours GND on both layers. Then it routes the rest:
 
 - **4x4 board:** Freerouting, then `finish_router.py` for anything left.
-- **16x16 board:** `finish_router.py` alone. Freerouting needed ~50 min per pass on
-  this board and still left most of it unrouted (decision 19). The A* router routes
-  short local hops first, then the longest connections, rips up and re-routes with a
-  crossing penalty and PathFinder-style history costs, stitches every GND pour island
-  that has no via, and ends with a repair pass for clearance errors. Signal tracks
-  are 0.15-0.2 mm (board minimum 0.15 mm, JLCPCB's 2-layer minimum is 0.127 mm);
-  +5V tries 0.6, 0.4 and 0.3 mm first.
+- **16x16 board (4 layers):** `finish_router.py` alone. Freerouting needed ~50 min per
+  pass on this board and still left most of it unrouted (decision 19). First every
+  GND and +5V pad gets its own locked via into its plane; then the A* router routes
+  the signals on the outer layers: short local hops first, then the longest
+  connections, rip-up and re-route with a crossing penalty and PathFinder-style
+  history costs, and a repair pass for clearance errors. Signal tracks are 0.15 mm
+  (board minimum 0.15 mm). It took 10 rounds (~4 h on this machine) to reach zero.
+  On 2 layers (`FHX_LAYERS=2`) the same router gets to a handful of open connections
+  but not to zero (decision 22).
 
 Every number comes from `../params.yaml` (pitch, coil offset, hole cells), so the PCB
 stays aligned with the CAD frame.
