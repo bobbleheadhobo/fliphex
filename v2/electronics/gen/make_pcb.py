@@ -72,7 +72,11 @@ GROUP_LAYOUT = {
     # relative to the slot centre: (ref prefix order, dx, dy, rot)
     "row": [("QS", -0.9, -3.95, 0), ("RS", -0.9, -1.2, 0), ("KS", 2.3, -3.0, 90),
             ("KR", 2.3, 3.0, 90), ("QR", -0.9, 3.95, 0), ("RR", -0.9, 1.2, 0)],
-    "col": [("QH", -0.7, -3.95, 0), ("RH", -0.7, -1.2, 0), ("QL", -0.7, 3.95, 0), ("RL", -0.7, 1.2, 0)],
+    # each MOSFET with its pull resistor standing beside it, two rows packed to
+    # the top of the zone (y = -5.7..+1.8): the band y = +1.9..+5.7 stays free,
+    # in line with the horizontal channel through the pixel cells (the old
+    # four-high stack closed it at every column driver)
+    "col": [("QH", -0.85, -3.85, 0), ("RH", 2.0, -3.85, 90), ("QL", -0.85, -0.05, 0), ("RL", 2.0, -0.05, 90)],
     "reg": [("U", 0.0, -1.3, 90), ("CU", 0.0, 4.2, 0)],
     "buf": [("UB", 0.0, -1.6, 0), ("RP", 0.0, 1.6, 0)],
     "out": [("RO", 0.0, 0.0, 0)],
