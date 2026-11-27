@@ -114,6 +114,52 @@ class Grid:
                 self.add(pad.GetNetname(), ("box", tuple(layers), to_mm(bbx.GetLeft()), to_mm(bbx.GetTop()),
                                             to_mm(bbx.GetRight()), to_mm(bbx.GetBottom())))
 
+        if not fixed_only:
+            self.rebuild_routes(board)
+
+    def rebuild_routes(self, board):
+        """Group movable (unlocked) copper already on the board into routes:
+        tracks and vias of one net joined end to end. Rip-up then removes a
+        whole group, as for routes added in this run (so a resumed run never
+        leaves fragments)."""
+        parent = {}
+
+        def find(k):
+            while parent[k] != k:
+                parent[k] = parent[parent[k]]
+                k = parent[k]
+            return k
+
+        ends = {}
+        items = []
+        for t in board.GetTracks():
+            if t.IsLocked():
+                continue
+            k = len(items)
+            items.append(t)
+            parent[k] = k
+            if t.GetClass() == "PCB_VIA":
+                pts = [t.GetPosition()]
+            else:
+                pts = [t.GetStart(), t.GetEnd()]
+            for p in pts:
+                key = (t.GetNetname(), round(to_mm(p.x), 3), round(to_mm(p.y), 3))
+                if key in ends:
+                    parent[find(k)] = find(ends[key])
+                else:
+                    ends[key] = k
+        groups = {}
+        for k, t in enumerate(items):
+            groups.setdefault(find(k), []).append(t)
+        for members in groups.values():
+            self.next_rid = getattr(self, "next_rid", 0) + 1
+            rid = self.next_rid
+            self.routes[rid] = []
+            for t in members:
+                sh = track_shape(t)
+                self.routes[rid].append((t, t.GetNetname(), sh))
+                self.route_of[Grid.key(t.GetNetname(), sh)] = rid
+
     def cell(self, x, y):
         return int(round((x - self.x0) / RES)), int(round((y - self.y0) / RES))
 
