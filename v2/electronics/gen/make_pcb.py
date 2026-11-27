@@ -330,24 +330,54 @@ def build_board(rows, cols, strip, out):
         y0 = cell_center(c, 0)[1]
         y1 = cell_center(c, rows - 1)[1]
         trk(cx + BUS_COL_X, y0, cx + BUS_COL_X, y1, Bc, 0.6, f"COL{c}")
+    # GND stitching vias (large boards): tie the F.Cu ground pour islands in
+    # each row band to the B.Cu ground plane, so GND needs no routed traces.
+    if rows >= 8 and cols >= 8:
+        for r in range(rows - 2):
+            for c in range(2, cols):
+                cx, cy = cell_center(c, r)
+                via(cx + COIL_X, cy - 3.0, "GND")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     b.Save(out + ".kicad_pcb")
     return b, parts
 
 
 # ------------------------------------------------------------- autoroute
-def autoroute(board_path, passes=30):
+IGNORED_CLASS = "POUR_ONLY"
+
+
+def isolate_net(dsn, net="GND"):
+    """Move a net into its own Specctra class, which run_freerouting tells the
+    router to ignore (-inc). The net's pads and fixed vias stay in the design
+    as obstacles; the copper pours and stitching vias connect it instead."""
+    txt = open(dsn).read()
+    i = txt.find("(class kicad_default")
+    j = txt.find("(circuit", i)
+    head = re.sub(rf"\s{re.escape(net)}(?=[\s)])", "", txt[i:j])
+    depth, m = 0, i
+    while True:                          # end of the kicad_default class
+        if txt[m] == "(":
+            depth += 1
+        elif txt[m] == ")":
+            depth -= 1
+            if depth == 0:
+                break
+        m += 1
+    body = txt[j:m + 1]                  # "(circuit ...)(rule ...))"
+    extra = f"\n    (class {IGNORED_CLASS} {net}\n      " + body
+    open(dsn, "w").write(txt[:i] + head + body + extra + txt[m + 1:])
+
+
+def autoroute(board_path, passes=30, skip_gnd=None):
     b = pcbnew.LoadBoard(board_path)
     dsn = board_path.replace(".kicad_pcb", ".dsn")
     ses = board_path.replace(".kicad_pcb", ".ses")
     pcbnew.ExportSpecctraDSN(b, dsn)
-    # wider default traces for power/driver nets
-    txt = open(dsn).read()
-    open(dsn, "w").write(txt)
-    cmd = [os.environ.get("JAVA25", "/usr/lib/jvm/java-25-openjdk-amd64/bin/java"), "-jar", FREEROUTING, "-de", dsn, "-do", ses, "-mp", str(passes), "-mt", "4", "--gui.enabled=false"]
-    print(" ".join(cmd), flush=True)
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
-    print(r.stdout[-3000:], r.stderr[-3000:])
+    if skip_gnd is None:
+        skip_gnd = len(b.GetFootprints()) > 400       # big boards: GND via pours
+    if skip_gnd:
+        isolate_net(dsn, "GND")
+    run_freerouting(dsn, ses, passes, ignore=[IGNORED_CLASS] if skip_gnd else None)
     return ses
 
 
@@ -471,17 +501,24 @@ def finish(placed, routed, passes, rounds=3):
         strip_zones_file(routed, tmp)
         subprocess.run([sys.executable, __file__, "--stage", "dsn", "--board", tmp], check=True)
         dsn, ses = tmp.replace(".kicad_pcb", ".dsn"), tmp.replace(".kicad_pcb", ".ses")
-        run_freerouting(dsn, ses, passes)
+        big = os.path.getsize(tmp) > 2_000_000
+        if big:
+            isolate_net(dsn, "GND")
+        run_freerouting(dsn, ses, passes, ignore=[IGNORED_CLASS] if big else None)
         subprocess.run([sys.executable, __file__, "--stage", "import", "--ses", ses,
                         "--out", routed.replace(".kicad_pcb", "")], check=True)
     print(f"finish: {unconnected(routed)} unconnected after {rounds} rounds", flush=True)
 
 
-def run_freerouting(dsn, ses, passes):
+def run_freerouting(dsn, ses, passes, ignore=None):
+    """Run Freerouting with its log streamed to <dsn>.log (no time limit)."""
     cmd = [os.environ.get("JAVA25", "/usr/lib/jvm/java-25-openjdk-amd64/bin/java"), "-jar", FREEROUTING,
            "-de", dsn, "-do", ses, "-mp", str(passes), "-mt", "4", "--gui.enabled=false"]
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=7200)
-    print(r.stdout[-600:], flush=True)
+    if ignore:
+        cmd += ["-inc", ",".join(ignore)]
+    print(" ".join(cmd), flush=True)
+    with open(dsn + ".log", "w") as log:
+        subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=False)
 
 
 def add_ground(b):

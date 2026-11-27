@@ -211,8 +211,6 @@ def main(path):
     grid = Grid(board)       # zones stay; they are refilled after routing
     done = 0
     for net, (a, b) in pairs:
-        if net == "GND":
-            continue          # the pours connect GND
         blk, viabad = grid.build(net)
         s = item_cells(grid, blk, *a)
         g = item_cells(grid, blk, *b)
