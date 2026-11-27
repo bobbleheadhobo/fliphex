@@ -93,8 +93,18 @@ def main(path):
         f.write("\n".join(summ) + "\n")
         for k, v in sorted(counts.items(), key=lambda kv: -kv[1]):
             f.write(f"{v:5d} {k}\n")
+        # power track widths: the drivers' +5V carries the coil pulses
+        widths = defaultdict(float)
+        for t in b.GetTracks():
+            if t.GetClass() == "PCB_TRACK" and t.GetNetname() == "+5V":
+                widths[round(pcbnew.ToMM(t.GetWidth()), 2)] += pcbnew.ToMM(t.GetLength())
+        if widths:
+            f.write("\n+5V track length by width: " +
+                    ", ".join(f"{w} mm: {L:.0f} mm" for w, L in sorted(widths.items(), reverse=True)) + "\n")
         f.write("\nNotes: lib_footprint_issues = no fp-lib-table in this headless setup (harmless);\n"
-                "silk_* = silkscreen clipped at the board edge or overlapping (cosmetic).\n")
+                "silk_* = silkscreen clipped at the board edge or overlapping (cosmetic);\n"
+                "starved_thermal = a GND pad with fewer pour spokes than asked (GND still connected);\n"
+                "track_dangling / via_dangling = a stub ending in the GND pour or a leftover end.\n")
     print(open(os.path.join(out, "drc_summary.txt")).read())
 
 
