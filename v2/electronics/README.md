@@ -86,7 +86,7 @@ Each board folder has the KiCad files (`*.kicad_pcb`, open in KiCad 7+) and `fab
 
 | board | unconnected | copper clearance / shorts | other |
 |---|---:|---:|---|
-| 4x4 density block | **0** | **0** | 126 `lib_footprint_issues` (no library table in this headless setup), 2 silkscreen-at-edge |
+| 4x4 density block | **0** | **0** | 126 `lib_footprint_issues` (no library table in this headless setup), 2 silkscreen-at-edge, 1 `starved_thermal` (a GND pad with fewer pour spokes; still connected) |
 | 16x16 module | see `pcb/module_16x16/fab/drc_summary.txt` | | |
 
 ![4x4 board, front copper](pcb/block_4x4/fab/fliphex_block_front.png)
@@ -175,12 +175,26 @@ cd electronics/gen
 /usr/bin/python3.12 make_pcb.py --rows 4 --cols 4 --strip 38 --out ../pcb/block_4x4/fliphex_block
 /usr/bin/python3.12 finish_router.py ../pcb/block_4x4/fliphex_block.kicad_pcb   # A* for leftovers
 /usr/bin/python3.12 fab.py ../pcb/block_4x4/fliphex_block.kicad_pcb
+# 16x16: place, pour, A* (FHX_WTRACK sets the signal width; a second argument to
+# finish_router.py sets the rounds, and it can be re-run on its output to resume)
+FHX_WTRACK=0.15 /usr/bin/python3.12 make_pcb.py --rows 16 --cols 16 --out ../pcb/module_16x16/fliphex_module
+/usr/bin/python3.12 fab.py ../pcb/module_16x16/fliphex_module.kicad_pcb
 python3 schematic.py                                                            # sheets in ../schematics
 ```
 
 `make_pcb.py` places the parts (pixels on a fixed grid, drivers packed into each
-cell's free "left zone"), pre-routes and locks the coil matrix, autoroutes the rest
-with Freerouting, pours GND on both layers, and resumes routing until nothing is
-unconnected. `finish_router.py` is a small grid A* router for any last
-connections. Every number comes from `../params.yaml` (pitch, coil offset, hole
-cells), so the PCB stays aligned with the CAD frame.
+cell's free "left zone", registers next to their drivers, the control cluster a few
+cells in from the bottom-left corner), pre-routes and locks the coil matrix, and
+pours GND on both layers. Then it routes the rest:
+
+- **4x4 board:** Freerouting, then `finish_router.py` for anything left.
+- **16x16 board:** `finish_router.py` alone. Freerouting needed ~50 min per pass on
+  this board and still left most of it unrouted (decision 19). The A* router routes
+  short local hops first, then the longest connections, rips up and re-routes with a
+  crossing penalty and PathFinder-style history costs, stitches every GND pour island
+  that has no via, and ends with a repair pass for clearance errors. Signal tracks
+  are 0.15-0.2 mm (board minimum 0.15 mm, JLCPCB's 2-layer minimum is 0.127 mm);
+  +5V tries 0.6, 0.4 and 0.3 mm first.
+
+Every number comes from `../params.yaml` (pitch, coil offset, hole cells), so the PCB
+stays aligned with the CAD frame.

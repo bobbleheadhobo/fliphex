@@ -576,7 +576,7 @@ if __name__ == "__main__":
                         "import sys; sys.path.insert(0, sys.argv[1]); import pcbnew; from make_pcb import add_ground; "
                         "b = pcbnew.LoadBoard(sys.argv[2]); add_ground(b); b.Save(sys.argv[2])",
                         HERE, a.out + ".kicad_pcb"], check=True)
-        subprocess.run([sys.executable, os.path.join(HERE, "finish_router.py"), a.out + ".kicad_pcb"], check=True)
+        subprocess.run([sys.executable, os.path.join(HERE, "finish_router.py"), a.out + ".kicad_pcb", "12"], check=True)
         sys.exit(0)
     if a.stage in ("route", "all"):
         autoroute(placed, a.passes)
