@@ -76,7 +76,7 @@ def main(which):
               dict(stl=a["coil"], color=COILC, instances=coils(1, 1, z=D["pcb_front_z"] - 6)),
               dict(stl=a["wind"], color="#b87333", metal=0.4, instances=coils(1, 1, z=D["pcb_front_z"] - 6)),
               dict(stl=pcb_slab(1, 1, "pcb_1x1"), color=PCBC, pos=[0, 0, -12])]
-        render("pixel_exploded", dict(width=1400, height=1000, camera=dict(pos=[95, 55, 85], target=[7.5, 7.5, -4], fov=26), items=it, shadowSize=60))
+        render("pixel_exploded", dict(width=1400, height=1000, camera=dict(pos=[70, 45, 95], target=[7.5, 7.5, -4], fov=28), items=it, shadowSize=60))
     if "section" in which:
         # cut everything at the magnet plane x = cell centre + magnet_x
         mx = 7.5 + PX["magnet_x"]
@@ -133,7 +133,7 @@ def main(which):
               dict(stl=a["rw"], color=WHITE, instances=rotor_instances(16, 16, pat)),
               dict(stl=a["rb"], color=BLACK, instances=rotor_instances(16, 16, pat))]
         render("module_front", dict(width=1400, height=1400, camera=dict(pos=[120, 120, 900], target=[120, 120, 0], fov=17), items=it, shadowSize=200))
-        render("module_iso", dict(width=1600, height=1100, camera=dict(pos=[420, -140, 300], target=[120, 110, -5], fov=30),
+        render("module_iso", dict(width=1600, height=1100, camera=dict(pos=[470, 330, 420], target=[120, 110, -6], fov=30),
                                   items=it + [dict(stl=a["coil"], color=COILC, instances=coils(16, 16))], shadowSize=220))
     if "wall" in which:
         rng = np.random.default_rng(3)
@@ -152,7 +152,7 @@ def main(which):
         items = [dict(stl=fm, color=FRAME, instances=frames, shadow=False),
                  dict(stl=a["rw"], color=WHITE, instances=insts_w, shadow=False),
                  dict(stl=a["rb"], color=BLACK, instances=insts_w, shadow=False)]
-        render("wall_5x3_life", dict(width=1800, height=1080, background="#d9d6cf", camera=dict(pos=[600, 360, 2900], target=[600, 360, 0], fov=26), items=items, shadowSize=800))
+        render("wall_5x3_life", dict(width=1800, height=1080, background="#d9d6cf", camera=dict(pos=[600, 360, 1900], target=[600, 360, 0], fov=24), items=items, shadowSize=800))
 
 if __name__ == "__main__":
     main(sys.argv[1:] or ["pixel", "block", "module", "wall"])

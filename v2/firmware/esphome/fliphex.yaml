@@ -207,3 +207,8 @@ button:
     name: Save calibration
     on_press:
       - lambda: id(wall).save_calibration();
+  - platform: template
+    name: Limiter test (PULSE high 5 s)
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(wall).limiter_test(0, 0, 5000);

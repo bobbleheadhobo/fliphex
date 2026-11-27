@@ -1,0 +1,85 @@
+# Fliphex v2: a DIY flip-dot wall
+
+A modular flip-dot display you can print and assemble yourself: 16 x 16-dot modules
+(240 mm square) that join seamlessly into a **1.20 x 0.72 m wall of 80 x 48 = 3,840
+dots**. Every module runs on its own from a USB-C charger. The wall is driven by one
+**ESP32-C6** and runs **Home Assistant** content. It costs about **$0.22 per dot**
+including estimated tariffs, versus ~€1.1 for commercial panels.
+
+![the wall, simulated](mechanical/renders/wall_5x3_life.png)
+
+| | |
+|---|---|
+| ![pixel section](mechanical/renders/pixel_section.png) | ![module](mechanical/renders/module_iso.png) |
+| **One pixel:** a two-colour octagonal rotor with a 3x1 mm disc magnet in each face, flipped by a $0.03 SMD drum inductor standing on the PCB behind it | **One module:** 256 rotors in a printed egg-crate frame on a factory-assembled coil board |
+
+> **Status: designed and simulated, not yet built.** Simulations, CAD, PCB, firmware
+> tests and the config checks are done. No hardware exists. Every number that only a
+> prototype can confirm is marked **[measure]** and listed in
+> [research §4](research/README.md#4-calculated-vs-must-measure). Stage 1 exists to
+> settle them for about $35.
+
+## Start here
+
+1. **Order** the [first order](plan/first-order.md): coils, magnets, a DRV8833 board,
+   brass rod. About $35.
+2. **Print** the fit coupon, 9 test rotors, and the 3x3 test frame and coil base
+   ([print settings](mechanical/README.md#printing-on-the-p2s)).
+3. **Test** Stage 1 of the [roadmap](plan/roadmap.md) with
+   [`stage1_pixel.yaml`](firmware/esphome/stage1_pixel.yaml), and put the results into
+   [`params.yaml`](params.yaml).
+4. Order the [4x4 density board](electronics/pcb/block_4x4/), then the first
+   [16x16 module](electronics/pcb/module_16x16/), then grow the wall.
+
+## How it works, in four lines
+
+- **Pixel:** the rotor turns on a 1 mm rod. Its magnets cling to the coil's ferrite
+  (bistable, no power needed), and end stops 10° past the detents preload it. A
+  12-20 ms pulse swings it 160° to the other face.
+- **Drive:** a row/column matrix (2 Schottky diodes per pixel) with MOSFET line
+  drivers and 74HC595s. Two separately enabled driver groups make shoot-through
+  impossible, and an RC limiter cuts any pulse longer than ~70 ms.
+- **Chain:** one 5-wire bus runs through every module. Adding a module is a cable
+  plus one YAML line.
+- **Firmware:** flips only the dots that change, in a chosen visual order (wipes,
+  ripples, dissolves, rain) at up to 8 coils per pulse, with per-dot calibrated
+  pulse widths.
+
+## Contents
+
+| area | read | key files |
+|---|---|---|
+| **Research**: options, comparison, simulation, calculated vs measured | [research/README.md](research/README.md) | `research/sim/*.py`, `results_*.json`, [figure](research/figures/torque_vs_angle.png) |
+| **Mechanical**: rotor, frames, joins, wall mount, fixtures, P2S settings | [mechanical/README.md](mechanical/README.md) | `mechanical/cad/fliphex_cad.py`, `export/*.3mf`, `renders/` |
+| **Electronics**: architecture, schematics, PCBs, BOM, hand vs factory | [electronics/README.md](electronics/README.md) | `electronics/schematics/`, `pcb/*/fab/`, `gen/make_pcb.py` |
+| **Firmware**: engine, effects, calibration, HA, tests, simulator | [firmware/README.md](firmware/README.md) | `firmware/core/`, `esphome/fliphex.yaml`, `sim/serve.py` |
+| **Plan**: roadmap and tests, costs, first order, assembly | [roadmap](plan/roadmap.md) · [cost model](plan/cost-model.md) · [first order](plan/first-order.md) · [assembly](plan/assembly-guide.md) | `plan/costs.yaml`, `plan/cost_model.py` |
+| **Decisions** and why | [docs/decision-log.md](docs/decision-log.md) | |
+| **One source of numbers** | [params.yaml](params.yaml) (+ `params.py` for derived values) | used by CAD, PCB generator and docs |
+| Original brief and the earlier concept page | [GOAL.md](GOAL.md) · [docs/concept-build-map.html](docs/concept-build-map.html) | |
+
+## What is verified, and how
+
+| claim | evidence |
+|---|---|
+| The solver is sane | [`research/sim/validate.py`](research/sim/validate.py): within 3-5 % of the image method, within 9 % on an iron sphere |
+| Rotor + CD54 flips; disc magnets fix crosstalk; the hard case needs ~335 A·t | simulation only; see [research](research/README.md) |
+| Every coil is addressable both ways with no sneak paths or shoot-through | 15 host tests (`firmware/tests`), plus the electrical model on every simulated pulse |
+| PCB wiring matches firmware bit order | `firmware/tools/check_bitmap.py` |
+| PCBs route with no clearance errors | KiCad DRC reports in `electronics/pcb/*/fab/` |
+| ESPHome config and code generation | `esphome config` + `compile --only-generate`, ESPHome 2026.11.1 |
+| Printability | the parts slice in PrusaSlicer (two-colour 3MF loads as multi-part); Bambu Studio not available here |
+| **Not verified** | any hardware behaviour, ESP32-C6 compile/link, Bambu Studio's reading of the 3MF part colours, live prices and tariffs |
+
+## Regenerate everything
+
+```bash
+python3 mechanical/cad/build.py                      # STL/STEP/3MF from params.yaml
+python3 mechanical/render/scenes.py                  # renders
+cmake -S firmware -B firmware/build && cmake --build firmware/build && firmware/build/fliphex_tests
+python3 plan/cost_model.py                           # cost tables
+/usr/bin/python3.12 electronics/gen/make_pcb.py --rows 16 --cols 16 --out electronics/pcb/module_16x16/fliphex_module
+```
+
+The original 2025 Fliphex files (Rev1-Rev3, Blender sim) are untouched in the
+repository root.

@@ -60,6 +60,10 @@ class FliphexDisplay : public display::DisplayBuffer {
   void set_runtime_pulse_ms(float ms);
   void set_runtime_parallel(int n);
   void flip_test_pixel(int x, int y, bool on, float ms);  // calibration helper
+  // Stage-2 safety test: select one coil and hold PULSE high for `ms`. The
+  // module's RC limiter must cut the coil after ~70 ms (supply current drops
+  // back to idle on a multimeter long before `ms` ends).
+  void limiter_test(int x, int y, uint32_t ms);
   uint32_t pending() const { return stats_pending_; }
   float flips_per_minute() const { return flips_per_min_; }
   float energy_wh() const { return energy_j_ / 3600.0f; }
@@ -95,6 +99,7 @@ class FliphexDisplay : public display::DisplayBuffer {
   std::unique_ptr<::fliphex::Player> player_;
   ::fliphex::Bitmap draw_;      // what the lambda / scene drew (ESPHome side)
   bool draw_dirty_{false};
+  volatile bool hold_bus_{false};
   void *mutex_{nullptr};
   ESPPreferenceObject pref_;
   uint32_t stats_pending_{0};

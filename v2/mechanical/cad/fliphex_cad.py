@@ -212,30 +212,42 @@ def joiner(thick=3.0):
     return j.union(arrow)
 
 
-def hanger(thick=4.0):
-    """Screws to a module's top joiner points; hooks over a 45-degree French
-    cleat. The hook leaves 22 mm behind the PCB for connectors and cables."""
-    stand = 22.0
-    w = 24.0
-    s = 2 * MOD["joiner_inset"]
-    base = cq.Workplane("XY").box(w, 30.0, thick).translate((0, -15.0 + 6, thick / 2))
-    base = base.faces(">Z").workplane().pushPoints([(0, 0)]).hole(3.3)
-    post = cq.Workplane("XY").box(w, thick, stand).translate((0, 6 + thick / 2 - 0.01, thick + stand / 2))
-    # 45 deg hook lip pointing down at the top of the stand-off
-    lip = (cq.Workplane("YZ").polyline([(0, 0), (12, 0), (12 + 8, -8), (8, -8)]).close()
-           .extrude(w / 2, both=True).translate((0, 6, thick + stand)))
-    return base.union(post).union(lip)
+def _profile_x(points_yz, width):
+    """Extrude a closed (y, z) polygon symmetrically along x."""
+    return cq.Workplane("YZ").polyline(points_yz).close().extrude(width / 2, both=True)
 
 
-def cleat(length=240.0, thick=None):
-    """Printable wall cleat (or cut one from 3/4" board at 45 degrees)."""
-    t = thick or 12.0
-    h = 30.0
-    prof = cq.Workplane("YZ").polyline([(0, 0), (h, 0), (h - t, t), (0, t)]).close()
-    c = prof.extrude(length / 2, both=True)
-    holes = [(-length / 2 + 20 + i * ((length - 40) / 3), h / 3) for i in range(4)]
-    for (x, y) in holes:
-        c = c.cut(cq.Workplane("XZ", origin=(x, y, 0)).circle(2.25).extrude(-t * 3, both=True))
+CLEAT_T = 12.0      # cleat thickness off the wall
+STANDOFF = 22.0     # PCB back to cleat front (room for headers and cables)
+
+
+def hanger(width=24.0, plate=4.0):
+    """French-cleat hook for a module's top joiner holes. Profile in (y, z):
+    y up, z from the PCB back (z=0) toward the wall. The hook's lower face
+    is a 45 degree bevel that drops behind the wall cleat's matching bevel.
+    Print it lying on its side (the profile flat on the plate)."""
+    z1, z2 = STANDOFF, STANDOFF + CLEAT_T
+    base = _profile_x([(-15, 0), (15, 0), (15, plate), (-15, plate)], width)
+    post = _profile_x([(7, plate), (15, plate), (15, z1), (7, z1)], width)
+    hook = _profile_x([(-5, z1), (-5 - CLEAT_T, z2), (3, z2), (15, z1)], width)
+    h = base.union(post).union(hook)
+    # M3 hole through the base plate (into a joiner hole of the module)
+    h = h.cut(cq.Workplane("XY").circle(1.65).extrude(plate + 1).translate((0, 0, -0.5)))
+    return h
+
+
+def cleat(length=240.0):
+    """Wall cleat (print it lying on its wall face, or cut 3/4" board at 45).
+    Profile in (y, z): z=0 faces the module, z=CLEAT_T is the wall; the top is
+    a 45 degree bevel falling toward the wall. Countersunk screw holes."""
+    h = 40.0
+    t = CLEAT_T
+    c = _profile_x([(0, 0), (0, t), (h - t, t), (h, 0)], length)
+    for i in range(4):
+        x = -length / 2 + 25 + i * (length - 50) / 3
+        hole = cq.Workplane("XY").center(x, 14).circle(2.25).extrude(t + 2).translate((0, 0, -1))
+        sink = cq.Workplane("XY").center(x, 14).circle(4.5).workplane(offset=2.5).circle(2.25).loft().translate((0, 0, -0.01))
+        c = c.cut(hole).cut(sink)
     return c
 
 

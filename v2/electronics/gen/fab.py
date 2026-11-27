@@ -48,7 +48,7 @@ def main(path):
         if not k or k == "hole":
             continue
         fpname, lcsc, desc = circuit.LCSC[k]
-        if lcsc in (None, "hand") or fp.GetLayer() != pcbnew.F_Cu:
+        if lcsc is None or lcsc == "hand" or fp.GetLayer() != pcbnew.F_Cu:
             hand[(desc, fpname)].append(ref)
             continue
         bom[(desc, fpname, lcsc)].append(ref)
@@ -60,7 +60,7 @@ def main(path):
         w = csv.writer(f)
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
         for (desc, fpn, lc), refs in sorted(bom.items()):
-            w.writerow([desc, ",".join(sorted(refs)), fpn.split(":")[1], lc.rstrip("*")])
+            w.writerow([desc, ",".join(sorted(refs)), fpn.split(":")[1], lc])
     with open(os.path.join(out, f"{name}_cpl_jlc.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
@@ -70,13 +70,32 @@ def main(path):
         w.writerow(["Part", "Footprint", "Designators", "Qty"])
         for (desc, fpn), refs in sorted(hand.items()):
             w.writerow([desc, fpn.split(":")[1], ",".join(sorted(refs)), len(refs)])
-    joints = sum(len(fp.Pads()) for fp in b.GetFootprints() if kinds.get(fp.GetReference()) and circuit.LCSC[kinds[fp.GetReference()]][1] not in (None, "hand"))
+    joints = sum(len(fp.Pads()) for fp in b.GetFootprints() if kinds.get(fp.GetReference()) and circuit.LCSC[kinds[fp.GetReference()]][1] not in (None, "hand") and fp.GetLayer() == pcbnew.F_Cu)
     print(f"{name}: {sum(len(v) for v in bom.values())} SMT parts, {len(bom)} line items, {joints} SMT joints; "
           f"hand: {sum(len(v) for v in hand.values())} parts")
     # images
     for lay, fn in (("F.Cu,F.Silkscreen,Edge.Cuts", "front"), ("B.Cu,B.Silkscreen,Edge.Cuts", "back")):
+        svg = os.path.join(out, f"{name}_{fn}.svg")
         subprocess.run(["kicad-cli", "pcb", "export", "svg", "--layers", lay, "--page-size-mode", "2",
-                        "--exclude-drawing-sheet", "-o", os.path.join(out, f"{name}_{fn}.svg"), path], check=True)
+                        "--exclude-drawing-sheet", "-o", svg, path], check=True)
+        subprocess.run(["node", os.path.join(HERE, "svg2png.mjs"), svg, svg.replace(".svg", ".png"), "1400"], check=True)
+        os.remove(svg)   # PNG is enough for the repo; regenerate SVGs with kicad-cli if needed
+    # DRC summary in a child process (KiCad's DRC disturbs later SWIG calls)
+    rep = os.path.join(out, "drc_report.txt")
+    subprocess.run([sys.executable, "-c", "import pcbnew,sys; b=pcbnew.LoadBoard(sys.argv[1]); "
+                    "pcbnew.WriteDRCReport(b, sys.argv[2], pcbnew.EDA_UNITS_MILLIMETRES, True)", path, rep], check=True)
+    counts = defaultdict(int)
+    for line in open(rep):
+        if line.startswith("["):
+            counts[line.split("]")[0] + "]"] += 1
+    summ = [l.strip() for l in open(rep) if l.startswith("** Found")]
+    with open(os.path.join(out, "drc_summary.txt"), "w") as f:
+        f.write("\n".join(summ) + "\n")
+        for k, v in sorted(counts.items(), key=lambda kv: -kv[1]):
+            f.write(f"{v:5d} {k}\n")
+        f.write("\nNotes: lib_footprint_issues = no fp-lib-table in this headless setup (harmless);\n"
+                "silk_* = silkscreen clipped at the board edge or overlapping (cosmetic).\n")
+    print(open(os.path.join(out, "drc_summary.txt")).read())
 
 
 def board_size(b):

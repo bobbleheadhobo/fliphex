@@ -78,7 +78,14 @@ Each board folder has the KiCad files (`*.kicad_pcb`, open in KiCad 7+) and `fab
 `*_hand_solder.csv` (the through-hole parts you solder), and front/back images.
 
 <!-- DRC -->
-DRC status is written by `gen/fab.py` and recorded in `pcb/*/fab/drc_summary.txt`.
+**DRC results** (KiCad 7 `WriteDRCReport`, full text in `pcb/*/fab/drc_report.txt`):
+
+| board | unconnected | copper clearance / shorts | other |
+|---|---:|---:|---|
+| 4x4 density block | **0** | **0** | 126 `lib_footprint_issues` (no library table in this headless setup), 2 silkscreen-at-edge |
+| 16x16 module | see `pcb/module_16x16/fab/drc_summary.txt` | | |
+
+![4x4 board, front copper](pcb/block_4x4/fab/fliphex_block_front.png)
 <!-- /DRC -->
 
 **Check before ordering** (things this generator can't verify):
@@ -88,9 +95,9 @@ DRC status is written by `gen/fab.py` and recorded in `pcb/*/fab/drc_summary.txt
    LCSC part you order.
 2. In JLCPCB's assembly preview, check the rotation of SOT-23, SOT-23-5 and TSSOP
    parts. Pin 1 of each 74HC595 must match the dot on the silkscreen.
-3. Part numbers marked `*` in `gen/circuit.py` (74HC595 TSSOP, 74HC132, 74AHCT1G125,
-   68k, 47R) were not checked against a live listing. Pick any in-stock equivalent in
-   the same package.
+3. The BOM leaves the LCSC number blank for the 74HC132PW and the 68 k / 47 Ω
+   resistors. Choose in-stock parts (same package) when JLCPCB asks. The other numbers
+   come from 2025-26 listings; check stock.
 4. JLCPCB economic assembly has a maximum board size. If 240 x 240 mm is refused,
    use standard assembly or split the module PCB (the generator handles any rows/cols).
 
@@ -105,12 +112,12 @@ re-check at order time.
 | B5819W Schottky 1 A 40 V, SOD-123 | 545 | C8598 | 0.013 | 512 matrix + 32 clamps + 1 limiter |
 | AO3400A N-MOSFET SOT-23 | 32 | C20917 | 0.045 | clones ~$0.012 |
 | AO3401A P-MOSFET SOT-23 | 32 | C15127 | ~0.045 | |
-| 74HC595 TSSOP-16 | 8 | verify | ~0.08 | |
-| 74HC132 TSSOP-14 | 1 | verify | ~0.10 | Schmitt NAND |
-| 74AHCT1G125 SOT-23-5 | 6 | verify | ~0.05 | TTL-threshold buffer |
+| 74HC595PW TSSOP-16 (Nexperia) | 8 | C5948 | ~0.08 | |
+| 74HC132PW TSSOP-14 | 1 | pick at upload | ~0.10 | Schmitt NAND |
+| 74AHCT1G125GV SOT-23-5 | 6 | C52140417 (alt. C12494) | ~0.05-0.07 | TTL-threshold buffer |
 | 100 k 0603 | 69 | C25803 | 0.001 | |
 | 100 nF 0603 / 1 µF 0603 / 10 µF 0805 | 9 / 1 / 4 | C14663 / C15849 / C15850 | 0.002 | |
-| 68 k / 47 Ω 0603 | 1 / 5 | verify | 0.001 | |
+| 68 k / 47 Ω 0603 | 1 / 5 | pick a basic part at upload | 0.001 | |
 | 2x4 pin header 2.54 mm | 2 | hand | 0.05 | J1 in, J2 out |
 | screw terminal 2-pin 5.08 mm | 1 | hand | 0.06 | J3, 5 V in |
 | 1000 µF 10 V radial 8 mm | 1 | hand | 0.06 | C1 |

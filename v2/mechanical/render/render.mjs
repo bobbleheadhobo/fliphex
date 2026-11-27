@@ -69,7 +69,7 @@ const page = await browser.newPage({viewport:{width: scene.width||1600, height: 
 page.on('console', m => { if (m.type()==='error') console.error('page:', m.text()); });
 page.on('pageerror', e => console.error('pageerror:', e.message));
 await page.goto(`http://127.0.0.1:${port}/`);
-await page.waitForFunction('window.DONE === true', null, {timeout: 120000});
-await page.locator('canvas').screenshot({path: outFile});
+await page.waitForFunction('window.DONE === true', null, {timeout: 600000});
+await page.locator('canvas').screenshot({path: outFile, timeout: 300000});
 await browser.close(); srv.close();
 console.log('wrote', outFile);

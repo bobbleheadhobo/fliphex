@@ -112,8 +112,8 @@ void FliphexDisplay::task_trampoline(void *self) { static_cast<FliphexDisplay *>
 void FliphexDisplay::engine_task() {
 #ifdef USE_ESP32
   for (;;) {
-    uint32_t wait;
-    {
+    uint32_t wait = 5000;
+    if (!hold_bus_) {
       Lock l(mutex_);
       wait = engine_->tick(now_us());
     }
@@ -305,6 +305,35 @@ void FliphexDisplay::flip_test_pixel(int x, int y, bool on, float ms) {
   }
   cal_.base_us = keep;
   cal_.set_trim(a, on, trim);
+}
+
+void FliphexDisplay::limiter_test(int x, int y, uint32_t ms) {
+  ::fliphex::PixelAddr a;
+  if (!layout_.locate(x, y, &a)) return;
+  {
+    Lock l(mutex_);
+    while (!engine_->idle()) engine_->tick(now_us());  // let any pulse finish
+    hold_bus_ = true;
+    ::fliphex::FrameEncoder enc(layout_);
+    std::vector<uint8_t> f;
+    enc.encode(true, {::fliphex::ActiveCoil{a}}, &f);
+    bus_.shift(f.data(), f.size());
+    bus_.latch();
+    bus_.set_polarity(true);
+    bus_.set_pulse(true);
+  }
+  ESP_LOGW(TAG, "Limiter test: PULSE held high for %u ms on (%d,%d)", (unsigned) ms, x, y);
+  this->set_timeout("limiter", ms, [this]() {
+    Lock l(mutex_);
+    bus_.set_pulse(false);
+    ::fliphex::FrameEncoder enc(layout_);
+    std::vector<uint8_t> f;
+    enc.idle_frame(&f);
+    bus_.shift(f.data(), f.size());
+    bus_.latch();
+    hold_bus_ = false;
+    ESP_LOGW(TAG, "Limiter test done");
+  });
 }
 
 void FliphexDisplay::dump_config() {

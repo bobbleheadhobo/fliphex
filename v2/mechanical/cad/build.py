@@ -115,8 +115,9 @@ def main(quick=False):
         stl(F.shim(t), f"shim_{t:.1f}mm")
     single(F.fit_coupon(), "fit_coupon")
     single(F.joiner(), "joiner")
-    single(F.hanger(), "hanger", rotate=((1, 0, 0), 0))
-    single(F.cleat(), "cleat_240mm_printable", rotate=((0, 1, 0), 0))
+    # both are 2.5D profiles along x: print them standing on the profile (x up)
+    single(F.hanger(), "hanger", rotate=((0, 1, 0), 90))
+    single(F.cleat(), "cleat_240mm_printable", rotate=((1, 0, 0), 180))
     json.dump(info, open(os.path.join(OUT, "build_info.json"), "w"), indent=1)
     print(json.dumps(info, indent=1))
 

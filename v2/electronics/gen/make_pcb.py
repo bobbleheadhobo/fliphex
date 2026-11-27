@@ -434,22 +434,54 @@ def unconnected(path):
     return -1
 
 
+def strip_zones_file(src, dst):
+    """Copy a .kicad_pcb without its (zone ...) blocks. Done on the text
+    because removing zones through pcbnew corrupts later SWIG calls."""
+    txt = open(src).read()
+    out, i = [], 0
+    while True:
+        j = txt.find("\n  (zone", i)
+        if j < 0:
+            out.append(txt[i:])
+            break
+        out.append(txt[i:j])
+        depth, k = 0, j + 1
+        while True:
+            c = txt[k]
+            if c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            k += 1
+        i = k + 1
+    open(dst, "w").write("".join(out))
+
+
 def finish(placed, routed, passes, rounds=3):
-    """Resume Freerouting from the routed board until nothing is unconnected."""
+    """Resume Freerouting from the routed board until nothing is unconnected.
+    Every pcbnew step runs in a fresh interpreter (KiCad SWIG quirks)."""
     for i in range(rounds):
         n = unconnected(routed)
         print(f"finish round {i}: {n} unconnected", flush=True)
         if n == 0:
             return
-        b = pcbnew.LoadBoard(routed)
-        for z in list(b.Zones()):
-            b.Remove(z)
         tmp = placed.replace("_placed.kicad_pcb", "_resume.kicad_pcb")
-        b.Save(tmp)
-        ses = autoroute(tmp, passes)
-        # KiCad's SWIG layer misbehaves with two boards in one process: import in a child
+        strip_zones_file(routed, tmp)
+        subprocess.run([sys.executable, __file__, "--stage", "dsn", "--board", tmp], check=True)
+        dsn, ses = tmp.replace(".kicad_pcb", ".dsn"), tmp.replace(".kicad_pcb", ".ses")
+        run_freerouting(dsn, ses, passes)
         subprocess.run([sys.executable, __file__, "--stage", "import", "--ses", ses,
                         "--out", routed.replace(".kicad_pcb", "")], check=True)
+    print(f"finish: {unconnected(routed)} unconnected after {rounds} rounds", flush=True)
+
+
+def run_freerouting(dsn, ses, passes):
+    cmd = [os.environ.get("JAVA25", "/usr/lib/jvm/java-25-openjdk-amd64/bin/java"), "-jar", FREEROUTING,
+           "-de", dsn, "-do", ses, "-mp", str(passes), "-mt", "4", "--gui.enabled=false"]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=7200)
+    print(r.stdout[-600:], flush=True)
 
 
 def add_ground(b):
@@ -477,9 +509,10 @@ if __name__ == "__main__":
     ap.add_argument("--cols", type=int, default=16)
     ap.add_argument("--strip", type=float, default=0.0)
     ap.add_argument("--out", default=os.path.join(HERE, "..", "pcb", "module_16x16", "fliphex_module"))
-    ap.add_argument("--stage", default="all", choices=["place", "route", "import", "finish", "finish_only", "all"])
+    ap.add_argument("--stage", default="all", choices=["place", "route", "import", "finish", "finish_only", "dsn", "all"])
     ap.add_argument("--passes", type=int, default=30)
     ap.add_argument("--ses", default=None)
+    ap.add_argument("--board", default=None)
     a = ap.parse_args()
     placed = a.out + "_placed.kicad_pcb"
     if a.stage in ("place", "all"):
@@ -493,3 +526,6 @@ if __name__ == "__main__":
             if a.stage == "all" else finish(placed, a.out + ".kicad_pcb", a.passes)
     if a.stage == "finish_only":
         finish(placed, a.out + ".kicad_pcb", a.passes)
+    if a.stage == "dsn":
+        b = pcbnew.LoadBoard(a.board)
+        pcbnew.ExportSpecctraDSN(b, a.board.replace(".kicad_pcb", ".dsn"))

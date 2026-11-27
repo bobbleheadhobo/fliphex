@@ -1,0 +1,8 @@
+** Found 128 DRC violations **
+** Found 0 unconnected pads **
+** Found 0 Footprint errors **
+  126 [lib_footprint_issues]
+    2 [silk_edge_clearance]
+
+Notes: lib_footprint_issues = no fp-lib-table in this headless setup (harmless);
+silk_* = silkscreen clipped at the board edge or overlapping (cosmetic).

@@ -1,0 +1,4 @@
+Part,Footprint,Designators,Qty
+"1000uF 10V radial 8mm (hand solder, back)",CP_Radial_D8.0mm_P3.50mm,C1,1
+2-pin 5.08 mm screw terminal (KF301-2P),"TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",J3,1
+"2x4 pin header (hand solder, back)",PinHeader_2x04_P2.54mm_Vertical,"J1,J2",2
