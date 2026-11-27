@@ -27,6 +27,17 @@ GRAVEYARD = []       # removed board items, kept alive (see rip_and_route)
 to_mm = pcbnew.ToMM
 
 
+def disk(d):
+    """Structuring element that grows a sampled obstacle map by at least d mm
+    in every direction. The +0.75 cell covers the gap between a blocked
+    sample and the true obstacle edge (up to half a cell diagonal) and the
+    lumpy reach of a small discrete disk."""
+    r = d / RES + 0.75
+    k = int(math.ceil(r))
+    yy, xx = np.mgrid[-k:k + 1, -k:k + 1]
+    return (xx * xx + yy * yy) <= r * r
+
+
 def run_drc(path):
     """KiCad's DRC corrupts SWIG type info for later calls in the same
     process, so it always runs in a child interpreter."""
@@ -170,9 +181,7 @@ class Grid:
         if i1 > self.nx - e: blk[:, :, (self.nx - e) - i0:] = True
         # blocked cells already carry clearance + half a track; a via needs
         # only the extra radius beyond a track
-        vr = int(math.ceil((VIA_D / 2 - W_TRACK / 2) / RES))
-        yy, xx = np.mgrid[-vr:vr + 1, -vr:vr + 1]
-        viabad = binary_dilation(blk[0] | blk[1], structure=(xx * xx + yy * yy) <= vr * vr)
+        viabad = binary_dilation(blk[0] | blk[1], structure=disk(VIA_D / 2 - W_TRACK / 2))
         # hole-to-hole spacing applies to every net, own vias included
         X = self.x0 + (np.arange(i0, i1)) * RES
         Y = self.y0 + (np.arange(j0, j1)) * RES
@@ -245,7 +254,8 @@ def item_cells(grid, x, y, layers, j0, i0, shape, rad=3):
 
 def add_path(board, grid, path, netname, j0=0, i0=0, a=None, b=None, w=W_TRACK):
     ni = board.FindNet(netname)
-    rid = len(grid.routes) + 1
+    grid.next_rid = getattr(grid, "next_rid", 0) + 1     # never reuse an id after a rip-up
+    rid = grid.next_rid
     grid.routes[rid] = []
 
     def reg(item, sh):
@@ -297,11 +307,9 @@ def add_path(board, grid, path, netname, j0=0, i0=0, a=None, b=None, w=W_TRACK):
 
 def widen(blk, w):
     """Blocked map for a track of width w (the grid is inflated for W_TRACK)."""
-    k = int(math.ceil((w - W_TRACK) / 2 / RES))
-    if k <= 0:
+    if w <= W_TRACK:
         return blk
-    yy, xx = np.mgrid[-k:k + 1, -k:k + 1]
-    st = (xx * xx + yy * yy) <= k * k
+    st = disk((w - W_TRACK) / 2)
     return np.stack([binary_dilation(blk[l], structure=st) for l in range(2)])
 
 
