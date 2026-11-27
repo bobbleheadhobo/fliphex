@@ -184,8 +184,12 @@ class Grid:
         # only the extra radius beyond a track
         viabad = binary_dilation(blk[0] | blk[1], structure=disk(VIA_D / 2 - W_TRACK / 2))
         # hole-to-hole spacing applies to every net, own vias included
-        X = self.x0 + (np.arange(i0, i1)) * RES
-        Y = self.y0 + (np.arange(j0, j1)) * RES
+        self.mark_holes(viabad, j0, i0)
+        return blk, viabad, j0, i0
+
+    def mark_holes(self, viabad, j0, i0):
+        X = self.x0 + (np.arange(i0, i0 + viabad.shape[1])) * RES
+        Y = self.y0 + (np.arange(j0, j0 + viabad.shape[0])) * RES
         for hx, hy, hd in self.holes:
             r = hd / 2 + VIA_DRILL / 2 + HOLE_GAP
             if X[0] - r <= hx <= X[-1] + r and Y[0] - r <= hy <= Y[-1] + r:
@@ -193,7 +197,6 @@ class Grid:
                 ja, jb = np.searchsorted(Y, hy - r), np.searchsorted(Y, hy + r)
                 xx2, yy2 = np.meshgrid(X[ia:ib], Y[ja:jb])
                 viabad[ja:jb, ia:ib] |= (xx2 - hx) ** 2 + (yy2 - hy) ** 2 <= r * r
-        return blk, viabad, j0, i0
 
 
 def astar(blk, viabad, starts, goals, limit=4_000_000, pen=None):
@@ -335,7 +338,8 @@ def drc_violators(path):
     """Unlocked tracks/vias named in clearance-type DRC errors (from the last report)."""
     txt = open(path + ".drc.txt").read()
     hits = []
-    for kind in ("clearance", "hole_clearance", "hole_near_hole", "shorting_items", "tracks_crossing"):
+    for kind in ("clearance", "hole_clearance", "hole_near_hole", "shorting_items", "tracks_crossing",
+                 "copper_edge_clearance"):
         for block in txt.split(f"[{kind}]")[1:]:
             for x, y, desc in re.findall(r"@\(([-\d.]+) mm, ([-\d.]+) mm\): (.*)", block)[:2]:
                 if desc.startswith(("Track", "Via")):
@@ -385,6 +389,7 @@ def rip_and_route(board, grid, fixed, net, a, b):
         blk, viabad, j0, i0 = fixed.window(net, a[0], a[1], b[0], b[1], margin)
         full, _, _, _ = grid.window(net, a[0], a[1], b[0], b[1], margin)
         pen = full & ~blk                 # cells only movable routes occupy: allowed, at a cost
+        grid.mark_holes(viabad, j0, i0)   # same-net vias are never ripped, so keep hole spacing to them
         s = item_cells(fixed, *a, j0, i0, blk.shape)
         g = item_cells(fixed, *b, j0, i0, blk.shape)
         p = astar(blk, viabad, s, g, limit=min(2_000_000, blk.size), pen=pen)
@@ -516,4 +521,4 @@ def main(path, rounds=4, max_rips=60):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], rounds=int(sys.argv[2]) if len(sys.argv) > 2 else 4)
