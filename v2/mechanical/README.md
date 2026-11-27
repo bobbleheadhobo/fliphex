@@ -100,6 +100,13 @@ since Bambu Studio wasn't available; the P2S is typically ~3x faster.
 
 So one module needs about 18 h of printing and ~250 g of filament.
 
+## Interference check
+
+`python3 cad/check_fit.py` intersects the rotor with the frame at angles across its
+travel. Current result: **0.000 mm³ from 10° to 170°**, and 0.13-0.17 mm³ at 0° and
+180°, where the stop boss meets the end of the groove (by design). Re-run it after
+changing any clearance in `params.yaml`.
+
 ## Fit tests before the big prints
 
 1. Print `fit_coupon` in the filament you'll use. Row 1 is wall holes for the 1.0 mm

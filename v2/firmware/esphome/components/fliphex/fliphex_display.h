@@ -12,6 +12,7 @@
 
 #include "fhx_engine.h"
 #include "fhx_scenes.h"
+#include "fhx_canvas.h"
 
 namespace esphome {
 namespace fliphex_wall {
@@ -64,6 +65,8 @@ class FliphexDisplay : public display::DisplayBuffer {
   // module's RC limiter must cut the coil after ~70 ms (supply current drops
   // back to idle on a multimeter long before `ms` ends).
   void limiter_test(int x, int y, uint32_t ms);
+  // Draw every module's chain index (0 = next to the ESP32) on that module.
+  void identify_modules();
   uint32_t pending() const { return stats_pending_; }
   float flips_per_minute() const { return flips_per_min_; }
   float energy_wh() const { return energy_j_ / 3600.0f; }

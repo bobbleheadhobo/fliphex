@@ -92,7 +92,7 @@ Order `electronics/pcb/module_16x16/fab/*` (1-5 boards). Print the frame and two
 
 | test | pass |
 |---|---|
-| 4.1 chain order | a test pattern with each module's index (scene `text`, module by module) shows every module in the right place |
+| 4.1 chain order | press **Identify modules**: each module shows its outline and chain index (0 next to the ESP32) | indices run in your serpentine order; every outline sits on its own module |
 | 4.2 seams | gap at each seam matches the grid by eye; step between faces < 0.5 mm (feeler: a printed 0.5 mm shim) |
 | 4.3 power at the far end | multimeter on the last module's J3 during `checker` with `max_parallel: 8` | ≥ 4.6 V average |
 | 4.4 full-wall burn-in | 48 h scene rotation | as 3.3 |

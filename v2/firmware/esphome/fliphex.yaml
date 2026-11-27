@@ -208,6 +208,10 @@ button:
     on_press:
       - lambda: id(wall).save_calibration();
   - platform: template
+    name: Identify modules
+    on_press:
+      - lambda: id(wall).identify_modules();
+  - platform: template
     name: Limiter test (PULSE high 5 s)
     entity_category: diagnostic
     on_press:

@@ -127,7 +127,7 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
    | **two discs 3 x 1 mm** | **67** | **+22** | **58** |
    | two discs 4 x 1 mm | 151 | +66 | 100 |
    | two discs 3 x 2 mm | 142 | +77 | 82 |
-   | two discs 2 x 1 mm | 17 | +4 | (see `results_flip.json`) |
+   | two discs 2 x 1 mm | 17 | +4 | (flip not simulated; optional Stage-1 test) |
 
 5. **The hard case decides the coil current** (`study_flip.py`, `analyze_flip.py`, figure
    below). The coil pushes hard at the start and pulls hard at the end, but does
@@ -145,7 +145,12 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
    | supply voltage needed for that current | 3.3 V | 5.1 V | 7.6 V | 10.8 V |
 
    (Shortest pulse that flips; axle friction µ = 0.3 on Ø1 mm made no difference in
-   the model. `results_flip_dynamics.json` lists every case, including the CD75.)
+   the model. `results_flip_dynamics.json` lists every case.)
+
+   **A bigger drum doesn't help.** At the same current, a CD75 1 mH kicks weaker than
+   the CD54 (43 vs 59 µN·m at 0.8 A; 58 vs 76 at 1.25 A), because its wider flange
+   spreads the flux. Its lower resistance (3.5 Ω) gets it only to ~1.16 A at 5 V, which
+   is equivalent to a CD54 at ~0.8 A. So the cheap fix stays a lower-inductance CD54.
 
    **Consequence:** a 5 V supply through the 1 mH / 5.5 Ω CD54 gives only ~0.8 A. The
    design keeps the 5 V single-rail electronics and treats the **coil value as a Stage-1

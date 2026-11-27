@@ -307,6 +307,20 @@ void FliphexDisplay::flip_test_pixel(int x, int y, bool on, float ms) {
   cal_.set_trim(a, on, trim);
 }
 
+void FliphexDisplay::identify_modules() {
+  set_scene("lambda");
+  draw_.clear();
+  ::fliphex::Canvas cv(draw_);
+  for (size_t m = 0; m < layout_.modules.size(); ++m) {
+    const auto &pl = layout_.modules[m];
+    const auto &t = layout_.types[pl.type];
+    cv.rect(pl.x, pl.y, t.cols, t.rows, true, false);          // module outline
+    cv.text(pl.x + 2, pl.y + 2, std::to_string(m), true, 1);  // chain index
+    if (pl.rotation == 2) cv.pixel(pl.x + t.cols - 3, pl.y + t.rows - 3, true);
+  }
+  publish_target();
+}
+
 void FliphexDisplay::limiter_test(int x, int y, uint32_t ms) {
   ::fliphex::PixelAddr a;
   if (!layout_.locate(x, y, &a)) return;
