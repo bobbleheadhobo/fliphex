@@ -38,10 +38,14 @@ AO3401A in SOT-23, with 100 k gate pulls that hold everything off.
 **Control** ([sheet 3](schematics/3_control.svg)):
 
 - **74HC595 chain.** Columns and rows have their own registers, and the SET-group and
-  RESET-group switches sit on different chips. For a 16x16 module:
-  `U1-2 COL_H | U3-4 ROW_SET | U5-6 COL_L | U7-8 ROW_RST`. Frame bit `b` is register
-  `b/8`, output `Q(b%8)`. P-FET bits are active low. `firmware/tools/check_bitmap.py`
-  proves the firmware and the PCB generator agree.
+  RESET-group switches sit on different chips. The chain runs in board order from the
+  control corner (bottom left): up the left edge, then along the bottom edge, so the
+  data chain and the control bus follow one L-shaped path. For a 16x16 module:
+  `U1 ROW_SET8-15 | U2 ROW_RST8-15 | U3 ROW_SET0-7 | U4 ROW_RST0-7 | U5 COL_H0-7 |
+  U6 COL_L0-7 | U7 COL_H8-15 | U8 COL_L8-15`. Frame bit `b` is register `b/8`, output
+  `Q(b%8)`. P-FET bits are active low. `firmware/tools/check_bitmap.py` checks the
+  firmware's bit map against the generator's, and every gate net and /OE in the
+  generated netlist.
 - **Shoot-through protection.** `/OE_SET = NAND(PULSE_LIM, POL)` and
   `/OE_RST = NAND(PULSE_LIM, NOT POL)` (one 74HC132), so the high and low switch of a
   column can never be on together.

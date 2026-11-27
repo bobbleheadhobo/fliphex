@@ -160,13 +160,11 @@ def plan(rows, cols, strip):
         kind, s, ctr = min(cands, key=lambda c: (c[2][0] - target[0]) ** 2 + (c[2][1] - target[1]) ** 2)
         (free if kind == "cell" else strip_slots).discard(s)
         return ctr
-    for k in range(info["n_regs"]):
-        kk = k % per
-        if kk < cr:      # column register: drives column drivers kk*8 .. kk*8+7
-            pts = [slot_of[("col", c)] for c in range(kk * 8, min(cols, kk * 8 + 8))]
-        else:            # row register
-            r0 = (kk - cr) * 8
-            pts = [slot_of[("row", r)] for r in range(r0, min(rows, r0 + 8))]
+    for k, (kind, first) in enumerate(B["regs"]):
+        if kind.startswith("col"):   # column register: drives column drivers first .. first+7
+            pts = [slot_of[("col", c)] for c in range(first, min(cols, first + 8))]
+        else:                        # row register
+            pts = [slot_of[("row", r)] for r in range(first, min(rows, first + 8))]
         tx = sum(p[0] for p in pts) / len(pts)
         ty = sum(p[1] for p in pts) / len(pts)
         slot_of[("reg", k)] = take_near((tx, ty))

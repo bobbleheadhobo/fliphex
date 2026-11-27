@@ -10,6 +10,15 @@ os.makedirs(OUT, exist_ok=True)
 schemdraw.config(fontsize=11, lw=1.2)
 
 
+import circuit as _circuit  # noqa: E402
+
+_REGS = _circuit.shift_bits(16, 16)["regs"]
+_NAME = {"row_set": "ROW_SET", "row_rst": "ROW_RST", "col_h": "COL_H", "col_l": "COL_L"}
+REG_ROLES = [f"U{k + 1} {_NAME[kind]}{first}-{first + 7}" for k, (kind, first) in enumerate(_REGS)]
+SET_REGS = [f"U{k + 1}" for k, (kind, _) in enumerate(_REGS) if kind in ("row_set", "col_h")]
+RST_REGS = [f"U{k + 1}" for k, (kind, _) in enumerate(_REGS) if kind in ("row_rst", "col_l")]
+
+
 def save(d, name):
     d.save(os.path.join(OUT, name + ".svg"))
     d.save(os.path.join(OUT, name + ".png"), dpi=130)
@@ -123,11 +132,11 @@ def control():
         n2 = d.add(logic.Nand(inputs=2).at((8, 8.2)).right().label("B", loc="top", fontsize=8))
         d += elm.Label().at(n2.in1).label("PULSE_LIM", loc="left", fontsize=9)
         d += elm.Label().at(n2.in2).label("POL_B", loc="left", fontsize=9)
-        d += elm.Label().at(n2.out).label("/OE_SET -> U1..U4", loc="right", fontsize=9)
+        d += elm.Label().at(n2.out).label("/OE_SET -> " + ", ".join(SET_REGS), loc="right", fontsize=9)
         n3 = d.add(logic.Nand(inputs=2).at((8, 6.5)).right().label("C", loc="top", fontsize=8))
         d += elm.Label().at(n3.in1).label("PULSE_LIM", loc="left", fontsize=9)
         d += elm.Label().at(n3.in2).label("NOTPOL", loc="left", fontsize=9)
-        d += elm.Label().at(n3.out).label("/OE_RST -> U5..U8", loc="right", fontsize=9)
+        d += elm.Label().at(n3.out).label("/OE_RST -> " + ", ".join(RST_REGS), loc="right", fontsize=9)
         # limiter
         d += elm.Line().at((10, 4.9)).left(0.5)
         d += elm.Label().label("PULSE_B", loc="left", fontsize=9)
@@ -144,7 +153,8 @@ def control():
         # registers
         d += elm.Label().at((0, -0.6)).label(
             "U1..U8: 74HC595 chain (16x16). DATA_B -> U1.SER -> ... -> U8.Q7S. Shared CLK_B, LATCH_B. /SRCLR tied high.\n"
-            "  U1,U2 = COL_H0-15 | U3,U4 = ROW_SET0-15 | U5,U6 = COL_L0-15 | U7,U8 = ROW_RST0-15 (frame bit b -> U(b//8+1).Q(b%8)).\n"
+            "  " + " | ".join(REG_ROLES) + "\n"
+            "  (chained in board order from the control corner; frame bit b -> U(b//8+1).Q(b%8)).\n"
             "J1/J2 (2x4, 2.54 mm): 1 +5V | 2 GND | 3 DATA | 4 CLK | 5 LATCH | 6 POL | 7 PULSE | 8 GND.  J3: 5 V power in (screw terminal).\n"
             "C1 1000 uF bulk at J3; 100 nF per IC; 10 uF per 64 pixels.", loc="right", fontsize=9)
     save(d, "3_control")

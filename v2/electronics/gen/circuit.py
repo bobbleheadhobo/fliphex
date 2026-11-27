@@ -56,12 +56,27 @@ class Part:
 
 def shift_bits(rows, cols):
     """Bit index (within the module frame) of every driver line.
-    MUST match firmware/core/src/layout.cpp module_type_fliphex()."""
+    MUST match firmware/core/src/layout.cpp module_type_fliphex().
+
+    The registers are chained in board order, starting next to the control
+    corner (bottom left): the row registers up the left edge (bottom rows
+    first), then the column registers along the bottom edge (left columns
+    first). SET and RESET registers of a line group sit side by side, so
+    the chain and the control bus follow one L-shaped path instead of
+    zig-zagging across the board. Register k holds frame bits 8k..8k+7."""
     cr, rr = math.ceil(cols / 8), math.ceil(rows / 8)
-    g = cr + rr
-    return dict(per_group=g, col_regs=cr, row_regs=rr,
-                col_h=[c for c in range(cols)], row_set=[cr * 8 + r for r in range(rows)],
-                col_l=[g * 8 + c for c in range(cols)], row_rst=[(g + cr) * 8 + r for r in range(rows)])
+    regs = []
+    for g in reversed(range(rr)):
+        regs += [("row_set", 8 * g), ("row_rst", 8 * g)]
+    for g in range(cr):
+        regs += [("col_h", 8 * g), ("col_l", 8 * g)]
+    n = {"row_set": rows, "row_rst": rows, "col_h": cols, "col_l": cols}
+    bits = {k: [0] * n[k] for k in n}
+    for k, (kind, first) in enumerate(regs):
+        for q in range(8):
+            if first + q < n[kind]:
+                bits[kind][first + q] = 8 * k + q
+    return dict(per_group=cr + rr, col_regs=cr, row_regs=rr, regs=regs, **bits)
 
 
 def build(rows, cols):
@@ -88,7 +103,7 @@ def build(rows, cols):
     for k in range(n_regs):
         ser = "DATA_B" if k == 0 else f"SER{k}"
         q7s = f"SER{k + 1}" if k < n_regs - 1 else "Q7S_LAST"
-        oe = "OE_SET_N" if k < B["per_group"] else "OE_RST_N"
+        oe = "OE_SET_N" if B["regs"][k][0] in ("row_set", "col_h") else "OE_RST_N"
         pins = {8: "GND", 16: "+5V", 10: "+5V", 11: "CLK_B", 12: "LATCH_B", 13: oe, 14: ser, 9: q7s}
         for q in range(8):
             pins[qpin[q]] = bitnet.get(k * 8 + q, f"NC_U{k}_Q{q}")
