@@ -1,0 +1,21 @@
+# Fliphex v2 - ESPHome config for an ESP32-C6 (DevKitC-1) driving the flip-dot wall.
+# Same wall as fliphex.yaml (ESP32-S3); only the chip and the pins differ.
+# Wiring (ESP32-C6 -> module 0 header J1): see electronics/README.md.
+#   esphome run fliphex_c6.yaml
+substitutions:
+  name: fliphex
+  friendly: Fliphex
+  data_pin: GPIO18
+  clock_pin: GPIO19
+  latch_pin: GPIO20
+  polarity_pin: GPIO21
+  pulse_pin: GPIO22        # add 10 k to GND so PULSE is low while the ESP32 boots
+
+esp32:
+  board: esp32-c6-devkitc-1
+  variant: esp32c6
+  framework:
+    type: esp-idf
+
+packages:
+  wall: !include fliphex_common.yaml

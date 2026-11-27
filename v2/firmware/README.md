@@ -5,7 +5,7 @@ core/        portable C++17 engine (no ESP-IDF): layout, frame encoder, flip eng
              effects, calibration, scenes, 5x7 font, electrical model of the matrix
 tests/       host tests (15) + dump_bitmap (PCB cross-check)
 sim/         flipsim (C++, runs the real core) + serve.py/viewer.html (browser view)
-esphome/     ESPHome external component + example config for the ESP32-C6
+esphome/     ESPHome external component + configs for the ESP32-S3 (default) and ESP32-C6
 tools/       sync_core.py (core -> component copy), check_bitmap.py (firmware == PCB)
 ```
 
@@ -74,25 +74,37 @@ goes through the electrical model, and the status line shows `electrical errors 
 Click dots to toggle them, pick scenes and effects, and try `Coils/pulse` and
 `Pulse ms` to see the speed and energy trade-off.
 
-**ESP32-C6 (ESPHome ≥ 2025.x, ESP-IDF framework):**
+**ESP32-S3 or ESP32-C6 (ESPHome ≥ 2025.x, ESP-IDF framework):**
 
 ```bash
 python3 firmware/tools/sync_core.py          # after any change in core/
 cd firmware/esphome
 cp secrets.yaml.example secrets.yaml         # add Wi-Fi
-esphome run fliphex.yaml                     # USB the first time, then OTA
+esphome run fliphex.yaml                     # ESP32-S3; USB the first time, then OTA
+esphome run fliphex_c6.yaml                  # or: ESP32-C6
 ```
+
+| file | for |
+|---|---|
+| `fliphex.yaml` / `fliphex_c6.yaml` | the wall on an ESP32-S3 / ESP32-C6: chip and pins only |
+| `fliphex_common.yaml` | everything else (scenes, Home Assistant entities, modules); edit this one |
+| `stage1_pixel.yaml` / `stage1_pixel_c6.yaml` | the Stage 1 test on an S3 / C6 |
+| `stage1_common.yaml` | the Stage 1 test itself |
+
+On dual-core chips (the S3) the component pins the flip engine to core 1, so Wi-Fi and
+the network stack on core 0 never delay a pulse edge. On the single-core C6 it shares
+the core and relies on its higher task priority.
 
 Verification status, all against **ESPHome 2026.11.1**:
 
-- `esphome config fliphex.yaml` passes.
+- `esphome config` passes for all four configs (wall and Stage 1, S3 and C6).
 - `esphome compile --only-generate` produces `main.cpp` with every component file
-  copied into the build tree.
+  copied into the build tree, for the S3 and the C6.
 - The component and core compile with `-fsyntax-only` (C++20) against ESPHome's
   headers on the host target.
-- The **ESP32-C6 compile and link were not run here**, because the Espressif
-  toolchain download is blocked in this environment. Expect possible small fixes on
-  your first `esphome run`.
+- The **ESP32-S3 / C6 compile and link were not run here**, because the Espressif
+  toolchain download (dl.espressif.com) is blocked in this environment. Expect possible
+  small fixes on your first `esphome run`.
 
 ## Calibration (Stage 1/2/3 procedure)
 

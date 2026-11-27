@@ -46,18 +46,19 @@ From `mechanical/export/`, settings in `mechanical/README.md`:
 USB-C 5 V ──┬── 1000 µF ──┬── DRV8833 module VCC (= motor supply VM, 2.7-10.8 V)
             │             └── GND ── ESP32 GND
             └── 100k ─┬─ 47k ── GND
-                      └── ESP32 GPIO2 (supply monitor)
+                      └── ESP32 ADC pin (supply monitor: S3 GPIO4, C6 GPIO2)
 
-ESP32-C6 GPIO18 → IN1 (AIN1)   GPIO19 → IN2 (AIN2)   OUT1/OUT2 → centre coil
-ESP32-C6 GPIO20 → IN3 (BIN1)   GPIO21 → IN4 (BIN2)   OUT3/OUT4 → neighbour coil
+ESP32-S3 GPIO5 → IN1 (AIN1)    GPIO6 → IN2 (AIN2)    OUT1/OUT2 → centre coil
+ESP32-S3 GPIO7 → IN3 (BIN1)    GPIO15 → IN4 (BIN2)   OUT3/OUT4 → neighbour coil
+  (ESP32-C6 instead: GPIO18, 19, 20, 21, and stage1_pixel_c6.yaml)
 DRV8833 EEP/SLP (nSLEEP): to ESP32 3V3 if the module doesn't pull it up itself
-ESP32-C6 powered from its own USB port (or 5V pin from the same breakout)
+ESP32 powered from its own USB port (or 5V pin from the same breakout)
 ```
 
 Never connect the ESP32's 3.3 V to the module's VCC pin. On these modules VCC is the
 coil supply.
 
-Flash `firmware/esphome/stage1_pixel.yaml` and follow Stage 1 in `roadmap.md`.
+Flash `firmware/esphome/stage1_pixel.yaml` (ESP32-S3; `stage1_pixel_c6.yaml` for a C6) and follow Stage 1 in `roadmap.md`.
 
 ## Second order (Stage 2), once Stage 1 has picked the coil
 

@@ -1,0 +1,18 @@
+# Stage 1 test (3x3 block + DRV8833) on an ESP32-C6 DevKitC-1.
+# Wiring: IN1..IN4 = GPIO18, 19, 20, 21; supply divider midpoint to GPIO2 (ADC1).
+#   esphome run stage1_pixel_c6.yaml
+substitutions:
+  ain1_pin: GPIO18
+  ain2_pin: GPIO19
+  bin1_pin: GPIO20
+  bin2_pin: GPIO21
+  adc_pin: GPIO2
+
+esp32:
+  board: esp32-c6-devkitc-1
+  variant: esp32c6
+  framework:
+    type: esp-idf
+
+packages:
+  stage1: !include stage1_common.yaml

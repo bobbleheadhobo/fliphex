@@ -3,7 +3,7 @@
 A modular flip-dot display you can print and assemble yourself: 16 x 16-dot modules
 (240 mm square) that join seamlessly into a **1.20 x 0.72 m wall of 80 x 48 = 3,840
 dots**. Every module runs on its own from a USB-C charger. The wall is driven by one
-**ESP32-C6** and runs **Home Assistant** content. It costs about **$0.25 per dot**
+**ESP32-S3** (the ESP32-C6 works too) and runs **Home Assistant** content. It costs about **$0.25 per dot**
 including estimated tariffs, versus ~€1.1 for commercial panels.
 
 ![the wall, simulated](mechanical/renders/wall_5x3_life.png)
@@ -68,9 +68,9 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 | Every coil is addressable both ways with no sneak paths or shoot-through | 15 host tests (`firmware/tests`), plus the electrical model on every simulated pulse |
 | PCB wiring matches firmware bit order | `firmware/tools/check_bitmap.py` |
 | Both PCBs are fully routed: 0 unconnected, 0 clearance/short/edge errors | KiCad DRC reports in `electronics/pcb/*/fab/` (the 16x16 module is 4 layers, decision 22) |
-| ESPHome config and code generation | `esphome config` + `compile --only-generate`, ESPHome 2026.11.1 |
+| ESPHome config and code generation, ESP32-S3 and ESP32-C6 | `esphome config` + `compile --only-generate`, ESPHome 2026.11.1 |
 | Printability | the parts slice in PrusaSlicer (two-colour 3MF loads as multi-part); Bambu Studio not available here |
-| **Not verified** | any hardware behaviour, ESP32-C6 compile/link, Bambu Studio's reading of the 3MF part colours, live prices and tariffs |
+| **Not verified** | any hardware behaviour, ESP32-S3/C6 compile and link, Bambu Studio's reading of the 3MF part colours, live prices and tariffs |
 
 ## Regenerate everything
 

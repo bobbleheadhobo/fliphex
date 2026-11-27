@@ -38,7 +38,7 @@ Print `fit_coupon`, then `plate_rotors_3x3_test` (with both magnet pauses), then
 Setup: solder two 10 cm leads to a CD54 (2 joints) and press it into the centre
 pocket of the coil base. Put one more coil in the pocket to the right (the neighbour)
 and plain unwired coils in the other 7. Add a 1.0 mm shim under each coil (the design
-height), then screw the frame on. Wire ESP32-C6 → DRV8833 → coils, and power the
+height), then screw the frame on. Wire ESP32-S3 → DRV8833 → coils (pins in `first-order.md`), and power the
 DRV8833 VM from the USB-C breakout with a 1000 µF capacitor across it. Flash
 `firmware/esphome/stage1_pixel.yaml`.
 

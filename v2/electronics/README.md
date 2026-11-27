@@ -2,7 +2,7 @@
 
 One **coil board per module** (the PCB *is* the module's back plate). It
 carries 256 coils, the diode matrix and its own line drivers. Boards are
-daisy-chained by a 5-signal bus, and the **ESP32-C6** drives the whole chain from
+daisy-chained by a 5-signal bus, and one **ESP32-S3** (or ESP32-C6) drives the whole chain from
 5 GPIOs. Nothing on a module is specific to its position, so you add a module by
 plugging it onto the end of the chain and adding one line to the YAML.
 
@@ -11,13 +11,13 @@ plugging it onto the end of the chain and adding one line to the YAML.
 - [Boards and fabrication files](#boards-and-fabrication-files)
 - [BOM](#bom-per-16x16-module)
 - [Hand soldering vs factory assembly](#hand-soldering-vs-factory-assembly)
-- [Wiring the ESP32-C6](#wiring-the-esp32-c6)
+- [Wiring the controller](#wiring-the-controller)
 - [Regenerating the boards](#regenerating-the-boards)
 
 ## Architecture
 
 ```
-ESP32-C6 ──DATA,CLK,LATCH,POL,PULSE──▶ [module 0] ──▶ [module 1] ──▶ ... ──▶ [module 14]
+ESP32-S3 ──DATA,CLK,LATCH,POL,PULSE──▶ [module 0] ──▶ [module 1] ──▶ ... ──▶ [module 14]
   (3.3 V GPIO)                          buffers re-drive every signal (5 V, 47 Ω)
 ```
 
@@ -159,21 +159,27 @@ US landed cost: JLCPCB collects US duties at checkout (DDP). Its FAQ (Mar 2026) 
 25 % Section 301 + 10 %, so the cost model uses **+35 %** on China-made
 electronics. LCSC may instead bill duties on arrival. Re-check the live rate.
 
-## Wiring the ESP32-C6
+## Wiring the controller
 
-| ESP32-C6 (DevKitC-1) | J1 pin | signal |
-|---|---|---|
-| 5V | 1 | +5V (module 0 powers the ESP32 board) |
-| GND | 2, 8 | GND |
-| GPIO18 | 3 | DATA |
-| GPIO19 | 4 | CLK |
-| GPIO20 | 5 | LATCH |
-| GPIO21 | 6 | POL |
-| GPIO22 | 7 | PULSE (add 10 k to GND on the ESP side, so PULSE is low while the ESP32 boots) |
+The **ESP32-S3** is the recommended controller (decision 24): on its second core the
+flip engine runs away from Wi-Fi. The ESP32-C6 works the same way with its own config.
+Both are 3.3 V parts; the module's input buffers (74AHCT1G125) accept 3.3 V.
 
-Any free GPIOs work; set them in `firmware/esphome/fliphex.yaml`. Optional supply
-monitor: 100 k / 47 k divider from 5 V to an ADC pin. The firmware's
-`Calibration::set_supply()` then scales pulse widths when the supply sags.
+| J1 pin | signal | ESP32-S3 DevKitC-1 (`fliphex.yaml`) | ESP32-C6 DevKitC-1 (`fliphex_c6.yaml`) |
+|---|---|---|---|
+| 1 | +5V (module 0 powers the ESP32 board) | 5V | 5V |
+| 2, 8 | GND | GND | GND |
+| 3 | DATA | GPIO11 | GPIO18 |
+| 4 | CLK | GPIO12 | GPIO19 |
+| 5 | LATCH | GPIO10 | GPIO20 |
+| 6 | POL | GPIO13 | GPIO21 |
+| 7 | PULSE (add 10 k to GND on the ESP side, so PULSE is low while the ESP32 boots) | GPIO14 | GPIO22 |
+
+On the S3 these pins avoid the strapping pins (0, 3, 45, 46), USB (19, 20) and the
+flash/PSRAM pins, and GPIO11/12 are the general-purpose SPI MOSI/CLK pins. Any free
+GPIOs work; set them in the `substitutions:` at the top of the board's YAML. Optional
+supply monitor: 100 k / 47 k divider from 5 V to an ADC1 pin (S3: GPIO4, C6: GPIO2).
+The firmware's `Calibration::set_supply()` then scales pulse widths when the supply sags.
 
 J2 of each module goes to J1 of the next with a 2x4 Dupont/ribbon cable, ≤ 30 cm.
 Chain the modules in a serpentine (left to right, then right to left) and list them in

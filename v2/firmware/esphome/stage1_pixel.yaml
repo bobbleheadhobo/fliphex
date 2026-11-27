@@ -1,126 +1,18 @@
-# Stage 1: first pixels on the 3x3 test block, no PCB.
-#   ESP32-C6 -> DRV8833 module -> centre coil (channel A) + one neighbour coil (B)
-#   DRV8833: VM = 5 V (USB-C breakout) or up to 10 V (PD trigger), VCC/SLP to 3.3 V.
-#   Supply monitor: 5 V -- 100k --+-- 47k -- GND, midpoint to GPIO2.
-# Everything is a button/number in Home Assistant or the web page (http://stage1.local).
-esphome:
-  name: stage1
-  friendly_name: Fliphex Stage 1
+# Stage 1 test (3x3 block + DRV8833) on an ESP32-S3 DevKitC-1.
+# Wiring: IN1..IN4 = GPIO5, 6, 7, 15; supply divider midpoint to GPIO4 (ADC1).
+#   esphome run stage1_pixel.yaml        (ESP32-C6: stage1_pixel_c6.yaml)
+substitutions:
+  ain1_pin: GPIO5
+  ain2_pin: GPIO6
+  bin1_pin: GPIO7
+  bin2_pin: GPIO15
+  adc_pin: GPIO4
 
 esp32:
-  board: esp32-c6-devkitc-1
-  variant: esp32c6
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
   framework:
     type: esp-idf
 
-logger:
-api:
-ota:
-  - platform: esphome
-wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
-  ap: {}
-captive_portal:
-web_server:
-  port: 80
-
-output:
-  - { platform: gpio, pin: GPIO18, id: ain1 }
-  - { platform: gpio, pin: GPIO19, id: ain2 }
-  - { platform: gpio, pin: GPIO20, id: bin1 }
-  - { platform: gpio, pin: GPIO21, id: bin2 }
-
-sensor:
-  - platform: adc
-    pin: GPIO2
-    id: vsup
-    name: Supply
-    attenuation: 12db
-    update_interval: 5s
-    filters:
-      - multiply: 3.128        # (100k + 47k) / 47k - calibrate against the multimeter
-  - platform: template
-    name: Supply minimum during last pulse
-    id: vmin
-    unit_of_measurement: V
-    accuracy_decimals: 2
-    update_interval: never
-  - platform: template
-    name: Sweep successes (count them by eye)
-    id: sweep_n
-    update_interval: never
-
-globals:
-  - { id: flips_done, type: int, initial_value: '0' }
-
-number:
-  - platform: template
-    id: pulse_ms
-    name: Pulse width
-    unit_of_measurement: ms
-    min_value: 1
-    max_value: 60
-    step: 1
-    initial_value: 16
-    optimistic: true
-    restore_value: true
-  - platform: template
-    id: sweep_count
-    name: Flips per sweep step
-    min_value: 1
-    max_value: 100
-    step: 1
-    initial_value: 20
-    optimistic: true
-
-script:
-  # one pulse: ch 0 = centre (A), 1 = neighbour (B); dir true = ON polarity
-  - id: pulse
-    parameters: { ch: int, dir: bool, ms: float }
-    then:
-      - lambda: |-
-          auto *p = ch == 0 ? id(ain1) : id(bin1);
-          auto *n = ch == 0 ? id(ain2) : id(bin2);
-          if (ms > 60) ms = 60;                     // never cook a coil
-          float vm = 99;
-          (dir ? p : n)->turn_on();
-          const uint32_t t0 = micros();
-          while (micros() - t0 < (uint32_t) (ms * 1000)) {
-            float v = id(vsup).sample() * 3.128f;
-            if (v < vm) vm = v;
-          }
-          p->turn_off(); n->turn_off();             // coast: both low
-          id(vmin).publish_state(vm);
-  # alternate ON/OFF flips at the current width, 0.6 s apart: count misses by eye
-  - id: sweep
-    mode: single
-    then:
-      - lambda: id(flips_done) = 0;
-      - repeat:
-          count: !lambda return 2 * (int) id(sweep_count).state;
-          then:
-            - lambda: |-
-                id(pulse).execute(0, id(flips_done) % 2 == 0, id(pulse_ms).state);
-                id(flips_done)++;
-            - delay: 600ms
-      - lambda: id(sweep_n).publish_state(id(flips_done));
-  # crosstalk: fire the NEIGHBOUR 100 times each way; the centre must not move
-  - id: crosstalk
-    mode: single
-    then:
-      - repeat:
-          count: 200
-          then:
-            - lambda: |-
-                static int k = 0;
-                id(pulse).execute(1, (k++) % 2 == 0, id(pulse_ms).state);
-            - delay: 300ms
-
-button:
-  - { platform: template, name: Centre ON,  on_press: [ lambda: 'id(pulse).execute(0, true,  id(pulse_ms).state);' ] }
-  - { platform: template, name: Centre OFF, on_press: [ lambda: 'id(pulse).execute(0, false, id(pulse_ms).state);' ] }
-  - { platform: template, name: Neighbour ON,  on_press: [ lambda: 'id(pulse).execute(1, true,  id(pulse_ms).state);' ] }
-  - { platform: template, name: Neighbour OFF, on_press: [ lambda: 'id(pulse).execute(1, false, id(pulse_ms).state);' ] }
-  - { platform: template, name: Run sweep at this width, on_press: [ script.execute: sweep ] }
-  - { platform: template, name: Crosstalk test (200 neighbour pulses), on_press: [ script.execute: crosstalk ] }
+packages:
+  stage1: !include stage1_common.yaml

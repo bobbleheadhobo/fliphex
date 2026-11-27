@@ -99,7 +99,15 @@ void FliphexDisplay::setup() {
 
 #ifdef USE_ESP32
   mutex_ = xSemaphoreCreateMutex();
+#if !defined(CONFIG_FREERTOS_UNICORE) && \
+    ((defined(configNUMBER_OF_CORES) && configNUMBER_OF_CORES > 1) || \
+     (defined(portNUM_PROCESSORS) && portNUM_PROCESSORS > 1))
+  // dual-core chips (ESP32-S3, ESP32): run the pulse engine on core 1, so Wi-Fi
+  // and the network stack (core 0) never delay a pulse edge
+  xTaskCreatePinnedToCore(&FliphexDisplay::task_trampoline, "fliphex", 6144, this, 5, nullptr, 1);
+#else
   xTaskCreate(&FliphexDisplay::task_trampoline, "fliphex", 6144, this, 5, nullptr);
+#endif
 #endif
   engine_->resync();  // physical state unknown after power-up
   set_scene(start_scene_);
