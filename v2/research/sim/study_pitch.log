@@ -1,0 +1,20 @@
+
+p13_D12_CD54_m2x10: J=1.20e-08 m=0.58 g detent=51 uNm, I@5V=0.79 A
+  stop 8 deg: I=0.5: 20ms/50mJ | I=0.75: 20ms/75mJ | I=1.0: 14ms/70mJ | I=0.79: 16ms/63mJ
+  stop 12 deg: I=0.5: 20ms/50mJ | I=0.75: 14ms/52mJ | I=1.0: 12ms/60mJ | I=0.79: 14ms/55mJ
+  stop 16 deg: I=0.5: 16ms/40mJ | I=0.75: 14ms/52mJ | I=1.0: 12ms/60mJ | I=0.79: 14ms/55mJ
+
+p15_D14.5_CD54_m2x12: J=2.41e-08 m=0.77 g detent=45 uNm, I@5V=0.79 A
+  stop 8 deg: I=0.5: 24ms/60mJ | I=0.75: 20ms/75mJ | I=1.0: 16ms/80mJ | I=0.79: 20ms/79mJ
+  stop 12 deg: I=0.5: 20ms/50mJ | I=0.75: 16ms/60mJ | I=1.0: 14ms/70mJ | I=0.79: 16ms/63mJ
+  stop 16 deg: I=0.5: 20ms/50mJ | I=0.75: 14ms/52mJ | I=1.0: 12ms/60mJ | I=0.79: 14ms/55mJ
+
+p15_D14.5_CD75_m2x12: J=2.41e-08 m=0.77 g detent=49 uNm, I@5V=1.24 A
+  stop 8 deg: I=0.5: 24ms/60mJ | I=0.75: 20ms/75mJ | I=1.0: 20ms/100mJ | I=1.24: 16ms/99mJ
+  stop 12 deg: I=0.5: 20ms/50mJ | I=0.75: 16ms/60mJ | I=1.0: 14ms/70mJ | I=1.24: 14ms/87mJ
+  stop 16 deg: I=0.5: 16ms/40mJ | I=0.75: 14ms/52mJ | I=1.0: 12ms/60mJ | I=1.24: 12ms/74mJ
+
+p15_D14.5_CD75_m3x12: J=2.87e-08 m=1.14 g detent=221 uNm, I@5V=1.24 A
+  stop 8 deg: I=0.5: 48ms/120mJ | I=0.75: 20ms/75mJ | I=1.0: 20ms/100mJ | I=1.24: 16ms/99mJ
+  stop 12 deg: I=0.5: 48ms/120mJ | I=0.75: 20ms/75mJ | I=1.0: 16ms/80mJ | I=1.24: 14ms/87mJ
+  stop 16 deg: I=0.5: 48ms/120mJ | I=0.75: 16ms/60mJ | I=1.0: 14ms/70mJ | I=1.24: 12ms/74mJ

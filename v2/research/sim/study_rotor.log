@@ -1,0 +1,28 @@
+
+D12_m2x10: J=1.43e-08 kg m2 mass=0.69 g detent max=51.1 uNm
+  tau(theta) uNm: {0.0: [0, -51, -9, 0, 9, 51, 0], 0.25: [0, 7, 16, 14, 30, 88, 0], 0.5: [0, 33, 22, 17, 35, 99, 0], 0.75: [0, 46, 27, 20, 40, 111, 0], 1.0: [0, 58, 33, 24, 45, 123, 0], 1.5: [0, 83, 43, 30, 56, 147, 0]}
+  I=0.5 A: min pulse 24 ms, settles at 74 ms, coil energy 33.0 mJ
+  I=0.75 A: min pulse 16 ms, settles at 94 ms, coil energy 49.5 mJ
+  I=1.0 A: min pulse 16 ms, settles at 70 ms, coil energy 88.0 mJ
+  I=1.5 A: min pulse 12 ms, settles at 70 ms, coil energy 148.5 mJ
+
+D10_m2x8: J=6.95e-09 kg m2 mass=0.51 g detent max=43.2 uNm
+  tau(theta) uNm: {0.0: [0, -43, -13, 0, 13, 43, 0], 0.25: [0, 7, 17, 19, 38, 73, 0], 0.5: [0, 31, 25, 23, 43, 83, 0], 0.75: [0, 41, 31, 27, 49, 94, 0], 1.0: [0, 52, 38, 31, 56, 104, 0], 1.5: [0, 73, 50, 39, 68, 125, 0]}
+  I=0.5 A: min pulse 24 ms, settles at 53 ms, coil energy 33.0 mJ
+  I=0.75 A: min pulse 16 ms, settles at 55 ms, coil energy 49.5 mJ
+  I=1.0 A: min pulse 12 ms, settles at 70 ms, coil energy 66.0 mJ
+  I=1.5 A: min pulse 12 ms, settles at 46 ms, coil energy 148.5 mJ
+
+D12_m1.5x10: J=1.34e-08 kg m2 mass=0.59 g detent max=17.0 uNm
+  tau(theta) uNm: {0.0: [0, -17, -3, 0, 3, 17, 0], 0.25: [0, 16, 11, 8, 15, 43, 0], 0.5: [0, 27, 14, 10, 18, 49, 0], 0.75: [0, 34, 17, 11, 21, 56, 0], 1.0: [0, 41, 20, 13, 24, 63, 0], 1.5: [0, 55, 26, 17, 30, 77, 0]}
+  I=0.5 A: min pulse 24 ms, settles at 102 ms, coil energy 33.0 mJ
+  I=0.75 A: min pulse 16 ms, settles at 142 ms, coil energy 49.5 mJ
+  I=1.0 A: min pulse 16 ms, settles at 104 ms, coil energy 88.0 mJ
+  I=1.5 A: min pulse 12 ms, settles at 99 ms, coil energy 148.5 mJ
+
+D12_m2x10_gap1.0: J=1.43e-08 kg m2 mass=0.69 g detent max=31.9 uNm
+  tau(theta) uNm: {0.0: [0, -32, -6, 0, 6, 32, 0], 0.25: [0, 17, 15, 13, 26, 64, 0], 0.5: [0, 37, 21, 16, 30, 74, 0], 0.75: [0, 47, 26, 19, 35, 84, 0], 1.0: [0, 57, 31, 22, 40, 94, 0], 1.5: [0, 78, 40, 28, 49, 115, 0]}
+  I=0.5 A: min pulse 24 ms, settles at 79 ms, coil energy 33.0 mJ
+  I=0.75 A: min pulse 16 ms, settles at 93 ms, coil energy 49.5 mJ
+  I=1.0 A: min pulse 16 ms, settles at 77 ms, coil energy 88.0 mJ
+  I=1.5 A: min pulse 12 ms, settles at 79 ms, coil energy 148.5 mJ
