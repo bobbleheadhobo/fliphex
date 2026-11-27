@@ -23,6 +23,8 @@ MARGIN = 0.01        # grid steps along straight obstacle edges never cut closer
 VIA_GAP = 8          # cells between two layer changes of one route
 LOCAL = float(os.environ.get("FHX_LOCAL", 8.0))   # mm: shorter connections go first, shortest first
 RIP_PENALTY = 30.0   # rip-up: extra cost per cell crossing a movable route (3 mm of detour)
+HIST_INC = 8.0       # added to a cell's history each time a rip-up path fights over it
+                     # (PathFinder-style: contested cells get dearer for every later route)
 NET_WIDTH = {"+5V": [0.6, 0.4, 0.3]}   # power: widest that fits, W_TRACK as a last resort
 mm = pcbnew.FromMM
 GRAVEYARD = []       # removed board items, kept alive (see rip_and_route)
@@ -86,6 +88,7 @@ class Grid:
         self.cnt = np.zeros((2, self.ny, self.nx), np.int16)
         self.items = {}                  # net -> list of shapes
         self.holes = []                  # (x, y, drill) of every via and plated hole, any net
+        self.hist = np.zeros((2, self.ny, self.nx), np.float32)   # negotiated-congestion history
         self.routes = {}                 # route id -> [(board item, net, shape)] for routes added here
         self.route_of = {}               # shape key -> route id
         for t in board.GetTracks():
@@ -289,8 +292,8 @@ def astar(blk, viabad, starts, goals, limit=4_000_000, pen=None):
             if blk[tl, tj, ti] and t not in goalset:
                 continue
             nc = c + w
-            if pen is not None and pen[tl, tj, ti]:
-                nc += RIP_PENALTY
+            if pen is not None:
+                nc += pen[tl, tj, ti]
             if nc < cost.get(t, 1e18):
                 cost[t] = nc
                 came[t] = s
@@ -379,7 +382,8 @@ def route_pair(board, grid, net, a, b):
             blk = widen(blk0, w)
             s = item_cells(grid, *a, j0, i0, blk.shape)
             g = item_cells(grid, *b, j0, i0, blk.shape)
-            p = astar(blk, viabad, s, g, limit=min(4_000_000, blk.size))
+            h = grid.hist[:, j0:j0 + blk.shape[1], i0:i0 + blk.shape[2]]
+            p = astar(blk, viabad, s, g, limit=min(4_000_000, blk.size), pen=h if h.any() else None)
             if p:
                 add_path(board, grid, p, net, j0, i0, a, b, w)
                 return True
@@ -440,13 +444,18 @@ def rip_and_route(board, grid, fixed, net, a, b):
     for margin in (6.0, 20.0):
         blk, viabad, j0, i0 = fixed.window(net, a[0], a[1], b[0], b[1], margin)
         full, _, _, _ = grid.window(net, a[0], a[1], b[0], b[1], margin)
-        pen = full & ~blk                 # cells only movable routes occupy: allowed, at a cost
+        contested = full & ~blk           # cells only movable routes occupy: allowed, at a cost
         grid.mark_holes(viabad, j0, i0)   # same-net vias are never ripped, so keep hole spacing to them
+        h = grid.hist[:, j0:j0 + blk.shape[1], i0:i0 + blk.shape[2]]
+        pen = contested * np.float32(RIP_PENALTY) + h
         s = item_cells(fixed, *a, j0, i0, blk.shape)
         g = item_cells(fixed, *b, j0, i0, blk.shape)
         p = astar(blk, viabad, s, g, limit=min(2_000_000, blk.size), pen=pen)
         if not p:
             continue
+        for l, j, i in p:                 # remember the fight: these cells cost more from now on
+            if contested[l, j, i]:
+                grid.hist[l, j + j0, i + i0] += HIST_INC
         P = np.array([(fixed.x0 + (i + i0) * RES, fixed.y0 + (j + j0) * RES, l) for l, j, i in p])
         lay_change = {k for k in range(1, len(p)) if p[k][0] != p[k - 1][0]}
         need = CLEAR + MARGIN + W_TRACK / 2
