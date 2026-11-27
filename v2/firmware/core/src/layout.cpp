@@ -7,11 +7,11 @@ namespace fliphex {
 ModuleType module_type_fliphex(uint8_t rows, uint8_t cols) {
   // Two driver groups (SET: COL_H + ROW_SET, RESET: COL_L + ROW_RST), each on
   // its own 74HC595s with a separate /OE. The registers are chained in board
-  // order from the control corner (bottom left): row registers up the left
-  // edge (bottom rows first), then column registers along the bottom edge,
-  // SET/RESET (H/L) of a line group side by side. Register k holds frame
-  // bits 8k..8k+7; frame bit b -> register b/8 (0 = nearest DATA in),
-  // output Q(b%8).
+  // order, SET/RESET (H/L) of a line group side by side. Small boards: row
+  // registers up the left edge (bottom rows first), then column registers
+  // along the bottom. Large boards (16x16 and up): drivers on all four edges
+  // and the chain once around (see below). Register k holds frame bits
+  // 8k..8k+7; frame bit b -> register b/8 (0 = nearest DATA in), output Q(b%8).
   // MUST match electronics/gen/circuit.py shift_bits().
   ModuleType t;
   t.name = "fliphex" + std::to_string(rows) + "x" + std::to_string(cols);
@@ -31,8 +31,19 @@ ModuleType module_type_fliphex(uint8_t rows, uint8_t cols) {
   };
   auto rows_g = [&](int g) { fill(t.row_set, 8 * g); fill(t.row_rst, 8 * g); };
   auto cols_g = [&](int g) { fill(t.col_h, 8 * g); fill(t.col_l, 8 * g); };
-  for (int g = int(rr) - 1; g >= 0; --g) rows_g(g);
-  for (int g = 0; g < int(cr); ++g) cols_g(g);
+  if (rows >= 16 && cols >= 16) {
+    // pinwheel (large boards): drivers on all four edges, chain once around:
+    // bottom (columns 0..C/2), right (rows R/2..R), top (columns C/2..C),
+    // left (rows 0..R/2)
+    const int ch = int(cr) / 2, rh = int(rr) / 2;
+    for (int g = 0; g < ch; ++g) cols_g(g);
+    for (int g = rh; g < int(rr); ++g) rows_g(g);
+    for (int g = ch; g < int(cr); ++g) cols_g(g);
+    for (int g = 0; g < rh; ++g) rows_g(g);
+  } else {
+    for (int g = int(rr) - 1; g >= 0; --g) rows_g(g);
+    for (int g = 0; g < int(cr); ++g) cols_g(g);
+  }
   t.active_low = t.col_h;
   t.active_low.insert(t.active_low.end(), t.row_rst.begin(), t.row_rst.end());
   return t;

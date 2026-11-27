@@ -13,7 +13,7 @@ import numpy as np  # noqa: E402
 from scipy.ndimage import binary_dilation  # noqa: E402
 
 RES = 0.1            # mm per grid cell
-W_TRACK = float(os.environ.get("FHX_WTRACK", 0.15))  # signal tracks (board minimum 0.15)
+W_TRACK = float(os.environ.get("FHX_WTRACK", 0.2))   # signal tracks (board minimum 0.15)
 CLEAR = 0.2
 VIA_D, VIA_DRILL = 0.6, 0.3
 EDGE = 0.5
