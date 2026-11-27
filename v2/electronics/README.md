@@ -95,9 +95,9 @@ Each board folder has the KiCad files (`*.kicad_pcb`, open in KiCad 7+) and `fab
    LCSC part you order.
 2. In JLCPCB's assembly preview, check the rotation of SOT-23, SOT-23-5 and TSSOP
    parts. Pin 1 of each 74HC595 must match the dot on the silkscreen.
-3. The BOM leaves the LCSC number blank for the 74HC132PW and the 68 k / 47 Ω
-   resistors. Choose in-stock parts (same package) when JLCPCB asks. The other numbers
-   come from 2025-26 listings; check stock.
+3. Every BOM line has an LCSC number from 2025-26 listings (the 74HC132PW,118 is
+   C8135, with ~2,000 in stock at one snapshot). Check stock at upload and swap in
+   a same-package part if one has run out.
 4. JLCPCB's capabilities page lists economic assembly for single boards up to
    470 x 500 mm (panels up to 250 x 250 mm). The 239.7 mm module board fits as a
    single board, so don't panelise it.
@@ -114,11 +114,11 @@ re-check at order time.
 | AO3400A N-MOSFET SOT-23 | 32 | C20917 | 0.045 | clones ~$0.012 |
 | AO3401A P-MOSFET SOT-23 | 32 | C15127 | ~0.045 | |
 | 74HC595PW TSSOP-16 (Nexperia) | 8 | C5948 | ~0.08 | |
-| 74HC132PW TSSOP-14 | 1 | pick at upload | ~0.10 | Schmitt NAND |
+| 74HC132PW TSSOP-14 | 1 | C8135 | ~0.10 | Schmitt NAND |
 | 74AHCT1G125GV SOT-23-5 | 6 | C52140417 (alt. C12494) | ~0.05-0.07 | TTL-threshold buffer |
 | 100 k 0603 | 69 | C25803 | 0.001 | |
 | 100 nF 0603 / 1 µF 0603 / 10 µF 0805 | 9 / 1 / 4 | C14663 / C15849 / C15850 | 0.002 | |
-| 68 k / 47 Ω 0603 | 1 / 5 | pick a basic part at upload | 0.001 | |
+| 68 k / 47 Ω 0603 | 1 / 5 | C23231 / C23182 (basic) | 0.001 | |
 | 2x4 pin header 2.54 mm | 2 | hand | 0.05 | J1 in, J2 out |
 | screw terminal 2-pin 5.08 mm | 1 | hand | 0.06 | J3, 5 V in |
 | 1000 µF 10 V radial 8 mm | 1 | hand | 0.06 | C1 |

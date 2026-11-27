@@ -27,7 +27,7 @@ pcba:                         # JLCPCB Economic PCBA (help page, late 2025)
   stencil_per_order: 1.50
   per_joint: 0.0016
   extended_part_fee: 3.0      # per unique extended part per order (sources say $1.5-3)
-  extended_parts: 5           # coil, 595, 132, buffer, 68k?  (rest are basic)
+  extended_parts: 5           # coil, 595, 132, buffer + 1 spare (68k C23231 and 47R C23182 are basic)
   joints_per_module: 2150     # counted from the generated board
   shipping_per_order: 20.0    # DHL/FedEx to the US, ESTIMATE
 hand_assembly:
