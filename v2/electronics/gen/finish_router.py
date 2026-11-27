@@ -225,6 +225,13 @@ class Grid:
     def cell(self, x, y):
         return int(round((x - self.x0) / RES)), int(round((y - self.y0) / RES))
 
+    def via_edge_ok(self, x, y):
+        """A via's copper stays EDGE (+ a little) inside the board outline."""
+        m = EDGE + VIA_D / 2 + 0.1
+        bb = self.board.GetBoardEdgesBoundingBox()
+        return (to_mm(bb.GetLeft()) + m <= x <= to_mm(bb.GetRight()) - m and
+                to_mm(bb.GetTop()) + m <= y <= to_mm(bb.GetBottom()) - m)
+
     def add(self, net, sh):
         self.items.setdefault(net, []).append(sh)
         self.draw(self.cnt, sh, 1, 0, 0)
@@ -651,6 +658,8 @@ def stitch_gnd(board, grid, net="GND", dense=False):
                     # well inside the island, so the via lands in copper on this layer
                     if dense and any(math.hypot(qx - x, qy - y) < 2.0 for x, y in anchors):
                         continue
+                    if not grid.via_edge_ok(qx, qy):
+                        continue
                     if ol.PointInside(pt) and all(ol.PointInside(pcbnew.VECTOR2I(mm(qx + dx), mm(qy + dy)))
                                                   for dx, dy in ((0.4, 0), (-0.4, 0), (0, 0.4), (0, -0.4))):
                         # the via site may have been taken by a via added just now
@@ -668,6 +677,59 @@ def stitch_gnd(board, grid, net="GND", dense=False):
                             break
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     return added
+
+
+def fanout_pad(board, grid, x, y, lay, net="GND", lock=False):
+    """Short track from a pad to the nearest legal via site, and a via there."""
+    ni = board.FindNet(net)
+    for margin in (1.5, 3.0, 6.0):
+        blk, viabad, j0, i0 = grid.window(net, x, y, x, y, margin)
+        starts = item_cells(grid, x, y, [lay], j0, i0, blk.shape, rad=2, blk=blk)
+        js, is_ = np.nonzero(~viabad)
+        goals = [(lay, int(j), int(i)) for j, i in zip(js, is_) if not blk[lay, j, i]
+                 and grid.via_edge_ok(grid.x0 + (int(i) + i0) * RES, grid.y0 + (int(j) + j0) * RES)]
+        if not goals:
+            continue
+        p = astar(blk, viabad, starts, goals, limit=blk.size)
+        if not p:
+            continue
+        rid = getattr(grid, "next_rid", 0) + 1
+        add_path(board, grid, p, net, j0, i0, (x, y, [lay]), None)
+        l, j, i = p[-1]
+        vx, vy = float(grid.x0 + (int(i) + i0) * RES), float(grid.y0 + (int(j) + j0) * RES)
+        v = pcbnew.PCB_VIA(board)
+        v.SetPosition(pcbnew.VECTOR2I(mm(vx), mm(vy))); v.SetWidth(mm(VIA_D)); v.SetDrill(mm(VIA_DRILL)); v.SetNet(ni)
+        board.Add(v)
+        grid.add(net, ("seg", 2, vx, vy, vx, vy, VIA_D / 2))
+        grid.holes.append((vx, vy, VIA_DRILL))
+        if lock:   # part of the fixed copper: never ripped
+            v.SetLocked(True)
+            for item, _, _ in grid.routes.pop(rid, []):
+                item.SetLocked(True)
+        return True
+    return False
+
+
+def prefan_gnd(board, grid, net="GND"):
+    """Before routing: every surface GND pad gets its own locked via, so
+    ground never depends on the pour reaching a pad between routed tracks."""
+    vias = [(to_mm(t.GetPosition().x), to_mm(t.GetPosition().y)) for t in board.GetTracks()
+            if t.GetClass() == "PCB_VIA" and t.GetNetname() == net]
+    done = failed = 0
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            if pad.GetNetname() != net or pad.GetDrillSizeX() > 0:
+                continue
+            x, y = to_mm(pad.GetPosition().x), to_mm(pad.GetPosition().y)
+            if any(math.hypot(x - vx, y - vy) < 1.6 for vx, vy in vias):
+                continue
+            lay = 0 if pad.IsOnLayer(pcbnew.F_Cu) else 1
+            if fanout_pad(board, grid, x, y, lay, net, lock=True):
+                vias.append((x, y))
+                done += 1
+            else:
+                failed += 1
+    return done, failed
 
 
 def gnd_pad_fanout(board, grid, path, net="GND"):
@@ -689,7 +751,8 @@ def gnd_pad_fanout(board, grid, path, net="GND"):
             blk, viabad, j0, i0 = grid.window(net, x, y, x, y, margin)
             starts = item_cells(grid, x, y, [lay], j0, i0, blk.shape, rad=2, blk=blk)
             js, is_ = np.nonzero(~viabad)
-            goals = [(lay, int(j), int(i)) for j, i in zip(js, is_) if not blk[lay, j, i]]
+            goals = [(lay, int(j), int(i)) for j, i in zip(js, is_) if not blk[lay, j, i]
+                     and grid.via_edge_ok(grid.x0 + (int(i) + i0) * RES, grid.y0 + (int(j) + j0) * RES)]
             if not goals:
                 continue
             p = astar(blk, viabad, starts, goals, limit=blk.size)
@@ -824,6 +887,11 @@ def main(path, rounds=4, max_rips=60):
     if remove_violators(board, path):
         board.Save(path)
     grid = Grid(board)       # zones stay; they are refilled after routing
+    ok, bad = prefan_gnd(board, grid)
+    if ok or bad:
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        board.Save(path)
+        print(f"GND pre-fanout: {ok} pads, {bad} without a via site", flush=True)
     for rnd in range(rounds):
         n = stitch_gnd(board, grid)
         board.Save(path)
