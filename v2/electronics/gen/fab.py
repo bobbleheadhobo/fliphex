@@ -24,7 +24,8 @@ def main(path):
     os.makedirs(out, exist_ok=True)
     g = os.path.join(out, "gerbers")
     os.makedirs(g, exist_ok=True)
-    layers = "F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts"
+    inner = ",In1.Cu,In2.Cu" if pcbnew.LoadBoard(path).GetCopperLayerCount() >= 4 else ""
+    layers = "F.Cu,B.Cu" + inner + ",F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts"
     subprocess.run(["kicad-cli", "pcb", "export", "gerbers", "--layers", layers, "--subtract-soldermask",
                     "--no-x2", "-o", g + "/", path], check=True)
     subprocess.run(["kicad-cli", "pcb", "export", "drill", "--format", "excellon", "--drill-origin", "absolute",

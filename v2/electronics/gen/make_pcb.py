@@ -228,6 +228,14 @@ def plan(rows, cols, strip):
 
 
 # ------------------------------------------------------------- board build
+def copper_layers(rows, cols):
+    """2 layers for small boards; the 16x16 module is 4 layers with a GND plane
+    (In1) and a +5V plane (In2), see decision 22. FHX_LAYERS overrides."""
+    if os.environ.get("FHX_LAYERS"):
+        return int(os.environ["FHX_LAYERS"])
+    return 4 if rows * cols > 64 else 2
+
+
 def build_board(rows, cols, strip, out):
     make_coil_footprint()
     parts, nets, info, holes = plan(rows, cols, strip)
@@ -235,7 +243,9 @@ def build_board(rows, cols, strip, out):
     Ht = H + strip
     b = pcbnew.BOARD()
     ds = b.GetDesignSettings()
-    ds.SetCopperLayerCount(2)
+    nlay = copper_layers(rows, cols)
+    ds.SetCopperLayerCount(nlay)
+    b.SetCopperLayerCount(nlay)
     ds.m_TrackMinWidth = mm(0.15)
     ds.m_ViasMinSize = mm(0.5)
     ds.m_MinClearance = mm(0.15)
@@ -548,6 +558,19 @@ def run_freerouting(dsn, ses, passes, ignore=None):
 def add_ground(b):
     gnd = b.FindNet("GND")
     bb = b.GetBoardEdgesBoundingBox()
+    if b.GetCopperLayerCount() >= 4:
+        # solid planes: GND on In1, +5V on In2 (every GND/+5V pad gets a via)
+        for layer, n in ((pcbnew.In1_Cu, "GND"), (pcbnew.In2_Cu, "+5V")):
+            z = pcbnew.ZONE(b)
+            z.SetLayer(layer); z.SetNet(b.FindNet(n))
+            z.SetLocalClearance(mm(0.3)); z.SetMinThickness(mm(0.25))
+            z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+            z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+            ol = z.Outline()
+            ol.NewOutline()
+            for (x, y) in [(bb.GetLeft(), bb.GetTop()), (bb.GetRight(), bb.GetTop()), (bb.GetRight(), bb.GetBottom()), (bb.GetLeft(), bb.GetBottom())]:
+                ol.Append(x, y)
+            b.Add(z)
     for layer in (pcbnew.B_Cu, pcbnew.F_Cu):
         z = pcbnew.ZONE(b)
         z.SetLayer(layer); z.SetNet(gnd)

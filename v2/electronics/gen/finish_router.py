@@ -710,9 +710,16 @@ def fanout_pad(board, grid, x, y, lay, net="GND", lock=False):
     return False
 
 
+def plane_nets(board):
+    """Nets that reach every pad through a via: GND always (pours + vias), and
+    on 4-layer boards +5V too (inner planes)."""
+    return ["GND", "+5V"] if board.GetCopperLayerCount() >= 4 else ["GND"]
+
+
 def prefan_gnd(board, grid, net="GND"):
     """Before routing: every surface GND pad gets its own locked via, so
-    ground never depends on the pour reaching a pad between routed tracks."""
+    ground never depends on the pour reaching a pad between routed tracks.
+    (Also used for +5V on boards with a +5V plane.)"""
     vias = [(to_mm(t.GetPosition().x), to_mm(t.GetPosition().y)) for t in board.GetTracks()
             if t.GetClass() == "PCB_VIA" and t.GetNetname() == net]
     done = failed = 0
@@ -881,17 +888,43 @@ def gnd_connect(board, grid, fixed=None, net="GND", rip=True):
     return done, failed
 
 
+def ground_endgame(board, grid, path):
+    n = gnd_pad_fanout(board, grid, path)
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    n2 = stitch_gnd(board, grid, dense=True)
+    board.Save(path)
+    print(f"GND: fanned out {n} pads, {n2} stitching vias", flush=True)
+    for it in range(4):
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        ok, bad = gnd_connect(board, grid)
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        board.Save(path)
+        pairs = drc_unconnected(board, path)     # whatever rip-up displaced
+        print(f"GND pass {it + 1}: joined {ok} pieces, {bad} failed; {len(pairs)} other pairs open", flush=True)
+        if not pairs and not bad:
+            break
+        fixed = Grid(board, fixed_only=True)
+        L = lambda p: math.hypot(p[1][0][0] - p[1][1][0], p[1][0][1] - p[1][1][1])
+        for net, (a, b) in sorted(pairs, key=L):
+            if not route_pair(board, grid, net, a, b):
+                rip_and_route(board, grid, fixed, net, a, b)
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        board.Save(path)
+
+
 def main(path, rounds=4, max_rips=60):
     board = pcbnew.LoadBoard(path)
     run_drc(path)
     if remove_violators(board, path):
         board.Save(path)
     grid = Grid(board)       # zones stay; they are refilled after routing
-    ok, bad = prefan_gnd(board, grid)
-    if ok or bad:
-        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-        board.Save(path)
-        print(f"GND pre-fanout: {ok} pads, {bad} without a via site", flush=True)
+    planes = board.GetCopperLayerCount() >= 4
+    for pn in plane_nets(board):
+        ok, bad = prefan_gnd(board, grid, pn)
+        if ok or bad:
+            pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+            board.Save(path)
+            print(f"{pn} pre-fanout: {ok} pads, {bad} without a via site", flush=True)
     for rnd in range(rounds):
         n = stitch_gnd(board, grid)
         board.Save(path)
@@ -923,30 +956,13 @@ def main(path, rounds=4, max_rips=60):
         board.Save(path)
         if done == 0:
             break
-    # ground endgame: fan out GND pads the pour cannot reach, then stitch
-    # every pour island densely
+    # ground endgame (2-layer boards; a GND plane makes it unnecessary): fan
+    # out GND pads the pour cannot reach, then stitch every pour island densely
     board.Save(path)
-    n = gnd_pad_fanout(board, grid, path)
-    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-    n2 = stitch_gnd(board, grid, dense=True)
-    board.Save(path)
-    print(f"GND: fanned out {n} pads, {n2} stitching vias", flush=True)
-    for it in range(4):
-        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-        ok, bad = gnd_connect(board, grid)
-        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-        board.Save(path)
-        pairs = drc_unconnected(board, path)     # whatever rip-up displaced
-        print(f"GND pass {it + 1}: joined {ok} pieces, {bad} failed; {len(pairs)} other pairs open", flush=True)
-        if not pairs and not bad:
-            break
-        fixed = Grid(board, fixed_only=True)
-        L = lambda p: math.hypot(p[1][0][0] - p[1][1][0], p[1][0][1] - p[1][1][1])
-        for net, (a, b) in sorted(pairs, key=L):
-            if not route_pair(board, grid, net, a, b):
-                rip_and_route(board, grid, fixed, net, a, b)
-        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
-        board.Save(path)
+    if planes:
+        pass
+    else:
+        ground_endgame(board, grid, path)
     for _ in range(2):                    # repair: clearance errors -> remove and re-route
         board.Save(path)
         run_drc(path)
