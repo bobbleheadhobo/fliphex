@@ -25,7 +25,9 @@ LOCAL = float(os.environ.get("FHX_LOCAL", 8.0))   # mm: shorter connections go f
 RIP_PENALTY = 30.0   # rip-up: extra cost per cell crossing a movable route (3 mm of detour)
 HIST_INC = 8.0       # added to a cell's history each time a rip-up path fights over it
                      # (PathFinder-style: contested cells get dearer for every later route)
-NET_WIDTH = {"+5V": [0.6, 0.4, 0.3]}   # power: widest that fits, W_TRACK as a last resort
+NET_WIDTH = {"+5V": [float(w) for w in os.environ.get("FHX_PWR_WIDTHS", "0.6,0.4,0.3").split(",") if w]}
+                     # power: widest that fits, W_TRACK as a last resort
+RIP_MARGINS = [float(m) for m in os.environ.get("FHX_RIP_MARGINS", "6,20").split(",")]
 mm = pcbnew.FromMM
 GRAVEYARD = []       # removed board items, kept alive (see rip_and_route)
 to_mm = pcbnew.ToMM
@@ -498,7 +500,7 @@ def rip_and_route(board, grid, fixed, net, a, b):
     """Route against fixed copper only, then remove the movable routes of
     other nets that the new path hits. They come back as unconnected pairs
     and are re-routed in the next round."""
-    for margin in (6.0, 20.0):
+    for margin in RIP_MARGINS:
         blk, viabad, j0, i0 = fixed.window(net, a[0], a[1], b[0], b[1], margin)
         full, _, _, _ = grid.window(net, a[0], a[1], b[0], b[1], margin)
         contested = full & ~blk           # cells only movable routes occupy: allowed, at a cost
