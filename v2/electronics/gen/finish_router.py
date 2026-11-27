@@ -360,7 +360,10 @@ def astar(blk, viabad, starts, goals, limit=4_000_000, pen=None):
     return None
 
 
-def item_cells(grid, x, y, layers, j0, i0, shape, rad=3):
+def item_cells(grid, x, y, layers, j0, i0, shape, rad=3, blk=None):
+    """Grid cells within rad cells of an item point, on its layers. With blk,
+    only free cells (a route must never start inside another net's copper);
+    all of them if none is free."""
     ci, cj = grid.cell(x, y)
     out = []
     for l in layers:
@@ -369,6 +372,10 @@ def item_cells(grid, x, y, layers, j0, i0, shape, rad=3):
                 j, i = cj + dj - j0, ci + di - i0
                 if 0 <= j < shape[1] and 0 <= i < shape[2]:
                     out.append((l, j, i))
+    if blk is not None:
+        free = [c for c in out if not blk[c]]
+        if free:
+            return free
     return out
 
 
@@ -439,8 +446,8 @@ def route_pair(board, grid, net, a, b):
         blk0, viabad, j0, i0 = grid.window(net, a[0], a[1], b[0], b[1], margin)
         for w in widths:
             blk = widen(blk0, w)
-            s = item_cells(grid, *a, j0, i0, blk.shape)
-            g = item_cells(grid, *b, j0, i0, blk.shape)
+            s = item_cells(grid, *a, j0, i0, blk.shape, blk=blk)
+            g = item_cells(grid, *b, j0, i0, blk.shape, blk=blk)
             h = grid.hist[:, j0:j0 + blk.shape[1], i0:i0 + blk.shape[2]]
             p = astar(blk, viabad, s, g, limit=min(4_000_000, blk.size), pen=h if h.any() else None)
             if p:
@@ -507,8 +514,8 @@ def rip_and_route(board, grid, fixed, net, a, b):
         grid.mark_holes(viabad, j0, i0)   # same-net vias are never ripped, so keep hole spacing to them
         h = grid.hist[:, j0:j0 + blk.shape[1], i0:i0 + blk.shape[2]]
         pen = contested * np.float32(RIP_PENALTY) + h
-        s = item_cells(fixed, *a, j0, i0, blk.shape)
-        g = item_cells(fixed, *b, j0, i0, blk.shape)
+        s = item_cells(fixed, *a, j0, i0, blk.shape, blk=full)
+        g = item_cells(fixed, *b, j0, i0, blk.shape, blk=full)
         p = astar(blk, viabad, s, g, limit=min(2_000_000, blk.size), pen=pen)
         if not p:
             continue
@@ -591,10 +598,12 @@ def prune_dangling(board, path, passes=6):
     return total
 
 
-def stitch_gnd(board, grid, net="GND"):
+def stitch_gnd(board, grid, net="GND", dense=False):
     """Give every filled island of the GND pours that holds no GND via or
     plated hole one stitching via, at a legal via site inside it, so it ties
-    to the pour on the other layer."""
+    to the pour on the other layer. dense=True (end of routing) instead puts
+    vias on a 3 mm lattice over every island, so islands that only reach an
+    isolated island on the other layer get tied in too."""
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     anchors = [(to_mm(t.GetPosition().x), to_mm(t.GetPosition().y)) for t in board.GetTracks()
                if t.GetClass() == "PCB_VIA" and t.GetNetname() == net]
@@ -615,8 +624,8 @@ def stitch_gnd(board, grid, net="GND"):
                 xa, ya, xb, yb = to_mm(bb.GetLeft()), to_mm(bb.GetTop()), to_mm(bb.GetRight()), to_mm(bb.GetBottom())
                 if (xb - xa) * (yb - ya) < 1.0:
                     continue
-                if any(xa <= x <= xb and ya <= y <= yb and ol.PointInside(pcbnew.VECTOR2I(mm(x), mm(y)))
-                       for x, y in anchors):
+                if not dense and any(xa <= x <= xb and ya <= y <= yb and ol.PointInside(pcbnew.VECTOR2I(mm(x), mm(y)))
+                                     for x, y in anchors):
                     continue
                 blk, viabad, j0, i0 = grid.window(net, xa, ya, xb, yb, 0.0)
                 cx, cy = (xa + xb) / 2, (ya + yb) / 2
@@ -625,13 +634,28 @@ def stitch_gnd(board, grid, net="GND"):
                     continue
                 X = grid.x0 + (is_ + i0) * RES
                 Y = grid.y0 + (js + j0) * RES
-                order = np.argsort((X - cx) ** 2 + (Y - cy) ** 2)
-                for q in order[:400]:
+                if dense:
+                    # lattice points: candidates nearest to each 3 mm grid node
+                    order, seen = [], set()
+                    for q in np.argsort((X % 3.0 - 1.5) ** 2 + (Y % 3.0 - 1.5) ** 2):
+                        key = (int(X[q] // 3.0), int(Y[q] // 3.0))
+                        if key not in seen:
+                            seen.add(key)
+                            order.append(q)
+                else:
+                    order = np.argsort((X - cx) ** 2 + (Y - cy) ** 2)[:400]
+                placed_here = 0
+                for q in order:
                     qx, qy = float(X[q]), float(Y[q])
                     pt = pcbnew.VECTOR2I(mm(qx), mm(qy))
                     # well inside the island, so the via lands in copper on this layer
+                    if dense and any(math.hypot(qx - x, qy - y) < 2.0 for x, y in anchors):
+                        continue
                     if ol.PointInside(pt) and all(ol.PointInside(pcbnew.VECTOR2I(mm(qx + dx), mm(qy + dy)))
                                                   for dx, dy in ((0.4, 0), (-0.4, 0), (0, 0.4), (0, -0.4))):
+                        # the via site may have been taken by a via added just now
+                        if any(math.hypot(qx - x, qy - y) < VIA_D + 0.3 for x, y, _ in grid.holes[-50:]):
+                            continue
                         v = pcbnew.PCB_VIA(board)
                         v.SetPosition(pt); v.SetWidth(mm(VIA_D)); v.SetDrill(mm(VIA_DRILL)); v.SetNet(ni)
                         board.Add(v)
@@ -639,9 +663,159 @@ def stitch_gnd(board, grid, net="GND"):
                         grid.holes.append((qx, qy, VIA_DRILL))
                         anchors.append((qx, qy))
                         added += 1
-                        break
+                        placed_here += 1
+                        if not dense or placed_here >= 60:
+                            break
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     return added
+
+
+def gnd_pad_fanout(board, grid, path, net="GND"):
+    """A GND pad that the pour cannot reach (enclosed by tracks, no room for
+    thermal spokes) gets a short track to the nearest legal via site and a
+    via there, into the pour on the other layer."""
+    txt = open(run_drc(path)).read()
+    pads = []
+    for block in txt.split("[unconnected_items]")[1:]:
+        pts = re.findall(r"@\(([-\d.]+) mm, ([-\d.]+) mm\): (.*)", block)[:2]
+        for x, y, desc in pts:
+            if desc.startswith("Pad") and f"[{net}]" in desc and any(d.startswith("Zone") for _, _, d in pts):
+                lay = 1 if "B.Cu" in desc and "F.Cu" not in desc else 0
+                pads.append((float(x), float(y), lay))
+    ni = board.FindNet(net)
+    done = 0
+    for x, y, lay in pads:
+        for margin in (1.5, 3.0, 6.0):
+            blk, viabad, j0, i0 = grid.window(net, x, y, x, y, margin)
+            starts = item_cells(grid, x, y, [lay], j0, i0, blk.shape, rad=2, blk=blk)
+            js, is_ = np.nonzero(~viabad)
+            goals = [(lay, int(j), int(i)) for j, i in zip(js, is_) if not blk[lay, j, i]]
+            if not goals:
+                continue
+            p = astar(blk, viabad, starts, goals, limit=blk.size)
+            if not p:
+                continue
+            add_path(board, grid, p, net, j0, i0, (x, y, [lay]), None)
+            l, j, i = p[-1]
+            vx, vy = grid.x0 + (i + i0) * RES, grid.y0 + (j + j0) * RES
+            v = pcbnew.PCB_VIA(board)
+            v.SetPosition(pcbnew.VECTOR2I(mm(vx), mm(vy))); v.SetWidth(mm(VIA_D)); v.SetDrill(mm(VIA_DRILL)); v.SetNet(ni)
+            board.Add(v)
+            grid.add(net, ("seg", 2, vx, vy, vx, vy, VIA_D / 2))
+            grid.holes.append((vx, vy, VIA_DRILL))
+            done += 1
+            break
+    return done
+
+
+def gnd_components(board, grid, net="GND"):
+    """Connected pieces of the GND copper: both pours (fill polygons with their
+    holes, thermal spokes included), GND pads, tracks and vias, joined across
+    layers by vias and plated holes. Returns (label grid (2, ny, nx), sizes)."""
+    from PIL import Image, ImageDraw
+    from scipy.ndimage import label
+    ny, nx = grid.ny, grid.nx
+    occ = np.zeros((2, ny, nx), bool)
+
+    def pix(p):
+        return ((to_mm(p.x) - grid.x0) / RES, (to_mm(p.y) - grid.y0) / RES)
+
+    for z in board.Zones():
+        if z.GetNetname() != net:
+            continue
+        for li, layer in enumerate((pcbnew.F_Cu, pcbnew.B_Cu)):
+            if not z.IsOnLayer(layer):
+                continue
+            polys = z.GetFilledPolysList(layer)
+            img = Image.new("1", (nx, ny), 0)
+            d = ImageDraw.Draw(img)
+            for k in range(polys.OutlineCount()):
+                ol = polys.COutline(k)
+                d.polygon([pix(ol.CPoint(i)) for i in range(ol.PointCount())], fill=1)
+                for h in range(polys.HoleCount(k)):
+                    hl = polys.CHole(k, h)
+                    d.polygon([pix(hl.CPoint(i)) for i in range(hl.PointCount())], fill=0)
+            occ[li] |= np.array(img, dtype=bool)
+    tmp = np.zeros((2, ny, nx), np.int16)
+    links = []
+    for t in board.GetTracks():
+        if t.GetNetname() != net:
+            continue
+        sh = track_shape(t)
+        # exact copper, no clearance: draw with the inflation cancelled
+        r = sh[6] - (CLEAR + MARGIN + W_TRACK / 2)
+        grid.draw(tmp, sh[:6] + (r,), 1, 0, 0)
+        if sh[1] == 2:
+            links.append(grid.cell(sh[2], sh[3]))
+    for fp in board.GetFootprints():
+        for pad in fp.Pads():
+            if pad.GetNetname() != net:
+                continue
+            bb = pad.GetBoundingBox()
+            xa, ya, xb, yb = to_mm(bb.GetLeft()), to_mm(bb.GetTop()), to_mm(bb.GetRight()), to_mm(bb.GetBottom())
+            i0, i1 = int(math.ceil((xa - grid.x0) / RES)), int(math.floor((xb - grid.x0) / RES)) + 1
+            j0, j1 = int(math.ceil((ya - grid.y0) / RES)), int(math.floor((yb - grid.y0) / RES)) + 1
+            for li, layer in enumerate((pcbnew.F_Cu, pcbnew.B_Cu)):
+                if pad.IsOnLayer(layer):
+                    occ[li, max(0, j0):j1, max(0, i0):i1] = True
+            if pad.GetDrillSizeX() > 0:
+                links.append(grid.cell(to_mm(pad.GetPosition().x), to_mm(pad.GetPosition().y)))
+    occ |= tmp > 0
+    st = np.ones((3, 3), bool)
+    lab0, n0 = label(occ[0], structure=st)
+    lab1, n1 = label(occ[1], structure=st)
+    lab1 = np.where(lab1 > 0, lab1 + n0, 0)
+    parent = list(range(n0 + n1 + 1))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+    for ci, cj in links:
+        if 0 <= cj < ny and 0 <= ci < nx and lab0[cj, ci] and lab1[cj, ci]:
+            parent[find(lab0[cj, ci])] = find(lab1[cj, ci])
+    roots = np.array([find(k) for k in range(n0 + n1 + 1)])
+    comp = np.stack([roots[lab0], roots[lab1]])
+    comp[~occ] = 0
+    ids, counts = np.unique(comp[comp > 0], return_counts=True)
+    return comp, dict(zip(ids.tolist(), counts.tolist()))
+
+
+def gnd_connect(board, grid, fixed=None, net="GND", rip=True):
+    """Connect every GND piece to the largest one at their closest points."""
+    from scipy.ndimage import distance_transform_edt
+    comp, sizes = gnd_components(board, grid, net)
+    if len(sizes) <= 1:
+        return 0, 0
+    main_id = max(sizes, key=sizes.get)
+    dts = [distance_transform_edt(comp[l] != main_id, return_indices=True) for l in (0, 1)]
+    done = failed = 0
+    for cid in sorted(sizes, key=sizes.get, reverse=True):
+        if cid == main_id:
+            continue
+        best = None
+        for l in (0, 1):
+            js, is_ = np.nonzero(comp[l] == cid)
+            if len(js) == 0:
+                continue
+            d = dts[l][0][js, is_]
+            k = int(np.argmin(d))
+            if best is None or d[k] < best[0]:
+                tj, ti = dts[l][1][0][js[k], is_[k]], dts[l][1][1][js[k], is_[k]]
+                best = (d[k], l, (js[k], is_[k]), (tj, ti))
+        if best is None:
+            continue
+        _, l, (ja, ia), (jb, ib) = best
+        a = (float(grid.x0 + int(ia) * RES), float(grid.y0 + int(ja) * RES), [int(l)])
+        b = (float(grid.x0 + int(ib) * RES), float(grid.y0 + int(jb) * RES), [int(l)])
+        ok = route_pair(board, grid, net, a, b)
+        if not ok and rip:
+            fixed = fixed or Grid(board, fixed_only=True)
+            ok = rip_and_route(board, grid, fixed, net, a, b) is not None
+        done += bool(ok)
+        failed += not ok
+    return done, failed
 
 
 def main(path, rounds=4, max_rips=60):
@@ -681,6 +855,30 @@ def main(path, rounds=4, max_rips=60):
         board.Save(path)
         if done == 0:
             break
+    # ground endgame: fan out GND pads the pour cannot reach, then stitch
+    # every pour island densely
+    board.Save(path)
+    n = gnd_pad_fanout(board, grid, path)
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    n2 = stitch_gnd(board, grid, dense=True)
+    board.Save(path)
+    print(f"GND: fanned out {n} pads, {n2} stitching vias", flush=True)
+    for it in range(4):
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        ok, bad = gnd_connect(board, grid)
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        board.Save(path)
+        pairs = drc_unconnected(board, path)     # whatever rip-up displaced
+        print(f"GND pass {it + 1}: joined {ok} pieces, {bad} failed; {len(pairs)} other pairs open", flush=True)
+        if not pairs and not bad:
+            break
+        fixed = Grid(board, fixed_only=True)
+        L = lambda p: math.hypot(p[1][0][0] - p[1][1][0], p[1][0][1] - p[1][1][1])
+        for net, (a, b) in sorted(pairs, key=L):
+            if not route_pair(board, grid, net, a, b):
+                rip_and_route(board, grid, fixed, net, a, b)
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        board.Save(path)
     for _ in range(2):                    # repair: clearance errors -> remove and re-route
         board.Save(path)
         run_drc(path)
