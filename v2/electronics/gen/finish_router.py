@@ -700,3 +700,5 @@ def main(path, rounds=4, max_rips=60):
 
 if __name__ == "__main__":
     main(sys.argv[1], rounds=int(sys.argv[2]) if len(sys.argv) > 2 else 4)
+    sys.stdout.flush()
+    os._exit(0)      # KiCad's SWIG objects can segfault in interpreter teardown
