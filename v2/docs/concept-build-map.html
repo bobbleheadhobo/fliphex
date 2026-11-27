@@ -1,0 +1,914 @@
+<title>Flip-Dot Build Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one reading column of build stages, each a labeled figure; bench-grey ground, copper/ferrite/flip-yellow drawn from the hardware itself. */
+:root {
+  --bg: #EEF0EC; --surface: #FAFBF8; --fg: #1A1F1C; --muted: #59625B; --line: #C5CBC3;
+  --printed: #7486A8; --printed-soft: #DCE2EE;
+  --copper: #B5652C; --ferrite: #4A4D52; --dot: #F0C21A; --dotback: #23272B;
+  --current: #D23A2A; --north: #C8423A; --south: #3E6FB8; --pcb: #2E6B4D;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #131715; --surface: #1B201D; --fg: #E6EAE5; --muted: #9AA49C; --line: #364038;
+  --printed: #93A3C4; --printed-soft: #283041;
+  --copper: #D9874B; --ferrite: #8D9298; --dot: #F2C933; --dotback: #0A0C0D;
+  --current: #FF6B57; --north: #E8665E; --south: #6C9FE6; --pcb: #44946C; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #131715; --surface: #1B201D; --fg: #E6EAE5; --muted: #9AA49C; --line: #364038;
+  --printed: #93A3C4; --printed-soft: #283041;
+  --copper: #D9874B; --ferrite: #8D9298; --dot: #F2C933; --dotback: #0A0C0D;
+  --current: #FF6B57; --north: #E8665E; --south: #6C9FE6; --pcb: #44946C; color-scheme: dark; }
+
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 880px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 56px; }
+h1, h2 { font-family: var(--display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 2.9rem); letter-spacing: -0.01em; }
+h2 { font-size: 1.55rem; }
+p { margin: 0; max-width: 65ch; }
+.eyebrow { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 16px; }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.note { border-left: 3px solid var(--dot); background: var(--surface); padding: 12px 16px; border-radius: 0 6px 6px 0; max-width: 70ch; }
+.note p { max-width: none; }
+
+/* hero dot row */
+.dots { display: grid; grid-template-columns: repeat(16, 1fr); gap: 6px; max-width: 520px; }
+.dots span { aspect-ratio: 1; border-radius: 50%; background: var(--dotback); box-shadow: inset 0 0 0 1px var(--line); transform-style: preserve-3d; }
+.dots span.on { background: var(--dot); }
+@media (prefers-reduced-motion: no-preference) {
+  .dots span { animation: flip 4.8s ease-in-out infinite; animation-delay: calc(var(--i) * 0.12s); }
+  @keyframes flip { 0%, 38% { transform: rotateX(0); } 45%, 88% { transform: rotateX(180deg); background: var(--dot); } 95%, 100% { transform: rotateX(360deg); } }
+}
+
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; height: auto; max-width: 100%; }
+.scroll svg { min-width: 560px; }
+figcaption { font-size: 0.92rem; color: var(--muted); max-width: 72ch; }
+
+/* svg vocabulary */
+.d text { font-family: var(--mono); font-size: 12px; fill: var(--fg); }
+.d text.sm { font-size: 10.5px; fill: var(--muted); }
+.d text.hot { fill: var(--current); font-weight: 500; }
+.d .w { stroke: var(--muted); stroke-width: 1.6; fill: none; }
+.d .lead { stroke: var(--muted); stroke-width: 1; fill: none; }
+.d .printed { fill: var(--printed-soft); stroke: var(--printed); stroke-width: 1.5; }
+.d .ferrite { fill: var(--ferrite); }
+.d .winding { fill: var(--copper); }
+.d .windline { stroke: var(--surface); stroke-width: 1; opacity: 0.45; }
+.d .coil { stroke: var(--copper); stroke-width: 2.2; fill: none; }
+.d .face { fill: var(--dot); }
+.d .back { fill: var(--dotback); }
+.d .dotedge { fill: none; stroke: var(--fg); stroke-width: 1; }
+.d .mn { fill: var(--north); } .d .ms { fill: var(--south); }
+.d .axle { fill: var(--surface); stroke: var(--fg); stroke-width: 1.5; }
+.d .sweep { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 5; }
+.d .hidden-line { fill: none; stroke: var(--printed); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.d .arrow { stroke: var(--fg); stroke-width: 1.4; fill: none; }
+.d .arrowhead { fill: var(--fg); }
+.d .hotline { stroke: var(--current); stroke-width: 2; fill: none; }
+.d .hotfill { fill: var(--current); }
+.d .box { fill: var(--surface); stroke: var(--fg); stroke-width: 1.4; }
+.d .boxpcb { fill: var(--surface); stroke: var(--pcb); stroke-width: 2; }
+.d .pin { font-size: 11px; }
+.d .diode { fill: var(--fg); }
+.d .jn { fill: var(--muted); }
+.d .drv rect { fill: var(--surface); stroke: var(--muted); stroke-width: 1.4; }
+.d .drv text { font-size: 11px; }
+.d .drv.on rect { stroke: var(--current); stroke-width: 2.4; }
+.d .drv.on text { fill: var(--current); font-weight: 500; }
+.d .flow { fill: none; stroke: var(--current); stroke-width: 3.5; stroke-linejoin: round; stroke-dasharray: 7 7; opacity: 0.9; }
+@media (prefers-reduced-motion: no-preference) { .d .flow { animation: run 0.6s linear infinite; } @keyframes run { to { stroke-dashoffset: -14; } } }
+.d .px { cursor: pointer; }
+.d .px circle { stroke: var(--fg); stroke-width: 1.4; transition: fill 0.2s; }
+.d .px.shown circle { fill: var(--dot); }
+.d .px.hidden circle { fill: var(--dotback); }
+.d .px:hover circle, .d .px:focus-visible circle { stroke: var(--current); stroke-width: 3; }
+.d .px:focus { outline: none; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.85rem; color: var(--muted); list-style: none; margin: 0; padding: 0; }
+.legend li { display: flex; align-items: center; gap: 7px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.status { font-family: var(--mono); font-size: 0.88rem; background: var(--bg); border-radius: 6px; padding: 10px 12px; border: 1px solid var(--line); }
+.status b { color: var(--current); font-weight: 500; }
+
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.steps > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.steps p { font-size: 0.88rem; color: var(--muted); }
+.steps h3 { font-family: var(--display); font-size: 1rem; margin: 0; }
+@media (max-width: 620px) { .steps { grid-template-columns: 1fr; } }
+
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.82rem; }
+.chain span.b { border: 1px solid var(--line); background: var(--bg); padding: 6px 10px; border-radius: 6px; }
+.chain span.a { color: var(--muted); }
+
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; min-width: 520px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td.q { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tag { font-family: var(--mono); font-size: 0.72rem; padding: 2px 7px; border-radius: 99px; white-space: nowrap; }
+.tag.p { background: var(--printed-soft); color: var(--fg); border: 1px solid var(--printed); }
+.tag.b { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+code { font-family: var(--mono); font-size: 0.88em; }
+.plan { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 10px; max-width: 68ch; }
+.plan li::marker { font-family: var(--mono); color: var(--muted); }
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:18px">
+  <span class="eyebrow">DIY flip dots · dense wall display</span>
+  <h1>Flip-Dot Build Map</h1>
+  <p class="lede">How to pack drum-core-inductor flip dots as tightly as possible, build them into tiles, and wire the tiles into a large wall display run by an ESP32.</p>
+  <div class="dots" aria-hidden="true">
+    <span class="on" style="--i:0"></span><span style="--i:1"></span><span class="on" style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span class="on" style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span class="on" style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span class="on" style="--i:11"></span><span style="--i:12"></span><span style="--i:13"></span><span class="on" style="--i:14"></span><span style="--i:15"></span>
+  </div>
+  <div class="note"><p><strong>This is a concept.</strong> Nothing here has been tested yet. The 18 mm dot and the spacings are example numbers. The real ones come from the first prototypes below.</p></div>
+</header>
+
+<section>
+  <span class="eyebrow">The plan</span>
+  <h2>Four builds, each bigger than the last</h2>
+  <ol class="plan">
+    <li><strong>One pixel.</strong> A dot on a rod, one inductor behind it, two iron pins. Does it flip and stay put?</li>
+    <li><strong>A 3×3 block at target spacing.</strong> Flip the center dot and watch its neighbors. Tighten the spacing until something misbehaves, then back off a little.</li>
+    <li><strong>One 8×8 tile</strong> with grid wiring and an ESP32, built to sit edge to edge with the next tile.</li>
+    <li><strong>Repeat tiles</strong> until the wall is full.</li>
+  </ol>
+</section>
+
+<section>
+  <span class="eyebrow">Build 1 · one pixel</span>
+  <h2>What one pixel is made of</h2>
+  <p>The dot spins on a rod and has a small magnet glued into each edge, both facing the same way. One drum-core inductor lies flat behind it, out of the dot's swing. Two L-shaped iron pins carry the inductor's magnetism from its ferrite ends up to just outside the dot's edges. It's the same trick commercial flip dots use with a U-shaped iron core.</p>
+  <figure>
+    <div class="scroll">
+    <svg class="d" viewBox="0 0 640 350" role="img" aria-label="Side view of one compact pixel: dot on a rod at the front, one drum-core inductor lying flat behind it on the PCB, and an L-shaped iron pin from each ferrite end rising to just outside each edge of the dot.">
+      <circle class="sweep" cx="320" cy="110" r="77"/>
+      <!-- pcb -->
+      <rect x="170" y="268" width="300" height="12" rx="1" style="fill:var(--pcb)"/>
+      <!-- inductor -->
+      <rect class="ferrite" x="269" y="190" width="8" height="78" rx="2"/>
+      <rect class="winding" x="277" y="199" width="86" height="60"/>
+      <g class="windline"><line x1="287" y1="199" x2="287" y2="259"/><line x1="297" y1="199" x2="297" y2="259"/><line x1="307" y1="199" x2="307" y2="259"/><line x1="317" y1="199" x2="317" y2="259"/><line x1="327" y1="199" x2="327" y2="259"/><line x1="337" y1="199" x2="337" y2="259"/><line x1="347" y1="199" x2="347" y2="259"/><line x1="357" y1="199" x2="357" y2="259"/></g>
+      <rect class="ferrite" x="363" y="190" width="8" height="78" rx="2"/>
+      <!-- pins -->
+      <path d="M269 229 H237 V112" style="fill:none;stroke:var(--ferrite);stroke-width:11;stroke-linejoin:round"/>
+      <path d="M371 229 H403 V112" style="fill:none;stroke:var(--ferrite);stroke-width:11;stroke-linejoin:round"/>
+      <!-- dot -->
+      <rect class="face" x="243" y="102" width="154" height="8"/><rect class="back" x="243" y="110" width="154" height="8"/>
+      <rect class="ms" x="245" y="104" width="9" height="12"/><rect class="mn" x="254" y="104" width="9" height="12"/>
+      <rect class="ms" x="377" y="104" width="9" height="12"/><rect class="mn" x="386" y="104" width="9" height="12"/>
+      <rect class="dotedge" x="243" y="102" width="154" height="16" rx="2"/>
+      <circle class="axle" cx="320" cy="110" r="5"/>
+      <!-- labels -->
+      <text x="320" y="24" text-anchor="middle">front: you look down at the dot</text>
+      <line class="lead" x1="258" y1="102" x2="258" y2="64"/><text x="252" y="60" text-anchor="end">magnet in each edge</text>
+      <line class="lead" x1="325" y1="106" x2="372" y2="64"/><text x="378" y="60">rod through the whole row</text>
+      <text class="sm" x="408" y="44">swing circle</text>
+      <line class="lead" x1="409" y1="160" x2="456" y2="160"/><text x="462" y="156">iron pin, ~1.5 mm</text><text class="sm" x="462" y="172">glued to ferrite end</text>
+      <line class="lead" x1="363" y1="250" x2="456" y2="250"/><text x="462" y="238">drum-core inductor</text><text class="sm" x="462" y="254">lying flat, hidden</text>
+      <text x="478" y="279">PCB</text>
+      <!-- dims -->
+      <path class="lead" d="M140 102 V280 M134 102 H146 M134 280 H146"/>
+      <text x="128" y="188" text-anchor="end">~21 mm</text><text class="sm" x="128" y="204" text-anchor="end">deep</text>
+      <path class="lead" d="M243 312 H397 M243 306 V318 M397 306 V318"/>
+      <text x="320" y="336" text-anchor="middle">18 mm dot</text>
+    </svg>
+    </div>
+    <ul class="legend">
+      <li><span class="sw" style="background:var(--ferrite)"></span>ferrite / iron</li>
+      <li><span class="sw" style="background:var(--copper)"></span>inductor winding</li>
+      <li><span class="sw" style="background:var(--north)"></span>magnet N</li>
+      <li><span class="sw" style="background:var(--south)"></span>magnet S</li>
+      <li><span class="sw" style="background:var(--dot)"></span>shown face</li>
+      <li><span class="sw" style="background:var(--pcb)"></span>circuit board</li>
+    </ul>
+    <figcaption>Side view along the rod. The inductor has to sit behind the dot's swing circle, and that sets the depth. Magnetism runs out one ferrite end, up a pin, through the dot's magnets, and back down the other pin.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <span class="eyebrow">Build 1 · the flip</span>
+  <h2>How a pulse flips the dot</h2>
+  <figure>
+    <div class="steps">
+      <div><svg class="d" viewBox="0 0 220 195" role="img" aria-label="Resting: dot flat, magnets clinging to the iron pins."><rect class="ferrite" x="70" y="112" width="6" height="60"/><rect class="winding" x="76" y="118" width="68" height="48"/><rect class="ferrite" x="144" y="112" width="6" height="60"/><path d="M70 142 H44 V52" style="fill:none;stroke:var(--ferrite);stroke-width:6;stroke-linejoin:round"/><path d="M150 142 H176 V52" style="fill:none;stroke:var(--ferrite);stroke-width:6;stroke-linejoin:round"/><rect class="face" x="50" y="45" width="120" height="5"/><rect class="back" x="50" y="50" width="120" height="5"/><rect class="ms" x="51" y="46" width="6" height="8"/><rect class="mn" x="57" y="46" width="6" height="8"/><rect class="ms" x="157" y="46" width="6" height="8"/><rect class="mn" x="163" y="46" width="6" height="8"/><rect class="dotedge" x="50" y="45" width="120" height="10" rx="1"/><circle class="axle" cx="110" cy="50" r="3"/><text class="sm" x="110" y="190" text-anchor="middle">no power</text></svg><h3>Resting</h3><p>The magnets cling to the iron pin tips, which holds the dot flat with no power.</p></div>
+      <div><svg class="d" viewBox="0 0 220 195" role="img" aria-label="Pulse: pin tips become S and N, repelling the magnets so the dot spins."><defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="hotfill" d="M0 0 L10 5 L0 10 z"/></marker></defs><text class="hot" x="44" y="40" text-anchor="middle">S</text><text class="hot" x="176" y="40" text-anchor="middle">N</text><path class="hotline" d="M132.5 89 A45 45 0 0 0 132.5 11" marker-end="url(#ah2)"/><rect x="74" y="116" width="72" height="52" style="fill:none;stroke:var(--current);stroke-width:2"/><rect class="ferrite" x="70" y="112" width="6" height="60"/><rect class="winding" x="76" y="118" width="68" height="48"/><rect class="ferrite" x="144" y="112" width="6" height="60"/><path d="M70 142 H44 V52" style="fill:none;stroke:var(--ferrite);stroke-width:6;stroke-linejoin:round"/><path d="M150 142 H176 V52" style="fill:none;stroke:var(--ferrite);stroke-width:6;stroke-linejoin:round"/><g transform="rotate(-55 110 50)"><rect class="face" x="50" y="45" width="120" height="5"/><rect class="back" x="50" y="50" width="120" height="5"/><rect class="ms" x="51" y="46" width="6" height="8"/><rect class="mn" x="57" y="46" width="6" height="8"/><rect class="ms" x="157" y="46" width="6" height="8"/><rect class="mn" x="163" y="46" width="6" height="8"/><rect class="dotedge" x="50" y="45" width="120" height="10" rx="1"/></g><circle class="axle" cx="110" cy="50" r="3"/><text class="sm hot" x="110" y="190" text-anchor="middle">2–5 ms pulse</text></svg><h3>Pulse</h3><p>A short pulse turns each pin tip into the same pole as the magnet facing it. Both push, and the dot spins over.</p></div>
+      <div><svg class="d" viewBox="0 0 220 195" role="img" aria-label="Flipped: dark face up, magnets latched again."><rect class="ferrite" x="70" y="112" width="6" height="60"/><rect class="winding" x="76" y="118" width="68" height="48"/><rect class="ferrite" x="144" y="112" width="6" height="60"/><path d="M70 142 H44 V52" style="fill:none;stroke:var(--ferrite);stroke-width:6;stroke-linejoin:round"/><path d="M150 142 H176 V52" style="fill:none;stroke:var(--ferrite);stroke-width:6;stroke-linejoin:round"/><rect class="back" x="50" y="45" width="120" height="5"/><rect class="face" x="50" y="50" width="120" height="5"/><rect class="mn" x="51" y="46" width="6" height="8"/><rect class="ms" x="57" y="46" width="6" height="8"/><rect class="mn" x="157" y="46" width="6" height="8"/><rect class="ms" x="163" y="46" width="6" height="8"/><rect class="dotedge" x="50" y="45" width="120" height="10" rx="1"/><circle class="axle" cx="110" cy="50" r="3"/><text class="sm" x="110" y="190" text-anchor="middle">no power</text></svg><h3>Flipped</h3><p>The other face is up and the magnets latch again. Reverse the current to flip it back.</p></div>
+    </div>
+    <figcaption>Every flip is one short pulse, and the direction of the current picks which face ends up showing. If a dot won't flip, swap the inductor's two leads.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <span class="eyebrow">Build 2 · neighbors</span>
+  <h2>How close can the dots get?</h2>
+  <p>Between two rows of dots sit two iron pins, one belonging to each dot, plus a little clearance. That sets the row spacing. Along a row, dots only need a thin printed spacer on the shared rod, so they can sit much closer. The unknown is crosstalk: each pin is only a few mm from the <em>neighbor's</em> magnet.</p>
+  <figure>
+    <div class="scroll">
+    <svg class="d" viewBox="0 0 640 268" role="img" aria-label="Side view of two dots in neighboring rows, 22.5 mm apart. Between them sit two iron pins, one from each pixel, about 4.5 mm in total. Each pin is about 3 mm from the neighboring dot's magnet, marked as the crosstalk risk.">
+      <rect x="296" y="56" width="52" height="66" rx="4" style="fill:var(--current);opacity:0.12"/>
+      <text class="hot" x="322" y="240" text-anchor="middle">crosstalk zone (shaded)</text>
+      <!-- pcb -->
+      <rect x="150" y="205" width="345" height="10" rx="1" style="fill:var(--pcb)"/>
+      <!-- coil A -->
+      <rect class="ferrite" x="201" y="137" width="6" height="68" rx="1"/><rect class="winding" x="207" y="145" width="72" height="52"/><rect class="ferrite" x="279" y="137" width="6" height="68" rx="1"/>
+      <!-- coil B -->
+      <rect class="ferrite" x="359" y="137" width="6" height="68" rx="1"/><rect class="winding" x="365" y="145" width="72" height="52"/><rect class="ferrite" x="437" y="137" width="6" height="68" rx="1"/>
+      <!-- pins -->
+      <g style="fill:none;stroke:var(--ferrite);stroke-width:8;stroke-linejoin:round">
+        <path d="M201 171 H171 V72"/><path d="M285 171 H314 V72"/>
+        <path d="M359 171 H329 V72"/><path d="M443 171 H473 V72"/>
+      </g>
+      <!-- dots -->
+      <rect class="face" x="180" y="64" width="126" height="6"/><rect class="back" x="180" y="70" width="126" height="6"/>
+      <rect class="ms" x="182" y="65" width="7" height="10"/><rect class="mn" x="189" y="65" width="7" height="10"/><rect class="ms" x="290" y="65" width="7" height="10"/><rect class="mn" x="297" y="65" width="7" height="10"/>
+      <rect class="dotedge" x="180" y="64" width="126" height="12" rx="1"/>
+      <rect class="back" x="338" y="64" width="126" height="6"/><rect class="face" x="338" y="70" width="126" height="6"/>
+      <rect class="mn" x="340" y="65" width="7" height="10"/><rect class="ms" x="347" y="65" width="7" height="10"/><rect class="mn" x="448" y="65" width="7" height="10"/><rect class="ms" x="455" y="65" width="7" height="10"/>
+      <rect class="dotedge" x="338" y="64" width="126" height="12" rx="1"/>
+      <circle class="axle" cx="243" cy="70" r="4"/><circle class="axle" cx="401" cy="70" r="4"/>
+      <!-- labels -->
+      <text x="243" y="112" text-anchor="middle">dot A</text><text x="401" y="112" text-anchor="middle">dot B</text>
+      <path class="lead" d="M243 30 H401 M243 24 V36 M401 24 V36"/>
+      <text x="322" y="20" text-anchor="middle">row pitch ≈ 22.5 mm</text>
+      <path class="lead" d="M306 48 H338 M306 43 V53 M338 43 V53"/>
+      <text class="sm" x="356" y="51">≈ 4.5 mm: 2 pins + clearance</text>
+      <text class="sm" x="322" y="258" text-anchor="middle">pin to neighbor's magnet ≈ 3 mm</text>
+    </svg>
+    </div>
+    <figcaption>Side view along the rods, showing dots from two neighboring rows. For the 3×3 test, wire up only the center dot and set the others by hand, then flip the center over and over and watch whether any neighbor twitches. If it does, widen the gap or shift the pins until it stops.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <span class="eyebrow">Build 3 · the tile</span>
+  <h2>An 8×8 tile that butts against the next</h2>
+  <p>Each tile is a self-contained block of 64 pixels: a printed carrier holding eight rods, a coil board behind it, and a driver board. The outer spacers are half thickness, so where two tiles meet the spacing doesn't change and the seam disappears.</p>
+  <figure>
+    <div class="scroll">
+    <svg class="d" viewBox="0 0 640 400" role="img" aria-label="Front view to scale of one 8 by 8 tile showing a smiley face, with two columns of the next tile beside it. The dot spacing continues unchanged across the seam.">
+      <rect x="40" y="50" width="243.2" height="288.0" rx="3" style="fill:none;stroke:var(--printed);stroke-width:1.5"/>
+<path d="M283.2 50 H359.2 M283.2 338.0 H359.2" style="fill:none;stroke:var(--printed);stroke-width:1.5;stroke-dasharray:4 4"/>
+<line x1="283.2" y1="38" x2="283.2" y2="350.0" style="stroke:var(--current);stroke-width:1.2;stroke-dasharray:3 3"/>
+<line x1="42" y1="68.0" x2="343.2" y2="68.0" style="stroke:var(--muted);stroke-width:1.2"/>
+<circle cx="55.2" cy="68.0" r="14.4" class="back"/><circle cx="55.2" cy="68.0" r="14.4" class="dotedge"/>
+<circle cx="55.2" cy="51.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="55.2" cy="84.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="69.4" y="65.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="85.6" cy="68.0" r="14.4" class="back"/><circle cx="85.6" cy="68.0" r="14.4" class="dotedge"/>
+<circle cx="85.6" cy="51.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="85.6" cy="84.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="99.8" y="65.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="116.0" cy="68.0" r="14.4" class="face"/><circle cx="116.0" cy="68.0" r="14.4" class="dotedge"/>
+<circle cx="116.0" cy="51.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="116.0" cy="84.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="130.2" y="65.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="146.4" cy="68.0" r="14.4" class="face"/><circle cx="146.4" cy="68.0" r="14.4" class="dotedge"/>
+<circle cx="146.4" cy="51.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="146.4" cy="84.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="160.6" y="65.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="176.8" cy="68.0" r="14.4" class="face"/><circle cx="176.8" cy="68.0" r="14.4" class="dotedge"/>
+<circle cx="176.8" cy="51.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="176.8" cy="84.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="191.0" y="65.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="207.2" cy="68.0" r="14.4" class="face"/><circle cx="207.2" cy="68.0" r="14.4" class="dotedge"/>
+<circle cx="207.2" cy="51.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="207.2" cy="84.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="221.4" y="65.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="237.6" cy="68.0" r="14.4" class="back"/><circle cx="237.6" cy="68.0" r="14.4" class="dotedge"/>
+<circle cx="237.6" cy="51.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="237.6" cy="84.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="251.8" y="65.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="268.0" cy="68.0" r="14.4" class="back"/><circle cx="268.0" cy="68.0" r="14.4" class="dotedge"/>
+<circle cx="268.0" cy="51.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="268.0" cy="84.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="282.2" y="65.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="298.4" cy="68.0" r="14.4" class="back"/><circle cx="298.4" cy="68.0" r="14.4" class="dotedge"/>
+<circle cx="298.4" cy="51.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="298.4" cy="84.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="312.6" y="65.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="328.8" cy="68.0" r="14.4" class="face"/><circle cx="328.8" cy="68.0" r="14.4" class="dotedge"/>
+<circle cx="328.8" cy="51.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="328.8" cy="84.4" r="1.5" style="fill:var(--ferrite)"/>
+<line x1="42" y1="104.0" x2="343.2" y2="104.0" style="stroke:var(--muted);stroke-width:1.2"/>
+<circle cx="55.2" cy="104.0" r="14.4" class="back"/><circle cx="55.2" cy="104.0" r="14.4" class="dotedge"/>
+<circle cx="55.2" cy="87.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="55.2" cy="120.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="69.4" y="101.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="85.6" cy="104.0" r="14.4" class="face"/><circle cx="85.6" cy="104.0" r="14.4" class="dotedge"/>
+<circle cx="85.6" cy="87.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="85.6" cy="120.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="99.8" y="101.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="116.0" cy="104.0" r="14.4" class="back"/><circle cx="116.0" cy="104.0" r="14.4" class="dotedge"/>
+<circle cx="116.0" cy="87.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="116.0" cy="120.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="130.2" y="101.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="146.4" cy="104.0" r="14.4" class="back"/><circle cx="146.4" cy="104.0" r="14.4" class="dotedge"/>
+<circle cx="146.4" cy="87.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="146.4" cy="120.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="160.6" y="101.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="176.8" cy="104.0" r="14.4" class="back"/><circle cx="176.8" cy="104.0" r="14.4" class="dotedge"/>
+<circle cx="176.8" cy="87.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="176.8" cy="120.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="191.0" y="101.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="207.2" cy="104.0" r="14.4" class="back"/><circle cx="207.2" cy="104.0" r="14.4" class="dotedge"/>
+<circle cx="207.2" cy="87.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="207.2" cy="120.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="221.4" y="101.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="237.6" cy="104.0" r="14.4" class="face"/><circle cx="237.6" cy="104.0" r="14.4" class="dotedge"/>
+<circle cx="237.6" cy="87.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="237.6" cy="120.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="251.8" y="101.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="268.0" cy="104.0" r="14.4" class="back"/><circle cx="268.0" cy="104.0" r="14.4" class="dotedge"/>
+<circle cx="268.0" cy="87.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="268.0" cy="120.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="282.2" y="101.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="298.4" cy="104.0" r="14.4" class="face"/><circle cx="298.4" cy="104.0" r="14.4" class="dotedge"/>
+<circle cx="298.4" cy="87.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="298.4" cy="120.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="312.6" y="101.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="328.8" cy="104.0" r="14.4" class="back"/><circle cx="328.8" cy="104.0" r="14.4" class="dotedge"/>
+<circle cx="328.8" cy="87.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="328.8" cy="120.4" r="1.5" style="fill:var(--ferrite)"/>
+<line x1="42" y1="140.0" x2="343.2" y2="140.0" style="stroke:var(--muted);stroke-width:1.2"/>
+<circle cx="55.2" cy="140.0" r="14.4" class="face"/><circle cx="55.2" cy="140.0" r="14.4" class="dotedge"/>
+<circle cx="55.2" cy="123.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="55.2" cy="156.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="69.4" y="137.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="85.6" cy="140.0" r="14.4" class="back"/><circle cx="85.6" cy="140.0" r="14.4" class="dotedge"/>
+<circle cx="85.6" cy="123.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="85.6" cy="156.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="99.8" y="137.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="116.0" cy="140.0" r="14.4" class="face"/><circle cx="116.0" cy="140.0" r="14.4" class="dotedge"/>
+<circle cx="116.0" cy="123.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="116.0" cy="156.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="130.2" y="137.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="146.4" cy="140.0" r="14.4" class="back"/><circle cx="146.4" cy="140.0" r="14.4" class="dotedge"/>
+<circle cx="146.4" cy="123.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="146.4" cy="156.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="160.6" y="137.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="176.8" cy="140.0" r="14.4" class="back"/><circle cx="176.8" cy="140.0" r="14.4" class="dotedge"/>
+<circle cx="176.8" cy="123.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="176.8" cy="156.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="191.0" y="137.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="207.2" cy="140.0" r="14.4" class="face"/><circle cx="207.2" cy="140.0" r="14.4" class="dotedge"/>
+<circle cx="207.2" cy="123.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="207.2" cy="156.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="221.4" y="137.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="237.6" cy="140.0" r="14.4" class="back"/><circle cx="237.6" cy="140.0" r="14.4" class="dotedge"/>
+<circle cx="237.6" cy="123.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="237.6" cy="156.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="251.8" y="137.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="268.0" cy="140.0" r="14.4" class="face"/><circle cx="268.0" cy="140.0" r="14.4" class="dotedge"/>
+<circle cx="268.0" cy="123.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="268.0" cy="156.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="282.2" y="137.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="298.4" cy="140.0" r="14.4" class="back"/><circle cx="298.4" cy="140.0" r="14.4" class="dotedge"/>
+<circle cx="298.4" cy="123.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="298.4" cy="156.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="312.6" y="137.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="328.8" cy="140.0" r="14.4" class="back"/><circle cx="328.8" cy="140.0" r="14.4" class="dotedge"/>
+<circle cx="328.8" cy="123.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="328.8" cy="156.4" r="1.5" style="fill:var(--ferrite)"/>
+<line x1="42" y1="176.0" x2="343.2" y2="176.0" style="stroke:var(--muted);stroke-width:1.2"/>
+<circle cx="55.2" cy="176.0" r="14.4" class="face"/><circle cx="55.2" cy="176.0" r="14.4" class="dotedge"/>
+<circle cx="55.2" cy="159.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="55.2" cy="192.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="69.4" y="173.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="85.6" cy="176.0" r="14.4" class="back"/><circle cx="85.6" cy="176.0" r="14.4" class="dotedge"/>
+<circle cx="85.6" cy="159.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="85.6" cy="192.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="99.8" y="173.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="116.0" cy="176.0" r="14.4" class="back"/><circle cx="116.0" cy="176.0" r="14.4" class="dotedge"/>
+<circle cx="116.0" cy="159.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="116.0" cy="192.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="130.2" y="173.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="146.4" cy="176.0" r="14.4" class="back"/><circle cx="146.4" cy="176.0" r="14.4" class="dotedge"/>
+<circle cx="146.4" cy="159.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="146.4" cy="192.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="160.6" y="173.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="176.8" cy="176.0" r="14.4" class="back"/><circle cx="176.8" cy="176.0" r="14.4" class="dotedge"/>
+<circle cx="176.8" cy="159.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="176.8" cy="192.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="191.0" y="173.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="207.2" cy="176.0" r="14.4" class="back"/><circle cx="207.2" cy="176.0" r="14.4" class="dotedge"/>
+<circle cx="207.2" cy="159.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="207.2" cy="192.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="221.4" y="173.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="237.6" cy="176.0" r="14.4" class="back"/><circle cx="237.6" cy="176.0" r="14.4" class="dotedge"/>
+<circle cx="237.6" cy="159.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="237.6" cy="192.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="251.8" y="173.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="268.0" cy="176.0" r="14.4" class="face"/><circle cx="268.0" cy="176.0" r="14.4" class="dotedge"/>
+<circle cx="268.0" cy="159.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="268.0" cy="192.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="282.2" y="173.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="298.4" cy="176.0" r="14.4" class="back"/><circle cx="298.4" cy="176.0" r="14.4" class="dotedge"/>
+<circle cx="298.4" cy="159.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="298.4" cy="192.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="312.6" y="173.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="328.8" cy="176.0" r="14.4" class="face"/><circle cx="328.8" cy="176.0" r="14.4" class="dotedge"/>
+<circle cx="328.8" cy="159.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="328.8" cy="192.4" r="1.5" style="fill:var(--ferrite)"/>
+<line x1="42" y1="212.0" x2="343.2" y2="212.0" style="stroke:var(--muted);stroke-width:1.2"/>
+<circle cx="55.2" cy="212.0" r="14.4" class="face"/><circle cx="55.2" cy="212.0" r="14.4" class="dotedge"/>
+<circle cx="55.2" cy="195.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="55.2" cy="228.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="69.4" y="209.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="85.6" cy="212.0" r="14.4" class="back"/><circle cx="85.6" cy="212.0" r="14.4" class="dotedge"/>
+<circle cx="85.6" cy="195.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="85.6" cy="228.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="99.8" y="209.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="116.0" cy="212.0" r="14.4" class="face"/><circle cx="116.0" cy="212.0" r="14.4" class="dotedge"/>
+<circle cx="116.0" cy="195.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="116.0" cy="228.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="130.2" y="209.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="146.4" cy="212.0" r="14.4" class="back"/><circle cx="146.4" cy="212.0" r="14.4" class="dotedge"/>
+<circle cx="146.4" cy="195.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="146.4" cy="228.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="160.6" y="209.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="176.8" cy="212.0" r="14.4" class="back"/><circle cx="176.8" cy="212.0" r="14.4" class="dotedge"/>
+<circle cx="176.8" cy="195.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="176.8" cy="228.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="191.0" y="209.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="207.2" cy="212.0" r="14.4" class="face"/><circle cx="207.2" cy="212.0" r="14.4" class="dotedge"/>
+<circle cx="207.2" cy="195.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="207.2" cy="228.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="221.4" y="209.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="237.6" cy="212.0" r="14.4" class="back"/><circle cx="237.6" cy="212.0" r="14.4" class="dotedge"/>
+<circle cx="237.6" cy="195.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="237.6" cy="228.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="251.8" y="209.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="268.0" cy="212.0" r="14.4" class="face"/><circle cx="268.0" cy="212.0" r="14.4" class="dotedge"/>
+<circle cx="268.0" cy="195.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="268.0" cy="228.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="282.2" y="209.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="298.4" cy="212.0" r="14.4" class="face"/><circle cx="298.4" cy="212.0" r="14.4" class="dotedge"/>
+<circle cx="298.4" cy="195.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="298.4" cy="228.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="312.6" y="209.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="328.8" cy="212.0" r="14.4" class="back"/><circle cx="328.8" cy="212.0" r="14.4" class="dotedge"/>
+<circle cx="328.8" cy="195.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="328.8" cy="228.4" r="1.5" style="fill:var(--ferrite)"/>
+<line x1="42" y1="248.0" x2="343.2" y2="248.0" style="stroke:var(--muted);stroke-width:1.2"/>
+<circle cx="55.2" cy="248.0" r="14.4" class="face"/><circle cx="55.2" cy="248.0" r="14.4" class="dotedge"/>
+<circle cx="55.2" cy="231.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="55.2" cy="264.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="69.4" y="245.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="85.6" cy="248.0" r="14.4" class="back"/><circle cx="85.6" cy="248.0" r="14.4" class="dotedge"/>
+<circle cx="85.6" cy="231.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="85.6" cy="264.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="99.8" y="245.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="116.0" cy="248.0" r="14.4" class="back"/><circle cx="116.0" cy="248.0" r="14.4" class="dotedge"/>
+<circle cx="116.0" cy="231.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="116.0" cy="264.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="130.2" y="245.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="146.4" cy="248.0" r="14.4" class="face"/><circle cx="146.4" cy="248.0" r="14.4" class="dotedge"/>
+<circle cx="146.4" cy="231.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="146.4" cy="264.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="160.6" y="245.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="176.8" cy="248.0" r="14.4" class="face"/><circle cx="176.8" cy="248.0" r="14.4" class="dotedge"/>
+<circle cx="176.8" cy="231.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="176.8" cy="264.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="191.0" y="245.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="207.2" cy="248.0" r="14.4" class="back"/><circle cx="207.2" cy="248.0" r="14.4" class="dotedge"/>
+<circle cx="207.2" cy="231.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="207.2" cy="264.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="221.4" y="245.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="237.6" cy="248.0" r="14.4" class="back"/><circle cx="237.6" cy="248.0" r="14.4" class="dotedge"/>
+<circle cx="237.6" cy="231.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="237.6" cy="264.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="251.8" y="245.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="268.0" cy="248.0" r="14.4" class="face"/><circle cx="268.0" cy="248.0" r="14.4" class="dotedge"/>
+<circle cx="268.0" cy="231.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="268.0" cy="264.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="282.2" y="245.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="298.4" cy="248.0" r="14.4" class="back"/><circle cx="298.4" cy="248.0" r="14.4" class="dotedge"/>
+<circle cx="298.4" cy="231.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="298.4" cy="264.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="312.6" y="245.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="328.8" cy="248.0" r="14.4" class="back"/><circle cx="328.8" cy="248.0" r="14.4" class="dotedge"/>
+<circle cx="328.8" cy="231.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="328.8" cy="264.4" r="1.5" style="fill:var(--ferrite)"/>
+<line x1="42" y1="284.0" x2="343.2" y2="284.0" style="stroke:var(--muted);stroke-width:1.2"/>
+<circle cx="55.2" cy="284.0" r="14.4" class="back"/><circle cx="55.2" cy="284.0" r="14.4" class="dotedge"/>
+<circle cx="55.2" cy="267.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="55.2" cy="300.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="69.4" y="281.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="85.6" cy="284.0" r="14.4" class="face"/><circle cx="85.6" cy="284.0" r="14.4" class="dotedge"/>
+<circle cx="85.6" cy="267.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="85.6" cy="300.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="99.8" y="281.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="116.0" cy="284.0" r="14.4" class="back"/><circle cx="116.0" cy="284.0" r="14.4" class="dotedge"/>
+<circle cx="116.0" cy="267.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="116.0" cy="300.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="130.2" y="281.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="146.4" cy="284.0" r="14.4" class="back"/><circle cx="146.4" cy="284.0" r="14.4" class="dotedge"/>
+<circle cx="146.4" cy="267.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="146.4" cy="300.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="160.6" y="281.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="176.8" cy="284.0" r="14.4" class="back"/><circle cx="176.8" cy="284.0" r="14.4" class="dotedge"/>
+<circle cx="176.8" cy="267.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="176.8" cy="300.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="191.0" y="281.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="207.2" cy="284.0" r="14.4" class="back"/><circle cx="207.2" cy="284.0" r="14.4" class="dotedge"/>
+<circle cx="207.2" cy="267.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="207.2" cy="300.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="221.4" y="281.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="237.6" cy="284.0" r="14.4" class="face"/><circle cx="237.6" cy="284.0" r="14.4" class="dotedge"/>
+<circle cx="237.6" cy="267.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="237.6" cy="300.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="251.8" y="281.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="268.0" cy="284.0" r="14.4" class="back"/><circle cx="268.0" cy="284.0" r="14.4" class="dotedge"/>
+<circle cx="268.0" cy="267.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="268.0" cy="300.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="282.2" y="281.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="298.4" cy="284.0" r="14.4" class="back"/><circle cx="298.4" cy="284.0" r="14.4" class="dotedge"/>
+<circle cx="298.4" cy="267.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="298.4" cy="300.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="312.6" y="281.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="328.8" cy="284.0" r="14.4" class="face"/><circle cx="328.8" cy="284.0" r="14.4" class="dotedge"/>
+<circle cx="328.8" cy="267.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="328.8" cy="300.4" r="1.5" style="fill:var(--ferrite)"/>
+<line x1="42" y1="320.0" x2="343.2" y2="320.0" style="stroke:var(--muted);stroke-width:1.2"/>
+<circle cx="55.2" cy="320.0" r="14.4" class="back"/><circle cx="55.2" cy="320.0" r="14.4" class="dotedge"/>
+<circle cx="55.2" cy="303.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="55.2" cy="336.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="69.4" y="317.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="85.6" cy="320.0" r="14.4" class="back"/><circle cx="85.6" cy="320.0" r="14.4" class="dotedge"/>
+<circle cx="85.6" cy="303.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="85.6" cy="336.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="99.8" y="317.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="116.0" cy="320.0" r="14.4" class="face"/><circle cx="116.0" cy="320.0" r="14.4" class="dotedge"/>
+<circle cx="116.0" cy="303.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="116.0" cy="336.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="130.2" y="317.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="146.4" cy="320.0" r="14.4" class="face"/><circle cx="146.4" cy="320.0" r="14.4" class="dotedge"/>
+<circle cx="146.4" cy="303.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="146.4" cy="336.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="160.6" y="317.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="176.8" cy="320.0" r="14.4" class="face"/><circle cx="176.8" cy="320.0" r="14.4" class="dotedge"/>
+<circle cx="176.8" cy="303.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="176.8" cy="336.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="191.0" y="317.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="207.2" cy="320.0" r="14.4" class="face"/><circle cx="207.2" cy="320.0" r="14.4" class="dotedge"/>
+<circle cx="207.2" cy="303.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="207.2" cy="336.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="221.4" y="317.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="237.6" cy="320.0" r="14.4" class="back"/><circle cx="237.6" cy="320.0" r="14.4" class="dotedge"/>
+<circle cx="237.6" cy="303.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="237.6" cy="336.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="251.8" y="317.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="268.0" cy="320.0" r="14.4" class="back"/><circle cx="268.0" cy="320.0" r="14.4" class="dotedge"/>
+<circle cx="268.0" cy="303.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="268.0" cy="336.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="282.2" y="317.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="298.4" cy="320.0" r="14.4" class="face"/><circle cx="298.4" cy="320.0" r="14.4" class="dotedge"/>
+<circle cx="298.4" cy="303.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="298.4" cy="336.4" r="1.5" style="fill:var(--ferrite)"/>
+<rect x="312.6" y="317.0" width="2" height="6" style="fill:var(--printed)"/>
+<circle cx="328.8" cy="320.0" r="14.4" class="back"/><circle cx="328.8" cy="320.0" r="14.4" class="dotedge"/>
+<circle cx="328.8" cy="303.6" r="1.5" style="fill:var(--ferrite)"/>
+<circle cx="328.8" cy="336.4" r="1.5" style="fill:var(--ferrite)"/>
+
+      <text x="161.6" y="368" text-anchor="middle">one tile, 8 × 8</text>
+      <text class="sm" x="161.6" y="386" text-anchor="middle">≈ 152 × 180 mm, fits most print beds</text>
+      <text class="hot" x="283.2" y="30" text-anchor="middle">seam</text>
+      <text class="sm" x="314" y="368" text-anchor="middle">next tile</text>
+      <line class="lead" x1="345" y1="68" x2="380" y2="68"/><text x="386" y="72">rod through each row</text>
+      <line class="lead" x1="331" y1="228" x2="380" y2="228"/><text x="386" y="232">iron pin tips</text>
+      <text x="386" y="132">19 mm along a row</text>
+      <text class="sm" x="386" y="148">dots share a rod, 1 mm spacers</text>
+      <text x="386" y="292">22.5 mm between rows</text>
+      <text class="sm" x="386" y="308">two pins sit in this gap</text>
+    </svg>
+    </div>
+    <figcaption>Front view at true proportions. The small light bars on the rods are the printed spacers. Only the pin tips show, as two dark specks at each dot's top and bottom edges.</figcaption>
+  </figure>
+  <figure>
+    <div class="scroll">
+    <svg class="d" viewBox="0 0 700 245" role="img" aria-label="Exploded side view of a tile, front to back: dots on rods in a printed carrier, coil board with inductors and iron pins, driver board, printed back cover.">
+      <defs><marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrowhead" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+      <text x="20" y="116">front</text>
+      <line class="arrow" x1="22" y1="126" x2="60" y2="126" marker-end="url(#ah3)"/>
+      <rect class="hidden-line" x="96" y="36" width="80" height="170" rx="3"/>
+      <g>
+        <rect class="face" x="117" y="48" width="6" height="36"/><rect class="dotedge" x="117" y="48" width="6" height="36"/><circle class="axle" cx="120" cy="66" r="2.5"/>
+        <rect class="back" x="117" y="102" width="6" height="36"/><rect class="dotedge" x="117" y="102" width="6" height="36"/><circle class="axle" cx="120" cy="120" r="2.5"/>
+        <rect class="face" x="117" y="156" width="6" height="36"/><rect class="dotedge" x="117" y="156" width="6" height="36"/><circle class="axle" cx="120" cy="174" r="2.5"/>
+      </g>
+      <g style="fill:none;stroke:var(--ferrite);stroke-width:3">
+        <path d="M206 54 V45 H126"/><path d="M206 78 V87 H126"/>
+        <path d="M206 108 V99 H126"/><path d="M206 132 V141 H126"/>
+        <path d="M206 162 V153 H126"/><path d="M206 186 V195 H126"/>
+      </g>
+      <rect class="winding" x="198" y="54" width="16" height="24"/><rect class="winding" x="198" y="108" width="16" height="24"/><rect class="winding" x="198" y="162" width="16" height="24"/>
+      <rect x="218" y="36" width="8" height="170" rx="1" style="fill:var(--pcb)"/>
+      <polygon class="diode" points="229,80 239,80 234,88"/><polygon class="diode" points="229,134 239,134 234,142"/>
+      <path class="w" d="M226 120 C290 120 300 120 356 120"/>
+      <text class="sm" x="291" y="112" text-anchor="middle">ribbon</text>
+      <rect x="356" y="60" width="8" height="120" rx="1" style="fill:var(--pcb)"/>
+      <rect class="box" x="364" y="76" width="22" height="18"/><rect class="box" x="364" y="104" width="22" height="18"/><rect class="box" x="364" y="140" width="22" height="18"/>
+      <rect class="printed" x="470" y="36" width="12" height="170" rx="2"/>
+      <text x="136" y="22" text-anchor="middle">dots on rods</text><text class="sm" x="136" y="228" text-anchor="middle">printed carrier</text>
+      <text x="222" y="22" text-anchor="start">coil board</text><text class="sm" x="236" y="228" text-anchor="middle">inductors + pins</text>
+      <text x="370" y="22" text-anchor="middle">driver board</text><text class="sm" x="370" y="228" text-anchor="middle">shift regs + drivers</text>
+      <text x="476" y="22" text-anchor="middle">back cover</text><text class="sm" x="476" y="228" text-anchor="middle">printed</text>
+      <text class="sm" x="530" y="100">one ESP32 runs the</text>
+      <text class="sm" x="530" y="116">whole wall; tiles chain</text>
+      <text class="sm" x="530" y="132">data + 12 V to the next</text>
+    </svg>
+    </div>
+    <figcaption>Exploded side view of one tile, front on the left. The inductors lie on the front of the coil board with their pins reaching forward. The two diodes per pixel go on the back. A ribbon cable connects it to the driver board, which holds that tile's shift registers and drivers.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <span class="eyebrow">Build 1–2 · first wiring</span>
+  <h2>Wiring the first pixels</h2>
+  <p>For the single pixel and the 3×3 test, one TB6612FNG motor-driver board is plenty. It drives two pixels in both directions, and each pixel uses two ESP32 pins.</p>
+  <figure>
+    <div class="scroll">
+    <svg class="d" viewBox="0 0 760 340" role="img" aria-label="Wiring: 12 V supply feeds the TB6612 driver, through a 1000 microfarad capacitor, and a buck converter that powers the ESP32. Four ESP32 pins control the driver, whose outputs go to two pixels, each made of one inductor each.">
+      <!-- supply -->
+      <rect class="box" x="20" y="28" width="150" height="56" rx="6"/>
+      <text x="95" y="52" text-anchor="middle">12 V adapter</text><text class="sm" x="95" y="70" text-anchor="middle">2–3 A</text>
+      <path class="hotline" d="M170 55 H430"/>
+      <text class="hot" x="240" y="47">+12 V</text>
+      <!-- cap -->
+      <path class="w" d="M300 55 V78"/><line class="w" x1="288" y1="78" x2="312" y2="78" style="stroke-width:2.4"/><line class="w" x1="288" y1="86" x2="312" y2="86" style="stroke-width:2.4"/><path class="w" d="M300 86 V100"/>
+      <path class="w" d="M290 100 H310 M294 105 H306 M298 110 H302"/>
+      <text x="318" y="86">1000 µF</text>
+      <!-- buck -->
+      <path class="hotline" d="M185 55 V262 H170"/>
+      <rect class="box" x="20" y="240" width="150" height="66" rx="6"/>
+      <text x="95" y="266" text-anchor="middle">buck converter</text><text class="sm" x="95" y="284" text-anchor="middle">12 V → 5 V</text>
+      <path class="w" d="M170 292 H200"/>
+      <text class="sm" x="180" y="306">5 V</text>
+      <!-- esp32 -->
+      <rect class="boxpcb" x="200" y="170" width="150" height="150" rx="6"/>
+      <text x="275" y="160" text-anchor="middle">ESP32 dev board</text>
+      <text class="pin" x="208" y="296">5V</text>
+      <text class="pin" x="342" y="194" text-anchor="end">G25</text>
+      <text class="pin" x="342" y="214" text-anchor="end">G26</text>
+      <text class="pin" x="342" y="234" text-anchor="end">G27</text>
+      <text class="pin" x="342" y="254" text-anchor="end">G14</text>
+      <text class="pin" x="342" y="284" text-anchor="end">3V3</text>
+      <text class="sm" x="362" y="284">→ VCC, STBY, PWMA, PWMB</text>
+      <!-- control wires -->
+      <path class="w" d="M350 190 H370 V135 H430"/>
+      <path class="w" d="M350 210 H385 V155 H430"/>
+      <path class="w" d="M350 230 H400 V175 H430"/>
+      <path class="w" d="M350 250 H415 V195 H430"/>
+      <!-- tb6612 -->
+      <rect class="boxpcb" x="430" y="30" width="150" height="230" rx="6"/>
+      <text x="505" y="22" text-anchor="middle">TB6612FNG</text>
+      <text class="pin" x="438" y="59">VM</text>
+      <text class="pin" x="438" y="92">VCC·STBY·PWM</text>
+      <text class="pin" x="438" y="139">AIN1</text><text class="pin" x="438" y="159">AIN2</text>
+      <text class="pin" x="438" y="179">BIN1</text><text class="pin" x="438" y="199">BIN2</text>
+      <text class="pin" x="438" y="245">GND ⏚</text>
+      <text class="pin" x="572" y="64" text-anchor="end">AO1</text><text class="pin" x="572" y="114" text-anchor="end">AO2</text>
+      <text class="pin" x="572" y="194" text-anchor="end">BO1</text><text class="pin" x="572" y="244" text-anchor="end">BO2</text>
+      <!-- pixel 1 -->
+      <path class="w" d="M580 60 H650"/><path class="coil" d="M650 60 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0"/><path class="w" d="M720 60 H730 V110 H580"/>
+      <text x="685" y="42" text-anchor="middle">pixel 1</text>
+      <!-- pixel 2 -->
+      <path class="w" d="M580 190 H650"/><path class="coil" d="M650 190 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0"/><path class="w" d="M720 190 H730 V240 H580"/>
+      <text x="685" y="172" text-anchor="middle">pixel 2</text>
+      <text class="sm" x="685" y="140" text-anchor="middle">one inductor per pixel</text>
+      <text class="sm" x="20" y="334">⏚ all grounds connected: adapter, buck, ESP32, TB6612, capacitor</text>
+    </svg>
+    </div>
+    <figcaption>To show pixel 1, set AIN1 high and AIN2 low for about 3 ms, then set both low. Swap them to flip it back. The capacitor supplies the pulse's burst of current so the ESP32 doesn't brown out. The TB6612 is rated past 12 V; the DRV8833 is not.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <span class="eyebrow">Build 3 · grid wiring</span>
+  <h2>Row and column wiring</h2>
+  <p>A tile can't have a driver for every pixel. Instead, each pixel sits where a column wire crosses a row, with two diodes that choose the current's path. Click any pixel to see which wires switch and the route the current takes.</p>
+  <figure>
+    <div class="scroll">
+    <svg class="d" id="grid" viewBox="0 0 620 450" role="img" aria-label="3 by 3 flip-dot grid schematic. Each pixel's coil runs from its column wire to a node; one diode runs from the node down to that row's SET wire, another from that row's RESET wire down to the node.">
+<line class="w" x1="170" y1="52" x2="170" y2="432"/>
+<g class="drv col" id="col-0"><rect x="132" y="22" width="76" height="30" rx="4"/><text x="170" y="41" text-anchor="middle">COL 1</text></g>
+<line class="w" x1="320" y1="52" x2="320" y2="432"/>
+<g class="drv col on" id="col-1"><rect x="282" y="22" width="76" height="30" rx="4"/><text x="320" y="41" text-anchor="middle">COL 2</text></g>
+<line class="w" x1="470" y1="52" x2="470" y2="432"/>
+<g class="drv col" id="col-2"><rect x="432" y="22" width="76" height="30" rx="4"/><text x="470" y="41" text-anchor="middle">COL 3</text></g>
+<line class="w" x1="112" y1="100" x2="604" y2="100"/>
+<line class="w" x1="112" y1="180" x2="604" y2="180"/>
+<g class="drv rst" id="reset-0"><rect x="14" y="87" width="98" height="26" rx="4"/><text x="63" y="104" text-anchor="middle">RESET 1</text></g>
+<g class="drv set" id="set-0"><rect x="14" y="167" width="98" height="26" rx="4"/><text x="63" y="184" text-anchor="middle">SET 1</text></g>
+<line class="w" x1="170" y1="140" x2="182" y2="140"/>
+<path class="coil" d="M182 140 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0"/>
+<line class="w" x1="222" y1="140" x2="240" y2="140"/>
+<polygon class="diode" points="233,114 247,114 240,126"/><line class="w" x1="233" y1="126" x2="247" y2="126"/>
+<polygon class="diode" points="233,154 247,154 240,166"/><line class="w" x1="233" y1="166" x2="247" y2="166"/>
+<line class="w" x1="240" y1="100" x2="240" y2="114"/><line class="w" x1="240" y1="126" x2="240" y2="154"/><line class="w" x1="240" y1="166" x2="240" y2="180"/>
+<circle class="jn" cx="170" cy="140" r="3"/>
+<circle class="jn" cx="240" cy="140" r="3"/>
+<circle class="jn" cx="240" cy="100" r="3"/>
+<circle class="jn" cx="240" cy="180" r="3"/>
+<line class="w" x1="320" y1="140" x2="332" y2="140"/>
+<path class="coil" d="M332 140 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0"/>
+<line class="w" x1="372" y1="140" x2="390" y2="140"/>
+<polygon class="diode" points="383,114 397,114 390,126"/><line class="w" x1="383" y1="126" x2="397" y2="126"/>
+<polygon class="diode" points="383,154 397,154 390,166"/><line class="w" x1="383" y1="166" x2="397" y2="166"/>
+<line class="w" x1="390" y1="100" x2="390" y2="114"/><line class="w" x1="390" y1="126" x2="390" y2="154"/><line class="w" x1="390" y1="166" x2="390" y2="180"/>
+<circle class="jn" cx="320" cy="140" r="3"/>
+<circle class="jn" cx="390" cy="140" r="3"/>
+<circle class="jn" cx="390" cy="100" r="3"/>
+<circle class="jn" cx="390" cy="180" r="3"/>
+<line class="w" x1="470" y1="140" x2="482" y2="140"/>
+<path class="coil" d="M482 140 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0"/>
+<line class="w" x1="522" y1="140" x2="540" y2="140"/>
+<polygon class="diode" points="533,114 547,114 540,126"/><line class="w" x1="533" y1="126" x2="547" y2="126"/>
+<polygon class="diode" points="533,154 547,154 540,166"/><line class="w" x1="533" y1="166" x2="547" y2="166"/>
+<line class="w" x1="540" y1="100" x2="540" y2="114"/><line class="w" x1="540" y1="126" x2="540" y2="154"/><line class="w" x1="540" y1="166" x2="540" y2="180"/>
+<circle class="jn" cx="470" cy="140" r="3"/>
+<circle class="jn" cx="540" cy="140" r="3"/>
+<circle class="jn" cx="540" cy="100" r="3"/>
+<circle class="jn" cx="540" cy="180" r="3"/>
+<line class="w" x1="112" y1="220" x2="604" y2="220"/>
+<line class="w" x1="112" y1="300" x2="604" y2="300"/>
+<g class="drv rst" id="reset-1"><rect x="14" y="207" width="98" height="26" rx="4"/><text x="63" y="224" text-anchor="middle">RESET 2</text></g>
+<g class="drv set on" id="set-1"><rect x="14" y="287" width="98" height="26" rx="4"/><text x="63" y="304" text-anchor="middle">SET 2</text></g>
+<line class="w" x1="170" y1="260" x2="182" y2="260"/>
+<path class="coil" d="M182 260 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0"/>
+<line class="w" x1="222" y1="260" x2="240" y2="260"/>
+<polygon class="diode" points="233,234 247,234 240,246"/><line class="w" x1="233" y1="246" x2="247" y2="246"/>
+<polygon class="diode" points="233,274 247,274 240,286"/><line class="w" x1="233" y1="286" x2="247" y2="286"/>
+<line class="w" x1="240" y1="220" x2="240" y2="234"/><line class="w" x1="240" y1="246" x2="240" y2="274"/><line class="w" x1="240" y1="286" x2="240" y2="300"/>
+<circle class="jn" cx="170" cy="260" r="3"/>
+<circle class="jn" cx="240" cy="260" r="3"/>
+<circle class="jn" cx="240" cy="220" r="3"/>
+<circle class="jn" cx="240" cy="300" r="3"/>
+<line class="w" x1="320" y1="260" x2="332" y2="260"/>
+<path class="coil" d="M332 260 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0"/>
+<line class="w" x1="372" y1="260" x2="390" y2="260"/>
+<polygon class="diode" points="383,234 397,234 390,246"/><line class="w" x1="383" y1="246" x2="397" y2="246"/>
+<polygon class="diode" points="383,274 397,274 390,286"/><line class="w" x1="383" y1="286" x2="397" y2="286"/>
+<line class="w" x1="390" y1="220" x2="390" y2="234"/><line class="w" x1="390" y1="246" x2="390" y2="274"/><line class="w" x1="390" y1="286" x2="390" y2="300"/>
+<circle class="jn" cx="320" cy="260" r="3"/>
+<circle class="jn" cx="390" cy="260" r="3"/>
+<circle class="jn" cx="390" cy="220" r="3"/>
+<circle class="jn" cx="390" cy="300" r="3"/>
+<line class="w" x1="470" y1="260" x2="482" y2="260"/>
+<path class="coil" d="M482 260 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0"/>
+<line class="w" x1="522" y1="260" x2="540" y2="260"/>
+<polygon class="diode" points="533,234 547,234 540,246"/><line class="w" x1="533" y1="246" x2="547" y2="246"/>
+<polygon class="diode" points="533,274 547,274 540,286"/><line class="w" x1="533" y1="286" x2="547" y2="286"/>
+<line class="w" x1="540" y1="220" x2="540" y2="234"/><line class="w" x1="540" y1="246" x2="540" y2="274"/><line class="w" x1="540" y1="286" x2="540" y2="300"/>
+<circle class="jn" cx="470" cy="260" r="3"/>
+<circle class="jn" cx="540" cy="260" r="3"/>
+<circle class="jn" cx="540" cy="220" r="3"/>
+<circle class="jn" cx="540" cy="300" r="3"/>
+<line class="w" x1="112" y1="340" x2="604" y2="340"/>
+<line class="w" x1="112" y1="420" x2="604" y2="420"/>
+<g class="drv rst" id="reset-2"><rect x="14" y="327" width="98" height="26" rx="4"/><text x="63" y="344" text-anchor="middle">RESET 3</text></g>
+<g class="drv set" id="set-2"><rect x="14" y="407" width="98" height="26" rx="4"/><text x="63" y="424" text-anchor="middle">SET 3</text></g>
+<line class="w" x1="170" y1="380" x2="182" y2="380"/>
+<path class="coil" d="M182 380 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0"/>
+<line class="w" x1="222" y1="380" x2="240" y2="380"/>
+<polygon class="diode" points="233,354 247,354 240,366"/><line class="w" x1="233" y1="366" x2="247" y2="366"/>
+<polygon class="diode" points="233,394 247,394 240,406"/><line class="w" x1="233" y1="406" x2="247" y2="406"/>
+<line class="w" x1="240" y1="340" x2="240" y2="354"/><line class="w" x1="240" y1="366" x2="240" y2="394"/><line class="w" x1="240" y1="406" x2="240" y2="420"/>
+<circle class="jn" cx="170" cy="380" r="3"/>
+<circle class="jn" cx="240" cy="380" r="3"/>
+<circle class="jn" cx="240" cy="340" r="3"/>
+<circle class="jn" cx="240" cy="420" r="3"/>
+<line class="w" x1="320" y1="380" x2="332" y2="380"/>
+<path class="coil" d="M332 380 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0"/>
+<line class="w" x1="372" y1="380" x2="390" y2="380"/>
+<polygon class="diode" points="383,354 397,354 390,366"/><line class="w" x1="383" y1="366" x2="397" y2="366"/>
+<polygon class="diode" points="383,394 397,394 390,406"/><line class="w" x1="383" y1="406" x2="397" y2="406"/>
+<line class="w" x1="390" y1="340" x2="390" y2="354"/><line class="w" x1="390" y1="366" x2="390" y2="394"/><line class="w" x1="390" y1="406" x2="390" y2="420"/>
+<circle class="jn" cx="320" cy="380" r="3"/>
+<circle class="jn" cx="390" cy="380" r="3"/>
+<circle class="jn" cx="390" cy="340" r="3"/>
+<circle class="jn" cx="390" cy="420" r="3"/>
+<line class="w" x1="470" y1="380" x2="482" y2="380"/>
+<path class="coil" d="M482 380 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0"/>
+<line class="w" x1="522" y1="380" x2="540" y2="380"/>
+<polygon class="diode" points="533,354 547,354 540,366"/><line class="w" x1="533" y1="366" x2="547" y2="366"/>
+<polygon class="diode" points="533,394 547,394 540,406"/><line class="w" x1="533" y1="406" x2="547" y2="406"/>
+<line class="w" x1="540" y1="340" x2="540" y2="354"/><line class="w" x1="540" y1="366" x2="540" y2="394"/><line class="w" x1="540" y1="406" x2="540" y2="420"/>
+<circle class="jn" cx="470" cy="380" r="3"/>
+<circle class="jn" cx="540" cy="380" r="3"/>
+<circle class="jn" cx="540" cy="340" r="3"/>
+<circle class="jn" cx="540" cy="420" r="3"/>
+<path id="flow" class="flow" d="M320 52 V260 H390 V300 H112"/>
+<g class="px shown" data-r="0" data-c="0" tabindex="0" role="button" aria-label="Pixel row 1, column 1"><circle cx="275" cy="140" r="13"/></g>
+<g class="px hidden" data-r="0" data-c="1" tabindex="0" role="button" aria-label="Pixel row 1, column 2"><circle cx="425" cy="140" r="13"/></g>
+<g class="px shown" data-r="0" data-c="2" tabindex="0" role="button" aria-label="Pixel row 1, column 3"><circle cx="575" cy="140" r="13"/></g>
+<g class="px hidden" data-r="1" data-c="0" tabindex="0" role="button" aria-label="Pixel row 2, column 1"><circle cx="275" cy="260" r="13"/></g>
+<g class="px shown" data-r="1" data-c="1" tabindex="0" role="button" aria-label="Pixel row 2, column 2"><circle cx="425" cy="260" r="13"/></g>
+<g class="px hidden" data-r="1" data-c="2" tabindex="0" role="button" aria-label="Pixel row 2, column 3"><circle cx="575" cy="260" r="13"/></g>
+<g class="px shown" data-r="2" data-c="0" tabindex="0" role="button" aria-label="Pixel row 3, column 1"><circle cx="275" cy="380" r="13"/></g>
+<g class="px hidden" data-r="2" data-c="1" tabindex="0" role="button" aria-label="Pixel row 3, column 2"><circle cx="425" cy="380" r="13"/></g>
+<g class="px shown" data-r="2" data-c="2" tabindex="0" role="button" aria-label="Pixel row 3, column 3"><circle cx="575" cy="380" r="13"/></g>
+
+    </svg>
+    </div>
+    <p class="status" id="status" aria-live="polite"><b>Show</b> row 2, col 2: COL 2 → +12 V and SET 2 → ground for ~3 ms. Current flows down the column, through the coil, and out the lower diode.</p>
+    <ul class="legend">
+      <li><span class="sw" style="background:var(--surface);border:1.5px solid var(--muted)"></span>COL: switches to +12 V or ground</li>
+      <li>RESET: switches to +12 V only</li>
+      <li>SET: switches to ground only</li>
+      <li><span class="sw" style="background:var(--current)"></span>active wire and current path</li>
+    </ul>
+    <figcaption>All the wires you aren't using stay disconnected. The diodes stop current from sneaking through neighboring coils and flipping the wrong dot. An 8×8 tile needs 8 column drivers, 16 row drivers and 128 diodes, instead of 64 full drivers.</figcaption>
+  </figure>
+  <figure>
+    <div class="chain" aria-label="Control chain">
+      <span class="b">ESP32</span><span class="a">→ 3 wires →</span><span class="b">tile 1 shift registers</span><span class="a">→</span><span class="b">tile 2</span><span class="a">→ … →</span><span class="b">tile 32</span>
+    </div>
+    <figcaption>Each tile's shift registers pass the data on to the next tile, so one ESP32 and three wires (data, clock, latch) run the whole wall. TPIC6B595 shift registers can switch the ground side directly. The +12 V side needs MIC2981-type driver chips or P-channel MOSFETs. Final chip choice depends on the coil current measured in build 1.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <span class="eyebrow">Build 4 · the wall</span>
+  <h2>What a full wall adds up to</h2>
+  <p>Using the example numbers (18 mm dots, 19 × 22.5 mm spacing), here's the original 1.2 × 0.7 m target built from 8×8 tiles. All costs are rough.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Item</th><th>Amount</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Tiles</td><td class="q">8 wide × 4 tall = 32</td><td>Each about 152 × 180 mm.</td></tr>
+      <tr><td>Resolution</td><td class="q">64 × 32 = 2,048 dots</td><td>Wall about 1.22 × 0.72 m.</td></tr>
+      <tr><td>Parts per pixel</td><td class="q">~$0.25–0.40</td><td>Inductor, 2 magnets, 2 diodes, iron wire, plastic, plus a share of the PCB and drivers.</td></tr>
+      <tr><td>Whole wall</td><td class="q">~$500–800</td><td>Plus the power supply and the ESP32.</td></tr>
+      <tr><td>Power</td><td class="q">12 V, ~5 A</td><td>Only a few dots flip at once, so a modest supply covers it.</td></tr>
+      <tr><td>Full image change</td><td class="q">~1–2 s</td><td>Flipping a few dots at a time makes a visible wave across the wall.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Shopping list</span>
+  <h2>Parts for builds 1 and 2</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Part</th><th>Qty</th><th>Kind</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Dots, rod carrier, coil holder</td><td class="q">10 dots</td><td><span class="tag p">printed</span></td><td>Two colors, or paint one face.</td></tr>
+      <tr><td>Drum-core inductor, 10 mH radial</td><td class="q">~30</td><td><span class="tag b">bought</span></td><td>e.g. LCSC C2924242 or C173307. Order extra to compare the two.</td></tr>
+      <tr><td>Neodymium cylinder magnet, ~2 × 3 mm</td><td class="q">50-pack</td><td><span class="tag b">bought</span></td><td>Magnetized along the length, two per dot.</td></tr>
+      <tr><td>Soft iron wire, ~1.5 mm (annealed tie wire)</td><td class="q">1 roll</td><td><span class="tag b">bought</span></td><td>For the L-shaped pins. Avoid stainless steel.</td></tr>
+      <tr><td>Rod for the dots</td><td class="q">—</td><td><span class="tag b">bought</span></td><td>1.75 mm filament works. Brass rod is stiffer. It must be non-magnetic.</td></tr>
+      <tr><td>ESP32 dev board + TB6612FNG module</td><td class="q">1 + 1</td><td><span class="tag b">bought</span></td><td>Enough for builds 1 and 2.</td></tr>
+      <tr><td>12 V adapter, buck converter, 1000 µF capacitor</td><td class="q">1 each</td><td><span class="tag b">bought</span></td><td>Connect all the grounds together.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+</div>
+
+<script>
+(function () {
+  const svg = document.getElementById('grid');
+  const status = document.getElementById('status');
+  if (!svg) return;
+  const cx = c => 170 + 150 * c, ry = r => 100 + 120 * r;
+  const flow = document.getElementById('flow');
+  function activate(r, c, show) {
+    svg.querySelectorAll('.drv').forEach(el => el.classList.remove('on'));
+    const x = cx(c), y = ry(r), cy = y + 40, n = x + 70, s = y + 80;
+    document.getElementById('col-' + c).classList.add('on');
+    if (show) {
+      document.getElementById('set-' + r).classList.add('on');
+      flow.setAttribute('d', `M${x} 52 V${cy} H${n} V${s} H112`);
+      status.innerHTML = `<b>Show</b> row ${r + 1}, col ${c + 1}: COL ${c + 1} → +12 V and SET ${r + 1} → ground for ~3 ms. Current flows down the column, through the coil, and out the lower diode.`;
+    } else {
+      document.getElementById('reset-' + r).classList.add('on');
+      flow.setAttribute('d', `M112 ${y} H${n} V${cy} H${x} V52`);
+      status.innerHTML = `<b>Hide</b> row ${r + 1}, col ${c + 1}: RESET ${r + 1} → +12 V and COL ${c + 1} → ground for ~3 ms. Current enters through the upper diode and runs backward through the coil.`;
+    }
+  }
+  svg.querySelectorAll('.px').forEach(g => {
+    const go = () => {
+      const r = +g.dataset.r, c = +g.dataset.c;
+      const show = g.classList.contains('hidden');
+      g.classList.toggle('shown', show); g.classList.toggle('hidden', !show);
+      activate(r, c, show);
+    };
+    g.addEventListener('click', go);
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  activate(1, 1, true);
+})();
+</script>
