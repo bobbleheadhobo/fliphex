@@ -13,14 +13,15 @@ import numpy as np  # noqa: E402
 from scipy.ndimage import binary_dilation  # noqa: E402
 
 RES = 0.1            # mm per grid cell
-W_TRACK = 0.25
+W_TRACK = 0.2       # signal tracks (board minimum 0.15)
 CLEAR = 0.2
 VIA_D, VIA_DRILL = 0.6, 0.3
 EDGE = 0.5
 HOLE_GAP = 0.3       # hole-to-hole (board rule 0.25) plus grid margin
-MARGIN = 0.05        # extra clearance: a diagonal grid step cuts ~0.035 mm closer
+MARGIN = 0.01        # grid steps along straight obstacle edges never cut closer than their
+                     # end cells; 0.05 here closed every TSSOP pin escape (0/12 vs 12/12)
 VIA_GAP = 8          # cells between two layer changes of one route
-NET_WIDTH = {"+5V": 0.6}   # power: wider where it fits, else W_TRACK
+NET_WIDTH = {"+5V": [0.6, 0.4, 0.3]}   # power: widest that fits, W_TRACK as a last resort
 mm = pcbnew.FromMM
 GRAVEYARD = []       # removed board items, kept alive (see rip_and_route)
 to_mm = pcbnew.ToMM
@@ -305,7 +306,7 @@ def widen(blk, w):
 
 
 def route_pair(board, grid, net, a, b):
-    widths = [NET_WIDTH[net], W_TRACK] if net in NET_WIDTH else [W_TRACK]
+    widths = NET_WIDTH.get(net, []) + [W_TRACK]
     for margin in (6.0, 20.0, 80.0):
         blk0, viabad, j0, i0 = grid.window(net, a[0], a[1], b[0], b[1], margin)
         for w in widths:
