@@ -133,6 +133,19 @@ class Grid:
                 k = parent[k]
             return k
 
+        # routes start and end on pads; two routes that meet at a pad are
+        # separate routes, so a point on a pad never joins tracks
+        padboxes = {}
+        for fp in board.GetFootprints():
+            for pad in fp.Pads():
+                bb = pad.GetBoundingBox()
+                padboxes.setdefault(pad.GetNetname(), []).append(
+                    (to_mm(bb.GetLeft()), to_mm(bb.GetTop()), to_mm(bb.GetRight()), to_mm(bb.GetBottom())))
+
+        def on_pad(net, x, y):
+            return any(xa - 1e-3 <= x <= xb + 1e-3 and ya - 1e-3 <= y <= yb + 1e-3
+                       for xa, ya, xb, yb in padboxes.get(net, ()))
+
         ends = {}
         items = []
         for t in board.GetTracks():
@@ -147,6 +160,8 @@ class Grid:
                 pts = [t.GetStart(), t.GetEnd()]
             for p in pts:
                 key = (t.GetNetname(), round(to_mm(p.x), 3), round(to_mm(p.y), 3))
+                if t.GetClass() != "PCB_VIA" and on_pad(*key):
+                    continue
                 if key in ends:
                     parent[find(k)] = find(ends[key])
                 else:
