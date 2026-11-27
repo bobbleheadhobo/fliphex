@@ -43,7 +43,7 @@ if __name__ == "__main__":
         pass
     jobs = [(n, c, I) for n in names for c in ("free", "hard", "easy") for I in CURRENTS
             if str(I) not in out.get(n, {}).get(c, {})]
-    with Pool(3) as p:
+    with Pool(2) as p:
         for name, case, I, T, Fz in p.imap_unordered(job, jobs):
             out.setdefault(name, {}).setdefault(case, {})[str(I)] = dict(T=T, F=Fz)
             json.dump(out, open("results_flip.json", "w"))
