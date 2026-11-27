@@ -19,6 +19,7 @@ VIA_D, VIA_DRILL = 0.6, 0.3
 EDGE = 0.5
 HOLE_GAP = 0.3       # hole-to-hole (board rule 0.25) plus grid margin
 VIA_GAP = 8          # cells between two layer changes of one route
+NET_WIDTH = {"+5V": 0.6}   # power: wider where it fits, else W_TRACK
 mm = pcbnew.FromMM
 to_mm = pcbnew.ToMM
 
@@ -220,14 +221,18 @@ def item_cells(grid, x, y, layers, j0, i0, shape, rad=3):
     return out
 
 
-def add_path(board, grid, path, netname, j0=0, i0=0, a=None, b=None):
+def add_path(board, grid, path, netname, j0=0, i0=0, a=None, b=None, w=W_TRACK):
     ni = board.FindNet(netname)
     pts = [(grid.x0 + (i + i0) * RES, grid.y0 + (j + j0) * RES, l) for l, j, i in path]
-    # start and end exactly on the two items, so the copper overlaps them
-    if a is not None:
-        pts.insert(0, (a[0], a[1], pts[0][2]))
-    if b is not None:
-        pts.append((b[0], b[1], pts[-1][2]))
+    # start and end exactly on the two items (thin stubs, so a wide power
+    # track never crowds a small pad), so the copper overlaps them
+    for anchor, end in ((a, pts[0]), (b, pts[-1])):
+        if anchor is not None and math.hypot(anchor[0] - end[0], anchor[1] - end[1]) > 1e-6:
+            t = pcbnew.PCB_TRACK(board)
+            t.SetStart(pcbnew.VECTOR2I(mm(anchor[0]), mm(anchor[1]))); t.SetEnd(pcbnew.VECTOR2I(mm(end[0]), mm(end[1])))
+            t.SetLayer(pcbnew.F_Cu if end[2] == 0 else pcbnew.B_Cu); t.SetWidth(mm(W_TRACK)); t.SetNet(ni)
+            board.Add(t)
+            grid.add(netname, ("seg", end[2], anchor[0], anchor[1], end[0], end[1], W_TRACK / 2))
     run = [pts[0]]
     def flush(run):
         # simplify collinear points
@@ -242,9 +247,9 @@ def add_path(board, grid, path, netname, j0=0, i0=0, a=None, b=None):
                 continue
             t = pcbnew.PCB_TRACK(board)
             t.SetStart(pcbnew.VECTOR2I(mm(a[0]), mm(a[1]))); t.SetEnd(pcbnew.VECTOR2I(mm(b[0]), mm(b[1])))
-            t.SetLayer(pcbnew.F_Cu if a[2] == 0 else pcbnew.B_Cu); t.SetWidth(mm(W_TRACK)); t.SetNet(ni)
+            t.SetLayer(pcbnew.F_Cu if a[2] == 0 else pcbnew.B_Cu); t.SetWidth(mm(w)); t.SetNet(ni)
             board.Add(t)
-            grid.add(netname, ("seg", a[2], a[0], a[1], b[0], b[1], W_TRACK / 2))
+            grid.add(netname, ("seg", a[2], a[0], a[1], b[0], b[1], w / 2))
     for p in pts[1:]:
         if p[2] != run[-1][2]:
             if len(run) > 1:
@@ -261,15 +266,28 @@ def add_path(board, grid, path, netname, j0=0, i0=0, a=None, b=None):
         flush(run)
 
 
+def widen(blk, w):
+    """Blocked map for a track of width w (the grid is inflated for W_TRACK)."""
+    k = int(math.ceil((w - W_TRACK) / 2 / RES))
+    if k <= 0:
+        return blk
+    yy, xx = np.mgrid[-k:k + 1, -k:k + 1]
+    st = (xx * xx + yy * yy) <= k * k
+    return np.stack([binary_dilation(blk[l], structure=st) for l in range(2)])
+
+
 def route_pair(board, grid, net, a, b):
+    widths = [NET_WIDTH[net], W_TRACK] if net in NET_WIDTH else [W_TRACK]
     for margin in (6.0, 20.0, 80.0):
-        blk, viabad, j0, i0 = grid.window(net, a[0], a[1], b[0], b[1], margin)
-        s = item_cells(grid, *a, j0, i0, blk.shape)
-        g = item_cells(grid, *b, j0, i0, blk.shape)
-        p = astar(blk, viabad, s, g)
-        if p:
-            add_path(board, grid, p, net, j0, i0, a, b)
-            return True
+        blk0, viabad, j0, i0 = grid.window(net, a[0], a[1], b[0], b[1], margin)
+        for w in widths:
+            blk = widen(blk0, w)
+            s = item_cells(grid, *a, j0, i0, blk.shape)
+            g = item_cells(grid, *b, j0, i0, blk.shape)
+            p = astar(blk, viabad, s, g)
+            if p:
+                add_path(board, grid, p, net, j0, i0, a, b, w)
+                return True
     return False
 
 
