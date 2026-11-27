@@ -1,8 +1,13 @@
-** Found 128 DRC violations **
+** Found 129 DRC violations **
 ** Found 0 unconnected pads **
 ** Found 0 Footprint errors **
   126 [lib_footprint_issues]
     2 [silk_edge_clearance]
+    1 [starved_thermal]
+
++5V track length by width: 0.25 mm: 383 mm, 0.19 mm: 14 mm
 
 Notes: lib_footprint_issues = no fp-lib-table in this headless setup (harmless);
-silk_* = silkscreen clipped at the board edge or overlapping (cosmetic).
+silk_* = silkscreen clipped at the board edge or overlapping (cosmetic);
+starved_thermal = a GND pad with fewer pour spokes than asked (GND still connected);
+track_dangling / via_dangling = a stub ending in the GND pour or a leftover end.
