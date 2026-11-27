@@ -111,12 +111,20 @@ def plan(rows, cols, strip):
         return best
 
     centers = {}
+    wheel = circuit.pinwheel(rows, cols)
     for r in range(rows):
-        s = (0, r)
+        if wheel and r >= rows // 2:
+            # right edge: a row driver can tap its full-width bus in any column,
+            # so step inwards past a screw-boss cell
+            c = cols - 1 if (cols - 1, r) in free else cols - 2
+            s = (c, r)
+        else:
+            s = (0, r)
         free.discard(s)
         slot_of[("row", r)] = zone_center(*s)
     for c in range(cols):
-        tgt = zone_center(c, rows - 1)
+        top = wheel and c >= cols // 2
+        tgt = zone_center(c, 0 if top else rows - 1)
         s = take(tgt)
         slot_of[("col", c)] = zone_center(*s)
     # strip slots (test blocks): virtual zones below the cell area
@@ -172,7 +180,10 @@ def plan(rows, cols, strip):
     # next to the corner; on large boards a few cells in from it, so the
     # corner keeps room for the row and column drivers and registers that
     # meet there (FHX_IO_CELL="c,r" overrides)
-    io_c, io_r = (1, rows - 2) if rows * cols <= 64 else (4, rows - 5)
+    if circuit.pinwheel(rows, cols):
+        io_c, io_r = 1, (rows * 5) // 8      # lower left edge: between the chain's ends
+    else:
+        io_c, io_r = (1, rows - 2) if rows * cols <= 64 else (4, rows - 5)
     if os.environ.get("FHX_IO_CELL"):
         io_c, io_r = (int(v) for v in os.environ["FHX_IO_CELL"].split(","))
     io_target = (PX["pitch_x"] * (io_c + 0.5), PX["pitch_y"] * (io_r + 0.5))
