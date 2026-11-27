@@ -98,8 +98,9 @@ Each board folder has the KiCad files (`*.kicad_pcb`, open in KiCad 7+) and `fab
 3. The BOM leaves the LCSC number blank for the 74HC132PW and the 68 k / 47 Ω
    resistors. Choose in-stock parts (same package) when JLCPCB asks. The other numbers
    come from 2025-26 listings; check stock.
-4. JLCPCB economic assembly has a maximum board size. If 240 x 240 mm is refused,
-   use standard assembly or split the module PCB (the generator handles any rows/cols).
+4. JLCPCB's capabilities page lists economic assembly for single boards up to
+   470 x 500 mm (panels up to 250 x 250 mm). The 239.7 mm module board fits as a
+   single board, so don't panelise it.
 
 ## BOM (per 16x16 module)
 

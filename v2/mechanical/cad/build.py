@@ -94,8 +94,8 @@ def main(quick=False):
         pocket_h = PX["magnet_l"] + 0.1
         info["magnet_pause_z_mm"] = [round(PX["shell_t"] + pocket_h, 2),            # bottom (white-side) disc
                                      round(ff - PX["shell_t"], 2)]                    # top (black-side) disc
-        info["magnet_note"] = ("Pause 1: drop a disc into every bottom capsule. Pause 2: drop a disc into "
-                               "every top cup. Same pole facing UP both times.")
+        info["magnet_note"] = ("Pause 1: drop a disc into every lower pocket. Pause 2: drop a disc into "
+                               "every upper pocket. Same marked face UP both times.")
     else:
         info["magnet_pause_z_mm"] = [round(ff / 2 + PX["magnet_l"] / 2 + 0.25, 2)]
     # frames --------------------------------------------------------------
