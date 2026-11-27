@@ -5,7 +5,7 @@ from esphome.components import display
 from esphome.const import CONF_ID, CONF_LAMBDA, CONF_UPDATE_INTERVAL
 
 DEPENDENCIES = []
-fliphex_ns = cg.esphome_ns.namespace("fliphex")
+fliphex_ns = cg.esphome_ns.namespace("fliphex_wall")
 FliphexDisplay = fliphex_ns.class_("FliphexDisplay", display.DisplayBuffer)
 
 CONF_DATA_PIN = "data_pin"

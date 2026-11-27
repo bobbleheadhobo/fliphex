@@ -1,0 +1,93 @@
+"""Fabrication outputs for a generated board (KiCad 7 CLI + pcbnew):
+gerbers + drill (zipped for JLCPCB), JLC BOM and CPL, layer images.
+
+  /usr/bin/python3.12 fab.py ../pcb/block_4x4/fliphex_block.kicad_pcb
+"""
+import csv, glob, os, subprocess, sys, zipfile
+from collections import defaultdict
+
+import pcbnew
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import circuit  # noqa: E402
+
+# KiCad -> JLC rotation corrections for the packages used here (JLC's CPL
+# convention differs for some packages; check the 3D preview at order time).
+ROT_FIX = {"SOT-23": 180, "SOT-23-5": 180, "TSSOP-16": 270, "TSSOP-14": 270}
+
+
+def main(path):
+    d = os.path.dirname(os.path.abspath(path))
+    name = os.path.splitext(os.path.basename(path))[0]
+    out = os.path.join(d, "fab")
+    os.makedirs(out, exist_ok=True)
+    g = os.path.join(out, "gerbers")
+    os.makedirs(g, exist_ok=True)
+    layers = "F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts"
+    subprocess.run(["kicad-cli", "pcb", "export", "gerbers", "--layers", layers, "--subtract-soldermask",
+                    "--no-x2", "-o", g + "/", path], check=True)
+    subprocess.run(["kicad-cli", "pcb", "export", "drill", "--format", "excellon", "--drill-origin", "absolute",
+                    "--excellon-separate-th", "-o", g + "/", path], check=True)
+    zf = os.path.join(out, f"{name}_gerbers.zip")
+    with zipfile.ZipFile(zf, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(glob.glob(g + "/*")):
+            z.write(f, os.path.basename(f))
+    # BOM + CPL from the board (factory parts only: top side SMD with an LCSC number)
+    b = pcbnew.LoadBoard(path)
+    kinds = {}
+    parts, _, _ = circuit.build(*board_size(b))
+    for p in parts:
+        kinds[p.ref] = p.kind
+    bom = defaultdict(list)
+    cpl = []
+    hand = defaultdict(list)
+    for fp in b.GetFootprints():
+        ref = fp.GetReference()
+        k = kinds.get(ref)
+        if not k or k == "hole":
+            continue
+        fpname, lcsc, desc = circuit.LCSC[k]
+        if lcsc in (None, "hand") or fp.GetLayer() != pcbnew.F_Cu:
+            hand[(desc, fpname)].append(ref)
+            continue
+        bom[(desc, fpname, lcsc)].append(ref)
+        pos = fp.GetPosition()
+        pkg = fpname.split(":")[1].split("_")[0]
+        rot = (fp.GetOrientationDegrees() + ROT_FIX.get(pkg, 0)) % 360
+        cpl.append([ref, f"{pcbnew.ToMM(pos.x):.3f}mm", f"{-pcbnew.ToMM(pos.y):.3f}mm", "Top", f"{rot:.0f}"])
+    with open(os.path.join(out, f"{name}_bom_jlc.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
+        for (desc, fpn, lc), refs in sorted(bom.items()):
+            w.writerow([desc, ",".join(sorted(refs)), fpn.split(":")[1], lc.rstrip("*")])
+    with open(os.path.join(out, f"{name}_cpl_jlc.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+        w.writerows(sorted(cpl))
+    with open(os.path.join(out, f"{name}_hand_solder.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Part", "Footprint", "Designators", "Qty"])
+        for (desc, fpn), refs in sorted(hand.items()):
+            w.writerow([desc, fpn.split(":")[1], ",".join(sorted(refs)), len(refs)])
+    joints = sum(len(fp.Pads()) for fp in b.GetFootprints() if kinds.get(fp.GetReference()) and circuit.LCSC[kinds[fp.GetReference()]][1] not in (None, "hand"))
+    print(f"{name}: {sum(len(v) for v in bom.values())} SMT parts, {len(bom)} line items, {joints} SMT joints; "
+          f"hand: {sum(len(v) for v in hand.values())} parts")
+    # images
+    for lay, fn in (("F.Cu,F.Silkscreen,Edge.Cuts", "front"), ("B.Cu,B.Silkscreen,Edge.Cuts", "back")):
+        subprocess.run(["kicad-cli", "pcb", "export", "svg", "--layers", lay, "--page-size-mode", "2",
+                        "--exclude-drawing-sheet", "-o", os.path.join(out, f"{name}_{fn}.svg"), path], check=True)
+
+
+def board_size(b):
+    rows = cols = 0
+    for fp in b.GetFootprints():
+        r = fp.GetReference()
+        if r.startswith("L") and len(r) == 5 and r[1:].isdigit():
+            rows = max(rows, int(r[1:3]) + 1)
+            cols = max(cols, int(r[3:5]) + 1)
+    return rows, cols
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

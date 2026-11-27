@@ -14,6 +14,7 @@ OPTS = {
     "pair_3x1_CD54": dict(mags=disc_pair(3.0, 1.0), drum="CD54_1mH", dcr=5.5),
     "pair_3x1_CD75": dict(mags=disc_pair(3.0, 1.0), drum="CD75_1mH", dcr=3.5),
     "pair_3x2_CD75": dict(mags=disc_pair(3.0, 2.0), drum="CD75_1mH", dcr=3.5),
+    "pair_2x1_CD54": dict(mags=disc_pair(2.0, 1.0), drum="CD54_1mH", dcr=5.5),
 }
 CURRENTS = [0.0, 0.5, 0.8, 1.25, 1.8]
 
@@ -35,13 +36,14 @@ def job(args):
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(OPTS)
-    jobs = [(n, c, I) for n in names for c in ("free", "hard", "easy") for I in CURRENTS]
     out = {}
     try:
         out = json.load(open("results_flip.json"))
     except Exception:
         pass
-    with Pool(4) as p:
+    jobs = [(n, c, I) for n in names for c in ("free", "hard", "easy") for I in CURRENTS
+            if str(I) not in out.get(n, {}).get(c, {})]
+    with Pool(3) as p:
         for name, case, I, T, Fz in p.imap_unordered(job, jobs):
             out.setdefault(name, {}).setdefault(case, {})[str(I)] = dict(T=T, F=Fz)
             json.dump(out, open("results_flip.json", "w"))

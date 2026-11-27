@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string>
 
-#include "bitmap.h"
+#include "fhx_bitmap.h"
 
 namespace fliphex {
 

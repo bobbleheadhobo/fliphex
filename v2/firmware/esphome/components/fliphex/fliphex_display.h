@@ -10,11 +10,11 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/preferences.h"
 
-#include "fliphex_core/engine.h"
-#include "fliphex_core/scenes.h"
+#include "fhx_engine.h"
+#include "fhx_scenes.h"
 
 namespace esphome {
-namespace fliphex {
+namespace fliphex_wall {
 
 // GPIO bit-banged shift chain. Clock idles low, data valid on rising edge.
 class GpioBus : public ::fliphex::DriveBus {
@@ -104,5 +104,5 @@ class FliphexDisplay : public display::DisplayBuffer {
   uint32_t last_stats_ms_{0};
 };
 
-}  // namespace fliphex
+}  // namespace fliphex_wall
 }  // namespace esphome

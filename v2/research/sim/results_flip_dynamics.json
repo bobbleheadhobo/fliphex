@@ -1,0 +1,322 @@
+[
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "free",
+  "I": 0.5,
+  "mu": 0.0,
+  "pulse_ms": 20.0,
+  "settle_ms": 250,
+  "E_mJ": 50.0,
+  "V_needed": 3.33
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "free",
+  "I": 0.5,
+  "mu": 0.3,
+  "pulse_ms": 20.0,
+  "settle_ms": 250,
+  "E_mJ": 50.0,
+  "V_needed": 3.33
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "free",
+  "I": 0.8,
+  "mu": 0.0,
+  "pulse_ms": 16.0,
+  "settle_ms": 250,
+  "E_mJ": 64.0,
+  "V_needed": 5.05
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "free",
+  "I": 0.8,
+  "mu": 0.3,
+  "pulse_ms": 16.0,
+  "settle_ms": 250,
+  "E_mJ": 64.0,
+  "V_needed": 5.05
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "free",
+  "I": 1.25,
+  "mu": 0.0,
+  "pulse_ms": 12.0,
+  "settle_ms": 250,
+  "E_mJ": 75.0,
+  "V_needed": 7.64
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "free",
+  "I": 1.25,
+  "mu": 0.3,
+  "pulse_ms": 12.0,
+  "settle_ms": 250,
+  "E_mJ": 75.0,
+  "V_needed": 7.64
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "free",
+  "I": 1.8,
+  "mu": 0.0,
+  "pulse_ms": 10.0,
+  "settle_ms": 250,
+  "E_mJ": 90.0,
+  "V_needed": 10.8
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "free",
+  "I": 1.8,
+  "mu": 0.3,
+  "pulse_ms": 10.0,
+  "settle_ms": 250,
+  "E_mJ": 90.0,
+  "V_needed": 10.8
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "hard",
+  "I": 0.5,
+  "mu": 0.0,
+  "pulse_ms": null,
+  "settle_ms": null,
+  "E_mJ": null,
+  "V_needed": 3.33
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "hard",
+  "I": 0.5,
+  "mu": 0.3,
+  "pulse_ms": null,
+  "settle_ms": null,
+  "E_mJ": null,
+  "V_needed": 3.33
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "hard",
+  "I": 0.8,
+  "mu": 0.0,
+  "pulse_ms": null,
+  "settle_ms": null,
+  "E_mJ": null,
+  "V_needed": 5.05
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "hard",
+  "I": 0.8,
+  "mu": 0.3,
+  "pulse_ms": null,
+  "settle_ms": null,
+  "E_mJ": null,
+  "V_needed": 5.05
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "hard",
+  "I": 1.25,
+  "mu": 0.0,
+  "pulse_ms": 20.0,
+  "settle_ms": 250,
+  "E_mJ": 125.0,
+  "V_needed": 7.64
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "hard",
+  "I": 1.25,
+  "mu": 0.3,
+  "pulse_ms": 20.0,
+  "settle_ms": 250,
+  "E_mJ": 125.0,
+  "V_needed": 7.64
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "hard",
+  "I": 1.8,
+  "mu": 0.0,
+  "pulse_ms": 16.0,
+  "settle_ms": 250,
+  "E_mJ": 144.0,
+  "V_needed": 10.8
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "hard",
+  "I": 1.8,
+  "mu": 0.3,
+  "pulse_ms": 16.0,
+  "settle_ms": 250,
+  "E_mJ": 144.0,
+  "V_needed": 10.8
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "easy",
+  "I": 0.5,
+  "mu": 0.0,
+  "pulse_ms": 20.0,
+  "settle_ms": 250,
+  "E_mJ": 50.0,
+  "V_needed": 3.33
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "easy",
+  "I": 0.5,
+  "mu": 0.3,
+  "pulse_ms": 20.0,
+  "settle_ms": 250,
+  "E_mJ": 50.0,
+  "V_needed": 3.33
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "easy",
+  "I": 0.8,
+  "mu": 0.0,
+  "pulse_ms": 16.0,
+  "settle_ms": 250,
+  "E_mJ": 64.0,
+  "V_needed": 5.05
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "easy",
+  "I": 0.8,
+  "mu": 0.3,
+  "pulse_ms": 16.0,
+  "settle_ms": 250,
+  "E_mJ": 64.0,
+  "V_needed": 5.05
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "easy",
+  "I": 1.25,
+  "mu": 0.0,
+  "pulse_ms": 12.0,
+  "settle_ms": 250,
+  "E_mJ": 75.0,
+  "V_needed": 7.64
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "easy",
+  "I": 1.25,
+  "mu": 0.3,
+  "pulse_ms": 12.0,
+  "settle_ms": 250,
+  "E_mJ": 75.0,
+  "V_needed": 7.64
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "easy",
+  "I": 1.8,
+  "mu": 0.0,
+  "pulse_ms": 8.0,
+  "settle_ms": 250,
+  "E_mJ": 72.0,
+  "V_needed": 10.8
+ },
+ {
+  "variant": "pair_3x1_CD54",
+  "case": "easy",
+  "I": 1.8,
+  "mu": 0.3,
+  "pulse_ms": 10.0,
+  "settle_ms": 250,
+  "E_mJ": 90.0,
+  "V_needed": 10.8
+ },
+ {
+  "variant": "pair_3x1_CD75",
+  "case": "free",
+  "I": 0.5,
+  "mu": 0.0,
+  "pulse_ms": 25.0,
+  "settle_ms": 250,
+  "E_mJ": 62.5,
+  "V_needed": 2.33
+ },
+ {
+  "variant": "pair_3x1_CD75",
+  "case": "free",
+  "I": 0.5,
+  "mu": 0.3,
+  "pulse_ms": 25.0,
+  "settle_ms": 250,
+  "E_mJ": 62.5,
+  "V_needed": 2.33
+ },
+ {
+  "variant": "pair_3x1_CD75",
+  "case": "free",
+  "I": 0.8,
+  "mu": 0.0,
+  "pulse_ms": 20.0,
+  "settle_ms": 250,
+  "E_mJ": 80.0,
+  "V_needed": 3.45
+ },
+ {
+  "variant": "pair_3x1_CD75",
+  "case": "free",
+  "I": 0.8,
+  "mu": 0.3,
+  "pulse_ms": 20.0,
+  "settle_ms": 250,
+  "E_mJ": 80.0,
+  "V_needed": 3.45
+ },
+ {
+  "variant": "pair_3x1_CD75",
+  "case": "free",
+  "I": 1.25,
+  "mu": 0.0,
+  "pulse_ms": 16.0,
+  "settle_ms": 250,
+  "E_mJ": 100.0,
+  "V_needed": 5.14
+ },
+ {
+  "variant": "pair_3x1_CD75",
+  "case": "free",
+  "I": 1.25,
+  "mu": 0.3,
+  "pulse_ms": 16.0,
+  "settle_ms": 250,
+  "E_mJ": 100.0,
+  "V_needed": 5.14
+ },
+ {
+  "variant": "pair_3x1_CD75",
+  "case": "free",
+  "I": 1.8,
+  "mu": 0.0,
+  "pulse_ms": 12.0,
+  "settle_ms": 250,
+  "E_mJ": 108.0,
+  "V_needed": 7.2
+ },
+ {
+  "variant": "pair_3x1_CD75",
+  "case": "free",
+  "I": 1.8,
+  "mu": 0.3,
+  "pulse_ms": 12.0,
+  "settle_ms": 250,
+  "E_mJ": 108.0,
+  "V_needed": 7.2
+ }
+]

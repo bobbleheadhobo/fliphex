@@ -26,33 +26,33 @@ external_components:
 
 logger:
 api:
-  services:
-    # Home Assistant: esphome.fliphex_show_text {text: "HELLO"}
-    - service: show_text
-      variables: { text: string }
+  actions:
+    # Home Assistant: esphome.fliphex_show_text {message: "HELLO"}
+    - action: show_text
+      variables: { message: string }
       then:
         - lambda: |-
             id(wall).set_scene("text");
-            id(wall).set_text(text);
+            id(wall).set_text(message);
     # 1-bit image, rows top->bottom, MSB = left pixel, base64
-    - service: show_bitmap
+    - action: show_bitmap
       variables: { data: string, width: int, height: int }
       then:
         - lambda: id(wall).show_bitmap_base64(data, width, height);
-    - service: set_pixel
+    - action: set_pixel
       variables: { x: int, y: int, on: bool }
       then:
         - lambda: id(wall).set_pixel(x, y, on);
     # calibration: per-pixel pulse trim in percent (SET = turning white)
-    - service: trim_pixel
+    - action: trim_pixel
       variables: { x: int, y: int, set_polarity: bool, percent: int }
       then:
         - lambda: id(wall).set_pixel_trim(x, y, set_polarity, percent);
-    - service: test_pixel
+    - action: test_pixel
       variables: { x: int, y: int, on: bool, ms: float }
       then:
         - lambda: id(wall).flip_test_pixel(x, y, on, ms);
-    - service: save_calibration
+    - action: save_calibration
       then:
         - lambda: id(wall).save_calibration();
 ota:

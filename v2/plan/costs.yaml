@@ -1,0 +1,42 @@
+# Unit prices in USD (before tariffs) with source and status.
+# status: listing = seen on a supplier listing/search snapshot (2025-2026), re-check before ordering
+#         estimate = engineering estimate, no listing found
+# Quantities per 16x16 module come from electronics/gen/circuit.py and mechanical/cad.
+tariff:
+  china_electronics: 0.35    # JLCPCB DDP: 25% Sec.301 + 10% (JLC FAQ, Mar 2026). LCSC may bill on arrival. ESTIMATE
+  china_aliexpress: 0.30     # varies 10-50% by HS code; AliExpress "Choice"/US-warehouse listings avoid it. ESTIMATE
+  us: 0.0
+parts:
+  coil:        {price: 0.030, qty_per_pixel: 1, src: "LCSC C2826674 DMBJ CD54-102M (snapshot $0.025-0.05)", status: listing, origin: china_electronics}
+  diode_pix:   {price: 0.013, qty_per_pixel: 2, src: "LCSC C8598 B5819W SL (snapshot $0.013-0.016 at volume)", status: listing, origin: china_electronics}
+  magnet_disc: {price: 0.018, qty_per_pixel: 2, src: "AliExpress 3x1 mm N35, ~200 for $3-5 (no exact listing verified)", status: estimate, origin: china_aliexpress}
+  pla:         {price: 0.015, qty_per_pixel: 0.95, unit: "g", src: "PLA ~$15/kg; rotor 0.64 g + frame share + purge", status: estimate, origin: us}
+  axle:        {price: 0.33, qty_per_module: 3.9, unit: "m", src: "18 AWG solid bare copper ~$10/30 m (or 1 mm brass K&S 9861 $3-6 per 5x300 mm)", status: estimate, origin: us}
+  fet:         {price: 0.020, qty_per_module: 64, src: "AO3400A/AO3401A or clones (LCSC AO3400A $0.045 at 500; clones ~$0.012)", status: listing, origin: china_electronics}
+  diode_drv:   {price: 0.013, qty_per_module: 33, src: "B5819W clamps + limiter", status: listing, origin: china_electronics}
+  shiftreg:    {price: 0.08, qty_per_module: 8, src: "74HC595 TSSOP-16 (LCSC, verify)", status: estimate, origin: china_electronics}
+  logic:       {price: 0.40, qty_per_module: 1, src: "74HC132 + 6x 74AHCT1G125 (verify)", status: estimate, origin: china_electronics}
+  passives:    {price: 0.15, qty_per_module: 1, src: "~90 resistors/caps 0603/0805 basic parts", status: estimate, origin: china_electronics}
+  connectors:  {price: 0.60, qty_per_module: 1, src: "2x 2x4 headers, screw terminal, 1000uF radial", status: estimate, origin: china_electronics}
+  screws:      {price: 0.60, qty_per_module: 1, src: "~12 M3 screws/nuts + joiners/hanger plastic", status: estimate, origin: us}
+pcb:
+  board_per_module: 5.0      # 240x240 2-layer 1.6 mm, qty 5-15; JLC prices large boards by area. ESTIMATE - quote it
+  block_4x4_5pcs: 4.0        # 60x98 mm fits the "<=100x100" promo price, 5 pcs. ESTIMATE
+pcba:                         # JLCPCB Economic PCBA (help page, late 2025)
+  setup_per_order: 8.18
+  stencil_per_order: 1.50
+  per_joint: 0.0016
+  extended_part_fee: 3.0      # per unique extended part per order (sources say $1.5-3)
+  extended_parts: 5           # coil, 595, 132, buffer, 68k?  (rest are basic)
+  joints_per_module: 2150     # counted from the generated board
+  shipping_per_order: 20.0    # DHL/FedEx to the US, ESTIMATE
+hand_assembly:
+  minutes_per_module: 420     # ~2150 SMD joints incl. 256 coils + 545 diodes, with a hot plate + stencil. ESTIMATE
+system:
+  psu_5v_10a: 18.0            # wall: 5 V 10 A brick (US Amazon class). ESTIMATE
+  usb_c_5v_3a: 0.0            # first module: any USB-C charger you own + $1 breakout
+  usb_c_breakout: 1.0
+  esp32_c6: 0.0               # owned
+  wiring: 10.0                # 16 AWG power bus, Dupont/ribbon jumpers. ESTIMATE
+commercial_reference:
+  alfazeta_eur_per_dot: 1.12  # forum claim: 14x28 panel for 440 EUR (unverified, year unknown)

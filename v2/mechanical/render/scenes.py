@@ -30,8 +30,10 @@ def assets():
             .union(cq.Workplane("XY").circle(2.6).extrude(0.7).translate((0, 0, ch - 0.7))))
     winding = cq.Workplane("XY").circle(2.4).circle(1.1).extrude(ch - 1.6).translate((0, 0, 0.85))
     a["coil"], a["wind"] = stl(coil, "coil_core"), stl(winding, "coil_winding")
-    mag = cq.Workplane("XY").circle(PX["magnet_d"] / 2).extrude(PX["magnet_l"] / 2, both=True)
-    a["mag"] = stl(mag, "magnet")
+    mag = cq.Workplane("XY").circle(PX["magnet_d"] / 2).extrude(PX["magnet_l"])
+    a["mag"] = stl(mag, "magnet_disc")
+    axle = cq.Workplane("YZ").circle(PX["axle_d"] / 2).extrude(PX["pitch_x"] * 1.2).translate((-PX["pitch_x"] * 0.1, 0, 0))
+    a["axle"] = stl(axle, "axle_1cell")
     return a
 
 def rotor_instances(rows, cols, states, x0=0.0, y0=0.0, explode=0.0):
@@ -75,6 +77,37 @@ def main(which):
               dict(stl=a["wind"], color="#b87333", metal=0.4, instances=coils(1, 1, z=D["pcb_front_z"] - 6)),
               dict(stl=pcb_slab(1, 1, "pcb_1x1"), color=PCBC, pos=[0, 0, -12])]
         render("pixel_exploded", dict(width=1400, height=1000, camera=dict(pos=[95, 55, 85], target=[7.5, 7.5, -4], fov=26), items=it, shadowSize=60))
+    if "section" in which:
+        # cut everything at the magnet plane x = cell centre + magnet_x
+        mx = 7.5 + PX["magnet_x"]
+        keep = cq.Workplane("XY").box(100, 100, 100).translate((mx - 50, 7.5, 0))
+        w, b = F.rotor()
+        rot = lambda s_: s_.rotate((0, 0, 0), (1, 0, 0), PX["stop_angle_deg"]).translate((7.5, 7.5, 0))
+        rw = stl(rot(w).intersect(keep), "sec_rotor_w")
+        rb = stl(rot(b).intersect(keep), "sec_rotor_b")
+        fr = stl(F.frame(1, 1, "block").intersect(keep), "sec_frame")
+        zf = D["rotor_flat_to_flat"] / 2 - PX["shell_t"]
+        th = math.radians(PX["stop_angle_deg"])
+        discs = []
+        for s_ in (1, -1):
+            zc = s_ * (zf - PX["magnet_l"] / 2)
+            # rotate (y=0, z=zc) by the rest angle about x
+            discs.append([mx - 0.01, 7.5 - zc * math.sin(th), zc * math.cos(th) - PX["magnet_l"] / 2 * 0, PX["stop_angle_deg"], 0, 0])
+        mag_cut = stl(cq.Workplane("XY").circle(PX["magnet_d"] / 2).extrude(PX["magnet_l"] / 2, both=True)
+                      .intersect(cq.Workplane("XY").box(10, 10, 10).translate((-5, 0, 0))), "sec_disc")
+        coil = (cq.Workplane("XY").rect(COIL["body_x"], COIL["body_y"]).extrude(0.8)
+                .union(cq.Workplane("XY").circle(1.1).extrude(COIL["body_h"]))
+                .union(cq.Workplane("XY").circle(2.6).extrude(0.7).translate((0, 0, COIL["body_h"] - 0.7))))
+        coil = coil.translate((7.5 + PX["magnet_x"], 7.5, D["pcb_front_z"])).intersect(keep)
+        cc = stl(coil, "sec_coil")
+        wind = (cq.Workplane("XY").circle(2.4).circle(1.1).extrude(COIL["body_h"] - 1.6).translate((0, 0, 0.85))
+                .translate((7.5 + PX["magnet_x"], 7.5, D["pcb_front_z"])).intersect(keep))
+        wd = stl(wind, "sec_wind")
+        pcb = stl(cq.Workplane("XY").box(15, 15, MOD["pcb_t"], centered=False).translate((0, 0, D["pcb_front_z"] - MOD["pcb_t"])).intersect(keep), "sec_pcb")
+        it = [dict(stl=fr, color="#55555a"), dict(stl=rw, color=WHITE), dict(stl=rb, color="#3a3a3e"),
+              dict(stl=cc, color=COILC), dict(stl=wd, color="#b87333", metal=0.4), dict(stl=pcb, color=PCBC),
+              dict(stl=mag_cut, color="#9aa4ad", metal=0.6, rough=0.4, instances=discs)]
+        render("pixel_section", dict(width=1400, height=1100, camera=dict(pos=[120, 7.5, -2], target=[mx, 7.5, -2.5], fov=13, up=[0, 1, 0]), items=it, light=[300, 300, 200], shadowSize=40))
     if "block" in which:
         fb = stl(F.frame(3, 3, "block"), "frame_3x3")
         base = stl(F.coil_base(3, 3), "coil_base_3x3")

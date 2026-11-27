@@ -7,8 +7,8 @@
 #include <string>
 #include <vector>
 
-#include "bitmap.h"
-#include "engine.h"
+#include "fhx_bitmap.h"
+#include "fhx_engine.h"
 
 namespace fliphex {
 

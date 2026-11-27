@@ -152,20 +152,24 @@ def plan(rows, cols, strip):
             no_big.update(neighbours(best))
         return ctr(best)
 
-    # registers near the drivers they feed
+    # registers next to the drivers they feed (cells or strip, whichever is nearer)
     B = info["bits"]
-    per = B["per_group"]
+    per, cr = B["per_group"], B["col_regs"]
+    def take_near(target):
+        cands = [("cell", s, zone_center(*s)) for s in free] + [("strip", s, strip_center(s)) for s in strip_slots]
+        kind, s, ctr = min(cands, key=lambda c: (c[2][0] - target[0]) ** 2 + (c[2][1] - target[1]) ** 2)
+        (free if kind == "cell" else strip_slots).discard(s)
+        return ctr
     for k in range(info["n_regs"]):
-        bits = range((k % per) * 8, (k % per) * 8 + 8)
-        pts = []
-        for b in bits:
-            if b < cols:
-                pts.append(slot_of[("col", b)])
-            elif b < cols + rows:
-                pts.append(slot_of[("row", b - cols)])
-        tx = sum(p[0] for p in pts) / max(1, len(pts)) if pts else W / 2
-        ty = sum(p[1] for p in pts) / max(1, len(pts)) if pts else H
-        slot_of[("reg", k)] = take_any((tx, ty))
+        kk = k % per
+        if kk < cr:      # column register: drives column drivers kk*8 .. kk*8+7
+            pts = [slot_of[("col", c)] for c in range(kk * 8, min(cols, kk * 8 + 8))]
+        else:            # row register
+            r0 = (kk - cr) * 8
+            pts = [slot_of[("row", r)] for r in range(r0, min(rows, r0 + 8))]
+        tx = sum(p[0] for p in pts) / len(pts)
+        ty = sum(p[1] for p in pts) / len(pts)
+        slot_of[("reg", k)] = take_near((tx, ty))
     io_target = (PX["pitch_x"] * 1.5, H - PX["pitch_y"] * 1.5)
     for g in [("jin",), ("jout",), ("pwr",), ("bulk",), ("gate",), ("lim",)] + [("buf", i) for i in range(6)] + [("out", i) for i in range(5)] + [("dec", i) for i in range(16)]:
         slot_of[g] = None
@@ -419,6 +423,35 @@ def import_ses(board_path, ses_path, out_path):
     return b
 
 
+def unconnected(path):
+    rep = path + ".drc.txt"
+    subprocess.run([sys.executable, "-c",
+                    "import pcbnew,sys; b=pcbnew.LoadBoard(sys.argv[1]); "
+                    "pcbnew.WriteDRCReport(b, sys.argv[2], pcbnew.EDA_UNITS_MILLIMETRES, True)", path, rep], check=True)
+    for line in open(rep):
+        if line.startswith("** Found") and "unconnected" in line:
+            return int(line.split()[2])
+    return -1
+
+
+def finish(placed, routed, passes, rounds=3):
+    """Resume Freerouting from the routed board until nothing is unconnected."""
+    for i in range(rounds):
+        n = unconnected(routed)
+        print(f"finish round {i}: {n} unconnected", flush=True)
+        if n == 0:
+            return
+        b = pcbnew.LoadBoard(routed)
+        for z in list(b.Zones()):
+            b.Remove(z)
+        tmp = placed.replace("_placed.kicad_pcb", "_resume.kicad_pcb")
+        b.Save(tmp)
+        ses = autoroute(tmp, passes)
+        # KiCad's SWIG layer misbehaves with two boards in one process: import in a child
+        subprocess.run([sys.executable, __file__, "--stage", "import", "--ses", ses,
+                        "--out", routed.replace(".kicad_pcb", "")], check=True)
+
+
 def add_ground(b):
     gnd = b.FindNet("GND")
     bb = b.GetBoardEdgesBoundingBox()
@@ -444,8 +477,9 @@ if __name__ == "__main__":
     ap.add_argument("--cols", type=int, default=16)
     ap.add_argument("--strip", type=float, default=0.0)
     ap.add_argument("--out", default=os.path.join(HERE, "..", "pcb", "module_16x16", "fliphex_module"))
-    ap.add_argument("--stage", default="all", choices=["place", "route", "import", "all"])
+    ap.add_argument("--stage", default="all", choices=["place", "route", "import", "finish", "finish_only", "all"])
     ap.add_argument("--passes", type=int, default=30)
+    ap.add_argument("--ses", default=None)
     a = ap.parse_args()
     placed = a.out + "_placed.kicad_pcb"
     if a.stage in ("place", "all"):
@@ -453,4 +487,9 @@ if __name__ == "__main__":
     if a.stage in ("route", "all"):
         autoroute(placed, a.passes)
     if a.stage in ("import", "all"):
-        import_ses(placed, placed.replace(".kicad_pcb", ".ses"), a.out + ".kicad_pcb")
+        import_ses(placed, a.ses or placed.replace(".kicad_pcb", ".ses"), a.out + ".kicad_pcb")
+    if a.stage in ("finish", "all"):
+        subprocess.run([sys.executable, __file__, "--stage", "finish_only", "--out", a.out, "--passes", str(a.passes)], check=True) \
+            if a.stage == "all" else finish(placed, a.out + ".kicad_pcb", a.passes)
+    if a.stage == "finish_only":
+        finish(placed, a.out + ".kicad_pcb", a.passes)

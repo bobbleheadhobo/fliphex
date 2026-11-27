@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "layout.h"
+#include "fhx_layout.h"
 
 namespace fliphex {
 

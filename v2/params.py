@@ -20,7 +20,12 @@ def load(path=None):
     d["module_w"] = m["cols"] * px["pitch_x"]
     d["module_h"] = m["rows"] * px["pitch_y"]
     # magnet end to coil top (axial gap seen by the flux)
-    d["magnet_to_coil"] = -d["coil_top_z"] - px["magnet_l"] / 2
+    inner_flat = d["rotor_flat_to_flat"] / 2 - px["shell_t"]
+    if px.get("magnet_style", "rod") == "discs":
+        d["magnet_face_z"] = inner_flat                       # outer face of each disc
+        d["magnet_to_coil"] = -d["coil_top_z"] - inner_flat
+    else:
+        d["magnet_to_coil"] = -d["coil_top_z"] - px["magnet_l"] / 2
     P["derived"] = d
     return P
 
@@ -50,4 +55,4 @@ def hole_cells(rows, cols):
                  (cols // 2, rows // 2 - 1)}                                   # centre
     else:
         cells = {(1, 0), (cols - 1, 0), (cols - 1, rows - 2)}
-    return sorted(cells)
+    return sorted((c, r) for (c, r) in cells if 0 <= c < cols and 0 <= r < rows)

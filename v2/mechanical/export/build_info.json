@@ -6,5 +6,16 @@
   ],
   "height_mm": 13.396253221413659
  },
- "magnet_pause_z_mm": 12.95
+ "rotor_plate_16x8": {
+  "footprint_mm": [
+   236.79999999999998,
+   116.77002577130926
+  ],
+  "height_mm": 13.396253221413659
+ },
+ "magnet_pause_z_mm": [
+  1.55,
+  12.95
+ ],
+ "magnet_note": "Pause 1: drop a disc into every bottom capsule. Pause 2: drop a disc into every top cup. Same pole facing UP both times."
 }

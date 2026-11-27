@@ -1,0 +1,122 @@
+# Firmware
+
+```
+core/        portable C++17 engine (no ESP-IDF): layout, frame encoder, flip engine,
+             effects, calibration, scenes, 5x7 font, electrical model of the matrix
+tests/       host tests (15) + dump_bitmap (PCB cross-check)
+sim/         flipsim (C++, runs the real core) + serve.py/viewer.html (browser view)
+esphome/     ESPHome external component + example config for the ESP32-C6
+tools/       sync_core.py (core -> component copy), check_bitmap.py (firmware == PCB)
+```
+
+![simulator](sim/sim_screenshot.png)
+
+## What it does
+
+- **Flips only what changed.** The engine keeps the believed physical state of every
+  dot. `commit()` diffs the new target against it, so unchanged dots are never pulsed.
+  After power-up every dot is "unknown" and gets pulsed once (`resync()`).
+- **Flip effects.** The order of the queued flips is the effect: `fastest`, `raster`,
+  `column_wipe`, `row_wipe`, `random` (dissolve), `center_out`, `diagonal`, `rain`,
+  `sparkle` (all ON before OFF). Batches still fill up with up to `max_parallel` coils
+  (one row per module, same polarity) within a look-ahead window, so effects keep
+  their shape at full speed.
+- **Hardware-safe pulses.** A pulse polarity selects one driver group. P-FET bits are
+  active low. A dot can't be re-pulsed for 150 ms while it is still swinging. An
+  optional average-power budget limits supply draw. Widths are clamped to 1-60 ms
+  (the hardware limiter stops at ~70 ms).
+- **Per-pixel calibration.** Width = base × supply factor × module trim × pixel trim,
+  separately for ON and OFF. It is stored in flash with a CRC. A module added later
+  starts with defaults. With *staged release*, pixels with different widths still
+  share one pulse.
+- **Modules over time.** `modules:` in the YAML lists them in chain order with their
+  position and an optional 180° rotation. The layout is validated (overlaps, gaps)
+  at boot.
+- **Scenes:** `life` (toroidal Game of Life, reseeds when it stalls or loops),
+  `waves`, `plasma`, `ripple`, `rain`, `lava`, `bounce`, `text` (scrolls),
+  `clock`, `gauge` (an HA value), `image` (1-bit bitmap), `checker`
+  (calibration), `all_on`/`all_off`, and `lambda` (anything ESPHome can draw,
+  e.g. HA sensors in a font).
+
+## Home Assistant
+
+`esphome/fliphex.yaml` exposes:
+
+| entity / service | does |
+|---|---|
+| select **Scene**, select **Flip effect** | switch content and transition |
+| text **Message** | scrolls text |
+| number **Pulse width**, **Coils per pulse**, **Gauge value** | live tuning |
+| switch **Quiet mode** | one coil at a time and slow frames (night) |
+| buttons **Resync all dots**, **Save calibration** | |
+| sensors **Flips per minute**, **Pending flips**, **Coil energy** | telemetry |
+| services `show_text`, `show_bitmap` (base64 1 bpp), `set_pixel`, `trim_pixel`, `test_pixel`, `save_calibration` | automations, calibration |
+| `time: homeassistant` | feeds the clock scene |
+
+Example automation: when the washer finishes, call `esphome.fliphex_show_text` with
+`text: "LAUNDRY"`. For live data, set Scene to `lambda` and edit the `lambda:`
+block, which already prints an HA temperature sensor in an 8 px font.
+
+## Build and run
+
+**Host tests and simulator (any Linux/macOS with CMake):**
+
+```bash
+cmake -S firmware -B firmware/build && cmake --build firmware/build
+./firmware/build/fliphex_tests                           # 15 tests, 0 failures
+python3 firmware/tools/check_bitmap.py firmware/build/dump_bitmap   # PCB wiring == firmware
+cmake -S firmware -B firmware/build-rel -DCMAKE_BUILD_TYPE=Release && cmake --build firmware/build-rel
+python3 firmware/sim/serve.py --grid 5x3                 # open http://127.0.0.1:8080
+```
+
+The simulator runs the real engine and scenes on a virtual 5 x 3 wall. Every pulse
+goes through the electrical model, and the status line shows `electrical errors 0`.
+Click dots to toggle them, pick scenes and effects, and try `Coils/pulse` and
+`Pulse ms` to see the speed and energy trade-off.
+
+**ESP32-C6 (ESPHome ≥ 2025.x, ESP-IDF framework):**
+
+```bash
+python3 firmware/tools/sync_core.py          # after any change in core/
+cd firmware/esphome
+cp secrets.yaml.example secrets.yaml         # add Wi-Fi
+esphome run fliphex.yaml                     # USB the first time, then OTA
+```
+
+Verification status, all against **ESPHome 2026.11.1**:
+
+- `esphome config fliphex.yaml` passes.
+- `esphome compile --only-generate` produces `main.cpp` with every component file
+  copied into the build tree.
+- The component and core compile with `-fsyntax-only` (C++20) against ESPHome's
+  headers on the host target.
+- The **ESP32-C6 compile and link were not run here**, because the Espressif
+  toolchain download is blocked in this environment. Expect possible small fixes on
+  your first `esphome run`.
+
+## Calibration (Stage 1/2/3 procedure)
+
+1. **Global width:** run `test_pixel(x, y, on, ms)` on a few dots from 6 ms upward in
+   2 ms steps (**Developer tools → Actions** in Home Assistant). Note the shortest
+   width that flips 20 times out of 20 in both directions. Set **Pulse width** to
+   about 1.5x that.
+2. **Hard case:** set the 8 neighbours of a dot to the target colour first
+   (`set_pixel`), then flip the dot. If it fails at 1.5x, the coil value is too
+   high (research/README.md §3.5).
+3. **Margin test:** scene `checker` flips every dot every 3 s. Lower **Pulse width**
+   step by step. The dots that fail first are your weak dots. Give them
+   `trim_pixel(x, y, set_polarity, 130)` and restore the width.
+4. **Save calibration.** It survives reboots and OTA updates.
+5. Supply sag: widths scale with `nominal/measured` volts when the ADC divider is
+   wired (`set_supply`, exponent 1.0 until measured).
+
+A reversed magnet (wrong colour for the drive direction) shows up in step 1. Swap
+the pixel in the image, or reprint that rotor.
+
+## Pulse timing details
+
+`Engine::tick(now_us)` is a non-blocking state machine (`Idle → Armed → Pulsing → Gap`).
+On the ESP32 it runs in its own FreeRTOS task at priority 5. That task sleeps with
+`vTaskDelay` for long waits and `esp_rom_delay_us` for short ones, so Wi-Fi and API
+traffic in `loop()` can't stretch a pulse. The ESPHome side draws scenes into a
+bitmap and hands it over under a mutex.

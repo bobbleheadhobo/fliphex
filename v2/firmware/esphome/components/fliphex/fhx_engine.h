@@ -7,11 +7,11 @@
 #include <string>
 #include <vector>
 
-#include "bitmap.h"
-#include "calibration.h"
-#include "encoder.h"
-#include "hal.h"
-#include "layout.h"
+#include "fhx_bitmap.h"
+#include "fhx_calibration.h"
+#include "fhx_encoder.h"
+#include "fhx_hal.h"
+#include "fhx_layout.h"
 
 namespace fliphex {
 

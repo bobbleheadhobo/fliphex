@@ -1,0 +1,174 @@
+# Electronics
+
+One **coil board per module** (the PCB *is* the module's back plate). It
+carries 256 coils, the diode matrix and its own line drivers. Boards are
+daisy-chained by a 5-signal bus, and the **ESP32-C6** drives the whole chain from
+5 GPIOs. Nothing on a module is specific to its position, so you add a module by
+plugging it onto the end of the chain and adding one line to the YAML.
+
+- [Architecture](#architecture)
+- [Power](#power)
+- [Boards and fabrication files](#boards-and-fabrication-files)
+- [BOM](#bom-per-16x16-module)
+- [Hand soldering vs factory assembly](#hand-soldering-vs-factory-assembly)
+- [Wiring the ESP32-C6](#wiring-the-esp32-c6)
+- [Regenerating the boards](#regenerating-the-boards)
+
+## Architecture
+
+```
+ESP32-C6 ──DATA,CLK,LATCH,POL,PULSE──▶ [module 0] ──▶ [module 1] ──▶ ... ──▶ [module 14]
+  (3.3 V GPIO)                          buffers re-drive every signal (5 V, 47 Ω)
+```
+
+**Per pixel** ([sheet 1](schematics/1_matrix.svg)): coil `L` from column line `COLc`
+to node `N`, Schottky `DS` from `N` to row line `SETr`, Schottky `DR` from row line
+`RSTr` to `N`.
+
+- **ON (white):** COLc high + SETr low. Current flows COL → coil → DS → SET.
+- **OFF (black):** RSTr high + COLc low. Current flows RST → DR → coil → COL.
+- Undriven lines float. The diodes block every path through two or more coils.
+  The firmware's electrical model (`firmware/core/src/electrical.cpp`) checks this
+  for every pulse in tests and in the simulator.
+
+**Line drivers** ([sheet 2](schematics/2_drivers.svg)): per row an N-FET (SET) and a
+P-FET (RESET) plus two clamp Schottkys. Per column a P/N half bridge. AO3400A /
+AO3401A in SOT-23, with 100 k gate pulls that hold everything off.
+
+**Control** ([sheet 3](schematics/3_control.svg)):
+
+- **74HC595 chain.** Columns and rows have their own registers, and the SET-group and
+  RESET-group switches sit on different chips. For a 16x16 module:
+  `U1-2 COL_H | U3-4 ROW_SET | U5-6 COL_L | U7-8 ROW_RST`. Frame bit `b` is register
+  `b/8`, output `Q(b%8)`. P-FET bits are active low. `firmware/tools/check_bitmap.py`
+  proves the firmware and the PCB generator agree.
+- **Shoot-through protection.** `/OE_SET = NAND(PULSE_LIM, POL)` and
+  `/OE_RST = NAND(PULSE_LIM, NOT POL)` (one 74HC132), so the high and low switch of a
+  column can never be on together.
+- **Pulse limiter.** PULSE reaches the gates through 1 µF / 68 kΩ. If the ESP32 hangs
+  with PULSE high, the gates time out in ~70 ms [calc] and no coil can cook.
+- **Buffers.** Six 74AHCT1G125 accept 3.3 V inputs and re-drive 5 V outputs. DATA_OUT
+  is buffered too, so the clock-to-data hold margin is the same at every module.
+
+**Pulse sequence** (firmware): shift the frame → latch → set POL → raise PULSE → after
+each pixel's width, shift and latch a frame without it (*staged release*, so pixels
+in one pulse can have different widths) → drop PULSE → shift an all-off frame →
+1.5 ms gap. One pulse drives one row per module: up to `max_per_module` coils, and up
+to `max_parallel` across the wall.
+
+## Power
+
+| | |
+|---|---|
+| Coil current | ~0.79 A per coil with CD54 1 mH (5.5 Ω) at 5 V [calc]; ~1.5 A (470 µH), ~2 A (330 µH) |
+| Pulse | 12-20 ms per flip [sim]; 50-150 mJ per flip |
+| First module | any **5 V 3 A USB-C charger** + a $1 USB-C breakout into J3; `max_parallel: 3-4` |
+| Wall | **5 V 10 A** brick, 16 AWG pair along each module row into every J3; `max_parallel: 8-12`, `max_avg_watts` caps average power |
+| Logic | the 595s and buffers run from the same 5 V; 1000 µF + 100 nF per IC ride through the pulses |
+
+## Boards and fabrication files
+
+| board | size | purpose | status |
+|---|---|---|---|
+| `pcb/block_4x4/` | 60 x 98 mm (cells + 38 mm strip) | Stage 2 density block; fits the "≤100x100" price; same circuit as the module | generated, routed, DRC below |
+| `pcb/module_16x16/` | 239.7 x 239.7 mm | the wall module | generated; routing status below |
+
+Each board folder has the KiCad files (`*.kicad_pcb`, open in KiCad 7+) and `fab/`:
+`*_gerbers.zip` (upload to JLCPCB), `*_bom_jlc.csv` + `*_cpl_jlc.csv` (SMT assembly),
+`*_hand_solder.csv` (the through-hole parts you solder), and front/back images.
+
+<!-- DRC -->
+DRC status is written by `gen/fab.py` and recorded in `pcb/*/fab/drc_summary.txt`.
+<!-- /DRC -->
+
+**Check before ordering** (things this generator can't verify):
+
+1. The CD54 land pattern (`lib/fliphex.pretty/L_CD54`: 1.8 x 3.6 mm pads, 4.3 mm apart)
+   comes from the typical CD54 drawing. Compare it with the datasheet of the exact
+   LCSC part you order.
+2. In JLCPCB's assembly preview, check the rotation of SOT-23, SOT-23-5 and TSSOP
+   parts. Pin 1 of each 74HC595 must match the dot on the silkscreen.
+3. Part numbers marked `*` in `gen/circuit.py` (74HC595 TSSOP, 74HC132, 74AHCT1G125,
+   68k, 47R) were not checked against a live listing. Pick any in-stock equivalent in
+   the same package.
+4. JLCPCB economic assembly has a maximum board size. If 240 x 240 mm is refused,
+   use standard assembly or split the module PCB (the generator handles any rows/cols).
+
+## BOM (per 16x16 module)
+
+From `gen/circuit.py`. Prices are snapshots (see `../plan/costs.yaml`) and need a
+re-check at order time.
+
+| part | qty | LCSC | ~unit $ | notes |
+|---|---:|---|---:|---|
+| CD54 drum inductor 1 mH (5.5 Ω), unshielded | 256 | C2826674 (DMBJ CD54-102M) | 0.03 | Stage 1 may switch to 470 µH / 330 µH, same footprint |
+| B5819W Schottky 1 A 40 V, SOD-123 | 545 | C8598 | 0.013 | 512 matrix + 32 clamps + 1 limiter |
+| AO3400A N-MOSFET SOT-23 | 32 | C20917 | 0.045 | clones ~$0.012 |
+| AO3401A P-MOSFET SOT-23 | 32 | C15127 | ~0.045 | |
+| 74HC595 TSSOP-16 | 8 | verify | ~0.08 | |
+| 74HC132 TSSOP-14 | 1 | verify | ~0.10 | Schmitt NAND |
+| 74AHCT1G125 SOT-23-5 | 6 | verify | ~0.05 | TTL-threshold buffer |
+| 100 k 0603 | 69 | C25803 | 0.001 | |
+| 100 nF 0603 / 1 µF 0603 / 10 µF 0805 | 9 / 1 / 4 | C14663 / C15849 / C15850 | 0.002 | |
+| 68 k / 47 Ω 0603 | 1 / 5 | verify | 0.001 | |
+| 2x4 pin header 2.54 mm | 2 | hand | 0.05 | J1 in, J2 out |
+| screw terminal 2-pin 5.08 mm | 1 | hand | 0.06 | J3, 5 V in |
+| 1000 µF 10 V radial 8 mm | 1 | hand | 0.06 | C1 |
+
+The 4x4 board uses the same parts: 16 coils, 41 Schottkys, 8 + 8 MOSFETs, 4 x 74HC595.
+
+## Hand soldering vs factory assembly
+
+| | hand | JLCPCB economic SMT |
+|---|---|---|
+| Work per module | ~2,150 SMD joints (256 coils, 545 SOD-123, 64 SOT-23, TSSOPs, 0603s): **~7 h** with stencil + hot plate, much longer with an iron | 24 through-hole joints by you (~15 min) |
+| Extra tools | stencil, solder paste, hot plate (~$40) | none |
+| Cost per module (wall order) | parts + PCB | + ~$3.4 labour + ~$45 per order (setup, stencil, ~5 extended-part fees, shipping) |
+| Risk | 545 diodes the right way round, times 15 modules | factory AOI |
+
+**Recommendation:** factory assembly for every coil board; it is about $5 per module
+when ordered in batches of five or more. Hand-solder only J1/J2/J3/C1. For the
+**first pixel** nothing is soldered on a board: the 3x3 test block uses loose coils
+with wires soldered to their pads (4 joints per coil).
+
+US landed cost: JLCPCB collects US duties at checkout (DDP). Its FAQ (Mar 2026) lists
+25 % Section 301 + 10 %, so the cost model uses **+35 %** on China-made
+electronics. LCSC may instead bill duties on arrival. Re-check the live rate.
+
+## Wiring the ESP32-C6
+
+| ESP32-C6 (DevKitC-1) | J1 pin | signal |
+|---|---|---|
+| 5V | 1 | +5V (module 0 powers the ESP32 board) |
+| GND | 2, 8 | GND |
+| GPIO18 | 3 | DATA |
+| GPIO19 | 4 | CLK |
+| GPIO20 | 5 | LATCH |
+| GPIO21 | 6 | POL |
+| GPIO22 | 7 | PULSE (add 10 k to GND on the ESP side, so PULSE is low while the ESP32 boots) |
+
+Any free GPIOs work; set them in `firmware/esphome/fliphex.yaml`. Optional supply
+monitor: 100 k / 47 k divider from 5 V to an ADC pin. The firmware's
+`Calibration::set_supply()` then scales pulse widths when the supply sags.
+
+J2 of each module goes to J1 of the next with a 2x4 Dupont/ribbon cable, ≤ 30 cm.
+Chain the modules in a serpentine (left to right, then right to left) and list them in
+that order in the YAML.
+
+## Regenerating the boards
+
+```bash
+# KiCad 7 + Freerouting (Java 25) + Python 3.12 with pcbnew
+cd electronics/gen
+/usr/bin/python3.12 make_pcb.py --rows 4 --cols 4 --strip 38 --out ../pcb/block_4x4/fliphex_block
+/usr/bin/python3.12 finish_router.py ../pcb/block_4x4/fliphex_block.kicad_pcb   # A* for leftovers
+/usr/bin/python3.12 fab.py ../pcb/block_4x4/fliphex_block.kicad_pcb
+python3 schematic.py                                                            # sheets in ../schematics
+```
+
+`make_pcb.py` places the parts (pixels on a fixed grid, drivers packed into each
+cell's free "left zone"), pre-routes and locks the coil matrix, autoroutes the rest
+with Freerouting, pours GND on both layers, and resumes routing until nothing is
+unconnected. `finish_router.py` is a small grid A* router for any last
+connections. Every number comes from `../params.yaml` (pitch, coil offset, hole
+cells), so the PCB stays aligned with the CAD frame.

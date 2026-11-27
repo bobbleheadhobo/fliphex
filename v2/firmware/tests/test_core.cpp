@@ -44,7 +44,7 @@ TEST(module_bitmap_sizes) {
   ModuleType t = module_type_fliphex(16, 16);
   CHECK_EQ(t.frame_bytes, 8);
   ModuleType s = module_type_fliphex(4, 4);
-  CHECK_EQ(s.frame_bytes, 2);
+  CHECK_EQ(s.frame_bytes, 4);
   std::set<uint16_t> all;
   for (auto v : t.col_h) all.insert(v);
   for (auto v : t.col_l) all.insert(v);

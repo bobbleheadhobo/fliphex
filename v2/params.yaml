@@ -15,11 +15,13 @@ pixel:
   axle_d: 1.0            # axle rod diameter (brass or carbon rod)    [measure: friction]
   axle_clear_rotor: 0.25 # rotor bore = axle_d + this (free spin)     [measure]
   axle_clear_wall: 0.10  # wall hole = axle_d + this (snug)           [measure]
-  magnet_d: 2.0          # N35 rod magnet, magnetised along length    [part]
-  magnet_l: 12.0         # 12 mm rod or a stack of six 2x2 discs      [sim: 2x12 at 15 mm pitch]
-  magnet_x: 3.0          # magnet offset from rotor centre along the axle (axle passes the centre)
-  magnet_fit: 0.15       # bore = magnet_d + this                     [measure]
-  magnet_tube_wall: 0.5
+  magnet_style: discs    # "discs": two thin discs at the front/back faces (chosen, low crosstalk)
+                         # "rod":   one long bar across the rotor (rejected: neighbours couple ~10x harder)
+  magnet_d: 3.0          # N35 disc diameter, magnetised through the thickness   [part]
+  magnet_l: 1.0          # disc thickness (rod style: rod length)               [sim: 3x1 pair]
+  magnet_x: 3.0          # magnet offset from rotor centre along the axle (coil sits under it)
+  magnet_fit: 0.15       # pocket = magnet_d + this                             [measure: fit coupon]
+  magnet_tube_wall: 0.5  # wall of the post that carries the two disc pockets
   stop_angle_deg: 10     # rest angle past the magnetic detent        [sim 8-16 work; measure]
   stop_radius: 4.6       # boss / groove radius on the end cap
   stop_boss_d: 1.0
@@ -35,11 +37,14 @@ coil:
   gap: 0.6               # rotor sweep circle to coil top             [sim; measure 0.4-1.2]
   dcr_ohm: 5.5           # [part listing]
   turns_est: 268         # estimated from DCR + window (research/sim/drum.py) [assumed]
+  # Stage-1 decision: the sim needs ~1.25 A x 268 turns (~335 ampere-turns) to flip a dot AGAINST
+  # all 8 neighbours. At 5 V that needs a lower-inductance CD54 (470 uH ~1.5 A, 330 uH ~2 A).
+  # Test 1 mH / 470 uH / 330 uH in the 3x3 block and keep the highest value that passes.
 
 drive:
   supply_v: 5.0          # USB-C / 5 V brick
-  coil_current_a: 0.79   # (5 - 0.45 Schottky - 0.2 FETs/wiring) / (5.5 + 0.25) [calc]
-  pulse_ms: 16           # [sim: 14-16 ms at 0.8 A; calibrate]
+  coil_current_a: 0.79   # (5 - 0.45 Schottky - 0.2 FETs/wiring) / (5.5 + 0.25) [calc, 1 mH coil]
+  pulse_ms: 16           # [sim: 16 ms at 0.8 A free flip, 20 ms at 1.25 A against neighbours; calibrate]
   pulse_max_ms: 60       # firmware clamp; hardware limiter ~70 ms
   max_parallel: 8        # coils per pulse across the wall (5 V 8-10 A supply)
   max_per_module: 4

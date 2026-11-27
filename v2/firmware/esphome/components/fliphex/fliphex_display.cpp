@@ -12,7 +12,7 @@
 #endif
 
 namespace esphome {
-namespace fliphex {
+namespace fliphex_wall {
 
 static const char *const TAG = "fliphex";
 static constexpr size_t CAL_MAX_BYTES = 16384;  // NVS blob (~4000 pixels)
@@ -321,5 +321,5 @@ void FliphexDisplay::dump_config() {
   LOG_PIN("  Pulse: ", bus_.pulse);
 }
 
-}  // namespace fliphex
+}  // namespace fliphex_wall
 }  // namespace esphome

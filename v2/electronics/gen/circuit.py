@@ -55,12 +55,13 @@ class Part:
 
 
 def shift_bits(rows, cols):
-    """Bit index (within the module frame) of every driver line."""
-    per_group = math.ceil((rows + cols) / 8)
-    rst = per_group * 8
-    return dict(per_group=per_group,
-                col_h=[c for c in range(cols)], row_set=[cols + r for r in range(rows)],
-                col_l=[rst + c for c in range(cols)], row_rst=[rst + cols + r for r in range(rows)])
+    """Bit index (within the module frame) of every driver line.
+    MUST match firmware/core/src/layout.cpp module_type_fliphex()."""
+    cr, rr = math.ceil(cols / 8), math.ceil(rows / 8)
+    g = cr + rr
+    return dict(per_group=g, col_regs=cr, row_regs=rr,
+                col_h=[c for c in range(cols)], row_set=[cr * 8 + r for r in range(rows)],
+                col_l=[g * 8 + c for c in range(cols)], row_rst=[(g + cr) * 8 + r for r in range(rows)])
 
 
 def build(rows, cols):

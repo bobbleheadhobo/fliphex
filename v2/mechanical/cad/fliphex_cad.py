@@ -54,13 +54,21 @@ def rotor():
     body = octagon_prism(Rc, L, n)
     Rin = Rc - t / math.cos(math.pi / n)
     body = body.cut(octagon_prism(Rin, L - 2 * cap, n))
-    # magnet tube across the rotor along z, beside the axle
     mx = PX["magnet_x"]
     bore_r = (PX["magnet_d"] + PX["magnet_fit"]) / 2
     tube_r = bore_r + PX["magnet_tube_wall"]
     ff = D["rotor_flat_to_flat"]
-    tube = cq.Workplane("XY").center(mx, 0).circle(tube_r).extrude(ff / 2, both=True)
-    body = body.union(tube.intersect(octagon_prism(Rc, L, n)))
+    inner = ff / 2 - t                      # inner face of the front/back facets
+    discs = PX.get("magnet_style", "rod") == "discs"
+    if discs:
+        # a solid post across the rotor (supports itself while printing) with a
+        # pocket at each end for a disc; each pocket is open at a print pause
+        # and the next layers close it
+        post = cq.Workplane("XY").center(mx, 0).circle(tube_r).extrude(inner, both=True)
+        body = body.union(post.intersect(octagon_prism(Rc, L, n)))
+    else:
+        tube = cq.Workplane("XY").center(mx, 0).circle(tube_r).extrude(ff / 2, both=True)
+        body = body.union(tube.intersect(octagon_prism(Rc, L, n)))
     # axle hub ring inside each end cap is the cap itself; add a thin hub tube
     # so the axle bore has 2 mm of bearing length per side
     hub_len = 2.0
@@ -79,8 +87,14 @@ def rotor():
                 win = arc_slot_x(L / 2 if s > 0 else -L / 2 + cap, (rw0 + rw1) / 2, rw1 - rw0, a0, a1, cap + 0.01)
                 body = body.cut(win)
     # bores
-    mag = cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(PX["magnet_l"] / 2 + 0.15, both=True)
-    body = body.cut(mag)
+    if discs:
+        for s in (1, -1):
+            pocket = (cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(-s * (PX["magnet_l"] + 0.1))
+                      .translate((0, 0, s * inner)))
+            body = body.cut(pocket)
+    else:
+        mag = cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(PX["magnet_l"] / 2 + 0.15, both=True)
+        body = body.cut(mag)
     axle = cq.Workplane("YZ").circle((PX["axle_d"] + PX["axle_clear_rotor"]) / 2).extrude(L, both=True)
     body = body.cut(axle)
     # stop groove on the +x end cap. Boss sits at world angle -90 deg (behind
@@ -91,6 +105,14 @@ def rotor():
     a0 = phib - (180 - st) - half
     a1 = phib - st + half
     body = body.cut(arc_slot_x(L / 2, PX["stop_radius"], PX["stop_groove_w"], a0, a1, PX["stop_groove_depth"]))
+    # entry notch: lets the boss slide in when the rotor is pushed straight back
+    # into the frame in its ON orientation (theta = +stop, boss at local phib - stop)
+    a_in = phib - st
+    r0 = PX["stop_radius"] - PX["stop_groove_w"] / 2
+    notch_len = Rc + 0.5 - r0
+    notch = (cq.Workplane("YZ", origin=(L / 2, 0, 0)).transformed(rotate=(0, 0, a_in))
+             .center(r0 + notch_len / 2, 0).rect(notch_len, PX["stop_groove_w"]).extrude(-PX["stop_groove_depth"]))
+    body = body.cut(notch)
     big = 4 * Rc
     white = body.intersect(_box(-big, big, -big, big, 0, big))
     black = body.intersect(_box(-big, big, -big, big, -big, 0))

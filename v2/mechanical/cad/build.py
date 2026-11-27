@@ -88,10 +88,16 @@ def main(quick=False):
     if not quick:
         fp, h = plate_of_rotors(16, 8, "plate_rotors_16x8_half_module")
         info["rotor_plate_16x8"] = dict(footprint_mm=fp, height_mm=h)
-    # pause height for magnets: bore top in print orientation
-    rz = D["rotor_flat_to_flat"] / 2
-    bore_top = rz + (PX["magnet_l"] / 2 + 0.15)
-    info["magnet_pause_z_mm"] = round(bore_top + 0.1, 2)
+    # pause heights for magnets (print orientation: white face down, z from the bed)
+    ff = D["rotor_flat_to_flat"]
+    if PX.get("magnet_style") == "discs":
+        pocket_h = PX["magnet_l"] + 0.1
+        info["magnet_pause_z_mm"] = [round(PX["shell_t"] + pocket_h, 2),            # bottom (white-side) disc
+                                     round(ff - PX["shell_t"], 2)]                    # top (black-side) disc
+        info["magnet_note"] = ("Pause 1: drop a disc into every bottom capsule. Pause 2: drop a disc into "
+                               "every top cup. Same pole facing UP both times.")
+    else:
+        info["magnet_pause_z_mm"] = [round(ff / 2 + PX["magnet_l"] / 2 + 0.25, 2)]
     # frames --------------------------------------------------------------
     f3 = F.frame(3, 3, "block")
     single(f3.rotate((0, 0, 0), (1, 0, 0), 0), "frame_test_block_3x3")
