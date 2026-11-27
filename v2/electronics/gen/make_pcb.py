@@ -554,10 +554,25 @@ if __name__ == "__main__":
     ap.add_argument("--passes", type=int, default=30)
     ap.add_argument("--ses", default=None)
     ap.add_argument("--board", default=None)
+    ap.add_argument("--router", default="auto", choices=["auto", "freerouting", "astar"],
+                    help="auto: Freerouting for small boards, the A* router (finish_router.py) for large ones")
     a = ap.parse_args()
     placed = a.out + "_placed.kicad_pcb"
     if a.stage in ("place", "all"):
         build_board(a.rows, a.cols, a.strip, a.out + "_placed")
+    router = a.router if a.router != "auto" else ("astar" if a.rows * a.cols > 64 else "freerouting")
+    if a.stage == "all" and router == "astar":
+        # Freerouting needs ~50 min per pass on the 16x16 board and leaves most of it
+        # unrouted; the board's connections are short and local, which suits a
+        # windowed A* with rip-up. GND comes from the pours and stitching vias.
+        import shutil
+        shutil.copy(placed, a.out + ".kicad_pcb")
+        subprocess.run([sys.executable, "-c",
+                        "import sys; sys.path.insert(0, sys.argv[1]); import pcbnew; from make_pcb import add_ground; "
+                        "b = pcbnew.LoadBoard(sys.argv[2]); add_ground(b); b.Save(sys.argv[2])",
+                        HERE, a.out + ".kicad_pcb"], check=True)
+        subprocess.run([sys.executable, os.path.join(HERE, "finish_router.py"), a.out + ".kicad_pcb"], check=True)
+        sys.exit(0)
     if a.stage in ("route", "all"):
         autoroute(placed, a.passes)
     if a.stage in ("import", "all"):
