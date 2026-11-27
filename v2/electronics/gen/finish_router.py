@@ -53,9 +53,49 @@ def run_drc(path):
     return rep
 
 
+def closest_on_seg(px, py, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    L2 = dx * dx + dy * dy
+    t = 0.0 if L2 == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / L2))
+    return ax + t * dx, ay + t * dy
+
+
+def refine_pair(board_tracks, net, items, descs):
+    """KiCad's DRC report gives a track's start point as its position. A
+    225 mm column bus is reported at its top end even when the missing
+    connection is at its bottom, so each track end of a pair is moved to the
+    point on that track closest to the other end (twice, for two tracks)."""
+    segs = []
+    for (x, y, layers), desc in zip(items, descs):
+        seg = None
+        if desc.startswith("Track"):
+            m = re.search(r"length ([\d.]+) mm", desc)
+            L = float(m.group(1)) if m else None
+            for t in board_tracks.get(net, ()):
+                sx, sy, ex, ey, lay = t
+                if abs(sx - x) < 2e-3 and abs(sy - y) < 2e-3 and lay in layers:
+                    if L is None or abs(math.hypot(ex - sx, ey - sy) - L) < 0.01:
+                        seg = (sx, sy, ex, ey)
+                        break
+        segs.append(seg)
+    pts = [[x, y] for x, y, _ in items]
+    for _ in range(2):
+        for k in (0, 1):
+            if segs[k]:
+                pts[k] = list(closest_on_seg(pts[1 - k][0], pts[1 - k][1], *segs[k]))
+    return [(pts[k][0], pts[k][1], items[k][2]) for k in (0, 1)]
+
+
 def drc_unconnected(board, path):
     txt = open(run_drc(path)).read()
     pairs = []
+    board_tracks = {}
+    if board is not None:
+        for t in board.GetTracks():
+            if t.GetClass() == "PCB_TRACK":
+                board_tracks.setdefault(t.GetNetname(), []).append(
+                    (to_mm(t.GetStart().x), to_mm(t.GetStart().y), to_mm(t.GetEnd().x), to_mm(t.GetEnd().y),
+                     0 if t.GetLayer() == pcbnew.F_Cu else 1))
     for block in txt.split("[unconnected_items]")[1:]:
         pts = re.findall(r"@\(([-\d.]+) mm, ([-\d.]+) mm\): (.*)", block)[:2]
         if len(pts) < 2:
@@ -70,6 +110,8 @@ def drc_unconnected(board, path):
             if "B.Cu" in desc: layers.append(1)
             if "PTH" in desc or not layers: layers = [0, 1]
             items.append((float(x), float(y), layers))
+        if board is not None:
+            items = refine_pair(board_tracks, net, items, [d for _, _, d in pts])
         pairs.append((net, items))
     return pairs
 
