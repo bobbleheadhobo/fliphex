@@ -1,0 +1,108 @@
+#pragma once
+// ESPHome glue for the Fliphex flip-dot wall. The portable engine lives in
+// ./core (copied from firmware/core by tools/sync_core.py).
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "esphome/components/display/display_buffer.h"
+#include "esphome/core/component.h"
+#include "esphome/core/hal.h"
+#include "esphome/core/preferences.h"
+
+#include "fliphex_core/engine.h"
+#include "fliphex_core/scenes.h"
+
+namespace esphome {
+namespace fliphex {
+
+// GPIO bit-banged shift chain. Clock idles low, data valid on rising edge.
+class GpioBus : public ::fliphex::DriveBus {
+ public:
+  InternalGPIOPin *data{nullptr}, *clk{nullptr}, *latch_pin{nullptr}, *pol{nullptr}, *pulse{nullptr};
+  void shift(const uint8_t *bytes, size_t n) override;
+  void latch() override;
+  void set_polarity(bool set_group) override { pol->digital_write(set_group); }
+  void set_pulse(bool on) override { pulse->digital_write(on); }
+};
+
+class FliphexDisplay : public display::DisplayBuffer {
+ public:
+  // ---- configuration (from display.py)
+  void set_data_pin(InternalGPIOPin *p) { bus_.data = p; }
+  void set_clock_pin(InternalGPIOPin *p) { bus_.clk = p; }
+  void set_latch_pin(InternalGPIOPin *p) { bus_.latch_pin = p; }
+  void set_polarity_pin(InternalGPIOPin *p) { bus_.pol = p; }
+  void set_pulse_pin(InternalGPIOPin *p) { bus_.pulse = p; }
+  void set_module_size(int rows, int cols) { rows_ = rows; cols_ = cols; }
+  void add_module(int x, int y, bool rotated) { placements_.push_back({x, y, rotated}); }
+  void set_pulse_ms(float ms) { pulse_ms_ = ms; }
+  void set_max_parallel(int n) { max_parallel_ = n; }
+  void set_max_per_module(int n) { max_per_module_ = n; }
+  void set_supply(float v, float ohms) { supply_v_ = v; coil_ohms_ = ohms; }
+  void set_start_scene(const std::string &s) { start_scene_ = s; }
+  void set_invert(bool v) { invert_ = v; }
+
+  // ---- runtime API (call from YAML lambdas / HA services)
+  void set_scene(const std::string &name);   // "lambda" = draw with the display lambda
+  std::string get_scene() const { return scene_name_; }
+  void set_order(const std::string &name);   // "auto" follows the scene
+  void set_text(const std::string &text);
+  void set_value(float v);
+  void set_time(int h, int m, int s);
+  void show_bitmap_base64(const std::string &b64, int w, int h);
+  void set_pixel(int x, int y, bool on);
+  void resync();
+  void set_pixel_trim(int x, int y, bool set_pol, int percent);
+  void set_module_trim(int module, int percent);
+  void save_calibration();
+  void set_quiet(bool q);
+  void set_runtime_pulse_ms(float ms);
+  void set_runtime_parallel(int n);
+  void flip_test_pixel(int x, int y, bool on, float ms);  // calibration helper
+  uint32_t pending() const { return stats_pending_; }
+  float flips_per_minute() const { return flips_per_min_; }
+  float energy_wh() const { return energy_j_ / 3600.0f; }
+
+  // ---- ESPHome hooks
+  void setup() override;
+  void loop() override;
+  void update() override;
+  void dump_config() override;
+  float get_setup_priority() const override { return setup_priority::PROCESSOR; }
+  display::DisplayType get_display_type() override { return display::DisplayType::DISPLAY_TYPE_BINARY; }
+
+ protected:
+  int get_width_internal() override { return layout_.width(); }
+  int get_height_internal() override { return layout_.height(); }
+  void draw_absolute_pixel_internal(int x, int y, Color color) override;
+  static void task_trampoline(void *self);
+  void engine_task();
+  void publish_target();
+
+  struct Placement { int x, y; bool rotated; };
+  std::vector<Placement> placements_;
+  int rows_{16}, cols_{16};
+  float pulse_ms_{16}, supply_v_{5}, coil_ohms_{5.5f};
+  int max_parallel_{8}, max_per_module_{4};
+  bool invert_{false}, quiet_{false};
+  std::string start_scene_{"clock"}, scene_name_;
+
+  GpioBus bus_;
+  ::fliphex::Layout layout_;
+  ::fliphex::Calibration cal_;
+  std::unique_ptr<::fliphex::Engine> engine_;
+  std::unique_ptr<::fliphex::Player> player_;
+  ::fliphex::Bitmap draw_;      // what the lambda / scene drew (ESPHome side)
+  bool draw_dirty_{false};
+  void *mutex_{nullptr};
+  ESPPreferenceObject pref_;
+  uint32_t stats_pending_{0};
+  float flips_per_min_{0};
+  double energy_j_{0};
+  uint64_t last_flips_{0};
+  uint32_t last_stats_ms_{0};
+};
+
+}  // namespace fliphex
+}  // namespace esphome

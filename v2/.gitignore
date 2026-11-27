@@ -3,3 +3,9 @@ __pycache__/
 firmware/build/
 firmware/build-rel/
 research/sim/cache/*.tmp
+mechanical/render/assets/
+electronics/pcb/*/*_placed.kicad_prl
+electronics/pcb/*/*.kicad_prl
+electronics/pcb/*/fp-info-cache
+research/sim/study_*.log
+mechanical/export/frame_module_16x16.stl

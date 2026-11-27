@@ -1,0 +1,456 @@
+"""Generate the Fliphex coil/driver PCB with KiCad's pcbnew API.
+
+  /usr/bin/python3.12 make_pcb.py --rows 16 --cols 16 --out ../pcb/module_16x16
+  /usr/bin/python3.12 make_pcb.py --rows 4  --cols 4  --strip 38 --out ../pcb/block_4x4
+
+Steps: place parts (pixel matrix on a fixed grid, drivers/IO packed into the
+free "left zone" of cells or into the bottom strip), pre-route and lock the
+matrix, export Specctra DSN, autoroute the rest with Freerouting, read the
+SES back, pour GND, save. DRC + fab outputs: see fab.sh.
+"""
+import argparse, math, os, re, subprocess, sys
+
+import pcbnew
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", ".."))
+import params as PM  # noqa: E402
+import circuit  # noqa: E402
+
+P = PM.load()
+PX = P["pixel"]
+FP_ROOT = "/usr/share/kicad/footprints"
+LOCAL_LIB = os.path.join(HERE, "..", "lib", "fliphex.pretty")
+FREEROUTING = os.environ.get("FREEROUTING_JAR", "/tmp/claude-0/freerouting/freerouting-2.4.1-executable.jar")
+mm = pcbnew.FromMM
+
+# ------------------------------------------------------------- cell geometry
+COIL_X = PX["magnet_x"]          # coil centre offset in the cell (under the magnet)
+PAD_DX = 2.15                    # CD54 pads at +/-2.15 mm, 1.8 x 3.6 mm (verify vs supplier drawing)
+D_Y = 4.6                        # diodes above/below the coil
+VIA_COL = (-0.6, 0.0)            # coil pad1 -> column bus via
+N_X = COIL_X + PAD_DX + 1.25     # N net vertical on B.Cu
+BUS_COL_X = -1.2                 # column bus on B.Cu
+BUS_Y = 6.4                      # SET (-) / RST (+) buses on F.Cu
+W_BUS, W_LOC = 0.8, 0.5
+VIA_D, VIA_DRILL = 0.6, 0.3
+
+
+def make_coil_footprint():
+    os.makedirs(LOCAL_LIB, exist_ok=True)
+    path = os.path.join(LOCAL_LIB, "L_CD54.kicad_mod")
+    body_x, body_y = P["coil"]["body_x"], P["coil"]["body_y"]
+    txt = f"""(footprint "L_CD54" (version 20221018) (generator pcbnew)
+  (layer "F.Cu")
+  (descr "CD54 5.8x5.2 mm unshielded drum inductor. Pads per typical CD54 land pattern - VERIFY against the supplier drawing")
+  (attr smd)
+  (fp_text reference "REF**" (at 0 -3.6) (layer "F.SilkS") (effects (font (size 0.6 0.6) (thickness 0.1))))
+  (fp_text value "CD54" (at 0 3.6) (layer "F.Fab") (effects (font (size 0.6 0.6) (thickness 0.1))))
+  (fp_rect (start {-body_x/2} {-body_y/2}) (end {body_x/2} {body_y/2}) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))
+  (fp_circle (center 0 0) (end 2.6 0) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))
+  (fp_rect (start {-body_x/2-0.25} {-body_y/2-0.25}) (end {body_x/2+0.25} {body_y/2+0.25}) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))
+  (fp_line (start -1.0 {-body_y/2-0.1}) (end 1.0 {-body_y/2-0.1}) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
+  (fp_line (start -1.0 {body_y/2+0.1}) (end 1.0 {body_y/2+0.1}) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))
+  (pad "1" smd rect (at {-PAD_DX} 0) (size 1.8 3.6) (layers "F.Cu" "F.Paste" "F.Mask"))
+  (pad "2" smd rect (at {PAD_DX} 0) (size 1.8 3.6) (layers "F.Cu" "F.Paste" "F.Mask"))
+)
+"""
+    open(path, "w").write(txt)
+
+
+def load_fp(name):
+    lib, fp = name.split(":")
+    d = LOCAL_LIB if lib == "fliphex" else os.path.join(FP_ROOT, lib + ".pretty")
+    f = pcbnew.FootprintLoad(d, fp)
+    if f is None:
+        raise RuntimeError("footprint not found: " + name)
+    return f
+
+
+# ------------------------------------------------------------- slot packing
+GROUP_LAYOUT = {
+    # relative to the slot centre: (ref prefix order, dx, dy, rot)
+    "row": [("QS", -0.9, -3.95, 0), ("RS", -0.9, -1.2, 0), ("KS", 2.3, -3.0, 90),
+            ("KR", 2.3, 3.0, 90), ("QR", -0.9, 3.95, 0), ("RR", -0.9, 1.2, 0)],
+    "col": [("QH", -0.7, -3.95, 0), ("RH", -0.7, -1.2, 0), ("QL", -0.7, 3.95, 0), ("RL", -0.7, 1.2, 0)],
+    "reg": [("U", 0.0, -1.3, 90), ("CU", 0.0, 4.2, 0)],
+    "buf": [("UB", 0.0, -1.6, 0), ("RP", 0.0, 1.6, 0)],
+    "out": [("RO", 0.0, 0.0, 0)],
+    "gate": [("UG", 0.0, -1.4, 90), ("CG", 0.0, 3.9, 0)],
+    "lim": [("CL", 0.0, -3.0, 0), ("RLIM", 0.0, -0.5, 0), ("DLIM", 0.0, 2.6, 0)],
+    "jin": [("J1", -1.27, -3.81, 0)], "jout": [("J2", -1.27, -3.81, 0)],
+    "pwr": [("J3", 0.0, -2.54, 90)], "bulk": [("C1", 0.0, -1.75, 90)],
+    "dec": [("C", 0.0, 0.0, 0)],
+}
+
+
+def cell_center(c, r):
+    return ((c + 0.5) * PX["pitch_x"], (r + 0.5) * PX["pitch_y"])
+
+
+def zone_center(c, r):
+    x0, x1, y0, y1 = PM.CELL["left_zone"]
+    cx, cy = cell_center(c, r)
+    return (cx + (x0 + x1) / 2, cy + (y0 + y1) / 2)
+
+
+def plan(rows, cols, strip):
+    parts, nets, info = circuit.build(rows, cols)
+    holes = set(PM.hole_cells(rows, cols))
+    free = {(c, r) for c in range(cols) for r in range(rows)} - holes
+    slot_of = {}
+    W, H = cols * PX["pitch_x"], rows * PX["pitch_y"]
+
+    def take(target, pred=lambda s: True, pool=None):
+        pool = free if pool is None else pool
+        cand = [s for s in pool if pred(s)]
+        if not cand:
+            raise RuntimeError("out of slots")
+        best = min(cand, key=lambda s: (zone_center(*s)[0] - target[0]) ** 2 + (zone_center(*s)[1] - target[1]) ** 2)
+        pool.discard(best)
+        return best
+
+    centers = {}
+    for r in range(rows):
+        s = (0, r)
+        free.discard(s)
+        slot_of[("row", r)] = zone_center(*s)
+    for c in range(cols):
+        tgt = zone_center(c, rows - 1)
+        s = take(tgt)
+        slot_of[("col", c)] = zone_center(*s)
+    # strip slots (test blocks): virtual zones below the cell area
+    strip_slots = set()
+    if strip > 0:
+        nx = int(W // 7.0)
+        ny = int((strip - 1.0) // 12.4)
+        for i in range(nx):
+            for j in range(ny):
+                strip_slots.add(("S", i, j))
+    def strip_center(s):
+        _, i, j = s
+        nx = int(W // 7.0)
+        return (W / nx * (i + 0.5), H + 0.6 + 12.4 * (j + 0.5))
+    no_big = set()
+
+    def neighbours(s):
+        if s[0] == "S":
+            _, i, j = s
+            return {("S", i + di, j + dj) for di in (-1, 0, 1) for dj in (-1, 0, 1)}
+        c, r = s
+        return {(c + di, r + dj) for di in (-1, 0, 1) for dj in (-1, 0, 1)}
+
+    def take_any(target, big=False):
+        pool = strip_slots if strip_slots else free
+        cand = [s for s in pool if not (big and s in no_big)]
+        if not cand:
+            raise RuntimeError("out of slots")
+        ctr = strip_center if strip_slots else (lambda s: zone_center(*s))
+        best = min(cand, key=lambda s: (ctr(s)[0] - target[0]) ** 2 + (ctr(s)[1] - target[1]) ** 2)
+        pool.discard(best)
+        if big:
+            no_big.update(neighbours(best))
+        return ctr(best)
+
+    # registers near the drivers they feed
+    B = info["bits"]
+    per = B["per_group"]
+    for k in range(info["n_regs"]):
+        bits = range((k % per) * 8, (k % per) * 8 + 8)
+        pts = []
+        for b in bits:
+            if b < cols:
+                pts.append(slot_of[("col", b)])
+            elif b < cols + rows:
+                pts.append(slot_of[("row", b - cols)])
+        tx = sum(p[0] for p in pts) / max(1, len(pts)) if pts else W / 2
+        ty = sum(p[1] for p in pts) / max(1, len(pts)) if pts else H
+        slot_of[("reg", k)] = take_any((tx, ty))
+    io_target = (PX["pitch_x"] * 1.5, H - PX["pitch_y"] * 1.5)
+    for g in [("jin",), ("jout",), ("pwr",), ("bulk",), ("gate",), ("lim",)] + [("buf", i) for i in range(6)] + [("out", i) for i in range(5)] + [("dec", i) for i in range(16)]:
+        slot_of[g] = None
+    # buffers two per slot, outputs five per slot
+    for g in [("jin",), ("jout",), ("pwr",), ("bulk",)]:
+        slot_of[g] = take_any(io_target, big=True)
+    for g in [("gate",), ("lim",)]:
+        slot_of[g] = take_any(io_target)
+    for i in range(0, 6, 2):
+        c = take_any(io_target)
+        slot_of[("buf", i)] = (c[0], c[1] - 2.85)
+        slot_of[("buf", i + 1)] = (c[0], c[1] + 2.85)
+    c = take_any(io_target)
+    for i in range(5):
+        slot_of[("out", i)] = (c[0], c[1] - 4.4 + 2.2 * i)
+    ndec = len([p for p in parts if p.kind == "c10u"])
+    for i in range(ndec):
+        tgt = (W * (i + 0.5) / ndec, H / 2)
+        slot_of[("dec", i)] = take_any(tgt)
+    # assign positions
+    for p in parts:
+        g = p.group
+        if g[0] == "pix":
+            continue
+        base = slot_of[g]
+        kind = g[0]
+        lay = GROUP_LAYOUT[kind]
+        for (pref, dx, dy, rot) in lay:
+            if re.match(pref + r"\d", p.ref) or p.ref == pref:
+                p.pos = (base[0] + dx, base[1] + dy)
+                p.rot = rot
+                break
+        if p.pos is None:
+            raise RuntimeError("no layout for " + p.ref)
+    return parts, nets, info, holes
+
+
+# ------------------------------------------------------------- board build
+def build_board(rows, cols, strip, out):
+    make_coil_footprint()
+    parts, nets, info, holes = plan(rows, cols, strip)
+    W, H = cols * PX["pitch_x"], rows * PX["pitch_y"]
+    Ht = H + strip
+    b = pcbnew.BOARD()
+    ds = b.GetDesignSettings()
+    ds.SetCopperLayerCount(2)
+    ds.m_TrackMinWidth = mm(0.15)
+    ds.m_ViasMinSize = mm(0.5)
+    ds.m_MinClearance = mm(0.15)
+    ds.SetBoardThickness(mm(1.6))
+    nc = ds.m_NetSettings.m_DefaultNetClass
+    nc.SetClearance(mm(0.2)); nc.SetTrackWidth(mm(0.25)); nc.SetViaDiameter(mm(VIA_D)); nc.SetViaDrill(mm(VIA_DRILL))
+    # outline (0.15 mm inside the module footprint so neighbours never touch)
+    e = 0.15
+    pts = [(e, e), (W - e, e), (W - e, Ht - e), (e, Ht - e)]
+    for i in range(4):
+        s = pcbnew.PCB_SHAPE(b)
+        s.SetShape(pcbnew.SHAPE_T_SEGMENT)
+        s.SetStart(pcbnew.VECTOR2I(mm(pts[i][0]), mm(pts[i][1])))
+        s.SetEnd(pcbnew.VECTOR2I(mm(pts[(i + 1) % 4][0]), mm(pts[(i + 1) % 4][1])))
+        s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1)); b.Add(s)
+    netinfo = {}
+    for n in nets:
+        ni = pcbnew.NETINFO_ITEM(b, n)
+        b.Add(ni)
+        netinfo[n] = ni
+    def net(n):
+        if n.startswith("NC_"):
+            return None
+        return netinfo[n]
+    # pixel placement
+    fps = {}
+    for p in parts:
+        if p.group[0] == "pix":
+            _, r, c = p.group
+            cx, cy = cell_center(c, r)
+            if p.kind == "coil":
+                p.pos, p.rot = (cx + COIL_X, cy), 0
+            elif p.ref.startswith("DS"):
+                p.pos, p.rot = (cx + COIL_X, cy - D_Y), 0
+            else:
+                p.pos, p.rot = (cx + COIL_X, cy + D_Y), 180
+        f = load_fp(p.footprint)
+        f.SetReference(p.ref)
+        f.SetValue(circuit.LCSC[p.kind][2].split(" ")[0])
+        f.SetPosition(pcbnew.VECTOR2I(mm(p.pos[0]), mm(p.pos[1])))
+        f.SetOrientationDegrees(p.rot)
+        b.Add(f)
+        if p.side == "B":
+            f.Flip(f.GetPosition(), False)
+        if p.side == "B" or p.kind in ("hdr", "term", "cbulk"):
+            # centre the pad field on the slot position (THT origins are pin 1)
+            xs = [pcbnew.ToMM(pd.GetPosition().x) for pd in f.Pads()]
+            ys = [pcbnew.ToMM(pd.GetPosition().y) for pd in f.Pads()]
+            cx_, cy_ = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+            tx, ty = p.pos
+            if p.group[0] in ("jin", "jout", "pwr", "bulk"):
+                tx, ty = tx - GROUP_LAYOUT[p.group[0]][0][1], ty - GROUP_LAYOUT[p.group[0]][0][2]
+            f.Move(pcbnew.VECTOR2I(mm(tx - cx_), mm(ty - cy_)))
+        for pad in f.Pads():
+            num = pad.GetNumber()
+            try:
+                n = p.pins.get(int(num))
+            except ValueError:
+                n = None
+            if n and net(n):
+                pad.SetNet(net(n))
+        f.Reference().SetVisible(False)
+        # small silk text for pixel parts would be clutter; fab layer keeps refs
+        fps[p.ref] = f
+        # LCSC field for JLC BOM
+        lc = circuit.LCSC[p.kind][1]
+        if lc:
+            f.SetField("LCSC", lc) if hasattr(f, "SetField") else None
+    # mounting holes
+    hx, hy = PM.CELL["hole"]
+    for (c, r) in holes:
+        cx, cy = cell_center(c, r)
+        f = load_fp(circuit.LCSC["hole"][0])
+        f.SetReference(f"H{c}_{r}")
+        f.SetPosition(pcbnew.VECTOR2I(mm(cx + hx), mm(cy + hy)))
+        b.Add(f)
+    # pre-routed matrix (locked)
+    def trk(x0, y0, x1, y1, layer, w, n):
+        t = pcbnew.PCB_TRACK(b)
+        t.SetStart(pcbnew.VECTOR2I(mm(x0), mm(y0))); t.SetEnd(pcbnew.VECTOR2I(mm(x1), mm(y1)))
+        t.SetLayer(layer); t.SetWidth(mm(w)); t.SetNet(net(n)); t.SetLocked(True); b.Add(t)
+    def via(x, y, n):
+        v = pcbnew.PCB_VIA(b)
+        v.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y))); v.SetDrill(mm(VIA_DRILL)); v.SetWidth(mm(VIA_D))
+        v.SetNet(net(n)); v.SetLocked(True); b.Add(v)
+    F, Bc = pcbnew.F_Cu, pcbnew.B_Cu
+    for r in range(rows):
+        for c in range(cols):
+            cx, cy = cell_center(c, r)
+            N, COL = f"N_{r}_{c}", f"COL{c}"
+            p1x, p2x = cx + COIL_X - PAD_DX, cx + COIL_X + PAD_DX
+            trk(p1x, cy, cx + VIA_COL[0], cy, F, W_LOC, COL)
+            via(cx + VIA_COL[0], cy, COL)
+            trk(cx + VIA_COL[0], cy, cx + BUS_COL_X, cy, Bc, W_LOC, COL)
+            trk(p2x, cy, cx + N_X, cy, F, W_LOC, N)
+            for dy in (-D_Y, 0.0, D_Y):
+                via(cx + N_X, cy + dy, N)
+            trk(cx + N_X, cy - D_Y, cx + N_X, cy + D_Y, Bc, W_LOC, N)
+            trk(cx + N_X, cy - D_Y, cx + COIL_X + 1.65, cy - D_Y, F, W_LOC, N)
+            trk(cx + N_X, cy + D_Y, cx + COIL_X + 1.65, cy + D_Y, F, W_LOC, N)
+            trk(cx + COIL_X - 1.65, cy - D_Y, cx + COIL_X - 1.65, cy - BUS_Y, F, W_LOC, f"SET{r}")
+            trk(cx + COIL_X - 1.65, cy + D_Y, cx + COIL_X - 1.65, cy + BUS_Y, F, W_LOC, f"RST{r}")
+    # row buses (F.Cu) from the row-driver zone to the last pixel
+    for r in range(rows):
+        cx0, cy = cell_center(0, r)
+        x0 = cx0 + COIL_X - 1.65
+        x1 = cell_center(cols - 1, r)[0] + COIL_X - 1.65
+        trk(x0, cy - BUS_Y, x1, cy - BUS_Y, F, W_BUS, f"SET{r}")
+        trk(x0, cy + BUS_Y, x1, cy + BUS_Y, F, W_BUS, f"RST{r}")
+    for c in range(cols):
+        cx, _ = cell_center(c, 0)
+        y0 = cell_center(c, 0)[1]
+        y1 = cell_center(c, rows - 1)[1]
+        trk(cx + BUS_COL_X, y0, cx + BUS_COL_X, y1, Bc, 0.6, f"COL{c}")
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    b.Save(out + ".kicad_pcb")
+    return b, parts
+
+
+# ------------------------------------------------------------- autoroute
+def autoroute(board_path, passes=30):
+    b = pcbnew.LoadBoard(board_path)
+    dsn = board_path.replace(".kicad_pcb", ".dsn")
+    ses = board_path.replace(".kicad_pcb", ".ses")
+    pcbnew.ExportSpecctraDSN(b, dsn)
+    # wider default traces for power/driver nets
+    txt = open(dsn).read()
+    open(dsn, "w").write(txt)
+    cmd = [os.environ.get("JAVA25", "/usr/lib/jvm/java-25-openjdk-amd64/bin/java"), "-jar", FREEROUTING, "-de", dsn, "-do", ses, "-mp", str(passes), "-mt", "4", "--gui.enabled=false"]
+    print(" ".join(cmd), flush=True)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
+    print(r.stdout[-3000:], r.stderr[-3000:])
+    return ses
+
+
+def tokenize(s):
+    for m in re.finditer(r'\(|\)|"[^"]*"|[^\s()]+', s):
+        yield m.group(0)
+
+
+def parse_sexp(s):
+    stack = [[]]
+    for t in tokenize(s):
+        if t == "(":
+            stack.append([])
+        elif t == ")":
+            x = stack.pop()
+            stack[-1].append(x)
+        else:
+            stack[-1].append(t.strip('"'))
+    return stack[0][0]
+
+
+def import_ses(board_path, ses_path, out_path):
+    b = pcbnew.LoadBoard(board_path)
+    S = parse_sexp(open(ses_path).read())
+    def find(node, key):
+        return [x for x in node if isinstance(x, list) and x and x[0] == key]
+    routes = find(S, "routes")[0]
+    res = find(routes, "resolution")[0]
+    unit, scale = res[1], float(res[2])
+    to_mm = {"um": 1e-3, "mm": 1.0, "mil": 0.0254}[unit] / scale
+    nets = {n.GetNetname(): n for n in b.GetNetsByName().values()} if hasattr(b, "GetNetsByName") else {}
+    netmap = {}
+    for code, ni in b.GetNetInfo().NetsByNetcode().items():
+        netmap[ni.GetNetname()] = ni
+    layer_id = {"F.Cu": pcbnew.F_Cu, "B.Cu": pcbnew.B_Cu}
+    padstacks = {}
+    lib = find(routes, "library_out")
+    if lib:
+        for ps in find(lib[0], "padstack"):
+            name = ps[1]
+            dia = None
+            for sh in find(ps, "shape"):
+                for c in sh[1:]:
+                    if isinstance(c, list) and c[0] == "circle":
+                        dia = float(c[2]) * to_mm
+            padstacks[name] = dia
+    n_tr = n_via = 0
+    for netnode in find(find(routes, "network_out")[0], "net"):
+        name = netnode[1]
+        ni = netmap.get(name)
+        for w in find(netnode, "wire"):
+            path = find(w, "path")[0]
+            layer, width = path[1], float(path[2]) * to_mm
+            coords = [float(v) * to_mm for v in path[3:] if not isinstance(v, list)]
+            pts = [(coords[i], -coords[i + 1]) for i in range(0, len(coords) - 1, 2)]
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                t = pcbnew.PCB_TRACK(b)
+                t.SetStart(pcbnew.VECTOR2I(mm(x0), mm(y0))); t.SetEnd(pcbnew.VECTOR2I(mm(x1), mm(y1)))
+                t.SetLayer(layer_id[layer]); t.SetWidth(mm(width))
+                if ni: t.SetNet(ni)
+                b.Add(t); n_tr += 1
+        for v in find(netnode, "via"):
+            x, y = float(v[2]) * to_mm, -float(v[3]) * to_mm
+            vv = pcbnew.PCB_VIA(b)
+            vv.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
+            d = padstacks.get(v[1]) or VIA_D
+            vv.SetWidth(mm(d)); vv.SetDrill(mm(VIA_DRILL))
+            if ni: vv.SetNet(ni)
+            b.Add(vv); n_via += 1
+    print(f"imported {n_tr} track segments, {n_via} vias")
+    add_ground(b)
+    b.Save(out_path)
+    return b
+
+
+def add_ground(b):
+    gnd = b.FindNet("GND")
+    bb = b.GetBoardEdgesBoundingBox()
+    for layer in (pcbnew.B_Cu, pcbnew.F_Cu):
+        z = pcbnew.ZONE(b)
+        z.SetLayer(layer); z.SetNet(gnd)
+        z.SetLocalClearance(mm(0.3)); z.SetMinThickness(mm(0.25))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+        z.SetThermalReliefGap(mm(0.3)); z.SetThermalReliefSpokeWidth(mm(0.4))
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+        ol = z.Outline()
+        ol.NewOutline()
+        for (x, y) in [(bb.GetLeft(), bb.GetTop()), (bb.GetRight(), bb.GetTop()), (bb.GetRight(), bb.GetBottom()), (bb.GetLeft(), bb.GetBottom())]:
+            ol.Append(x, y)
+        b.Add(z)
+    filler = pcbnew.ZONE_FILLER(b)
+    filler.Fill(b.Zones())
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--rows", type=int, default=16)
+    ap.add_argument("--cols", type=int, default=16)
+    ap.add_argument("--strip", type=float, default=0.0)
+    ap.add_argument("--out", default=os.path.join(HERE, "..", "pcb", "module_16x16", "fliphex_module"))
+    ap.add_argument("--stage", default="all", choices=["place", "route", "import", "all"])
+    ap.add_argument("--passes", type=int, default=30)
+    a = ap.parse_args()
+    placed = a.out + "_placed.kicad_pcb"
+    if a.stage in ("place", "all"):
+        build_board(a.rows, a.cols, a.strip, a.out + "_placed")
+    if a.stage in ("route", "all"):
+        autoroute(placed, a.passes)
+    if a.stage in ("import", "all"):
+        import_ses(placed, placed.replace(".kicad_pcb", ".ses"), a.out + ".kicad_pcb")

@@ -24,6 +24,8 @@ ModuleType module_type_fliphex(uint8_t rows, uint8_t cols) {
     t.row_set.push_back(uint16_t(cols + r));
     t.row_rst.push_back(uint16_t(rst_base + cols + r));
   }
+  t.active_low = t.col_h;
+  t.active_low.insert(t.active_low.end(), t.row_rst.begin(), t.row_rst.end());
   return t;
 }
 

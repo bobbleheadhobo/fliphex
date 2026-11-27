@@ -1,0 +1,119 @@
+"""Export all printable parts: STL (per part / per colour), STEP, and
+Bambu-ready 3MF plates. Usage: python3 build.py [--quick]"""
+import json
+import math
+import os
+import sys
+
+import cadquery as cq
+import numpy as np
+
+import fliphex_cad as F
+from mf3 import write_3mf
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "export")
+os.makedirs(OUT, exist_ok=True)
+P, D, PX, MOD = F.P, F.D, F.PX, F.MOD
+TOL, ATOL = 0.02, 0.1
+
+
+def tess(shape):
+    """CadQuery Workplane -> (vertices, triangles) numpy arrays."""
+    vs, ts = shape.val().tessellate(TOL, ATOL)
+    return np.array([(v.x, v.y, v.z) for v in vs]), np.array(ts)
+
+
+def stl(shape, name):
+    cq.exporters.export(shape, os.path.join(OUT, name + ".stl"), tolerance=TOL, angularTolerance=ATOL)
+
+
+def step(shape, name):
+    cq.exporters.export(shape, os.path.join(OUT, name + ".step"))
+
+
+def to_bed(v):
+    """Shift vertices so the part sits on z=0 centred on the origin (xy)."""
+    lo, hi = v.min(0), v.max(0)
+    return v - np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
+
+
+def rotor_print_orientation(shape):
+    # white (local +z) face down on the plate: rotate 180 deg about x
+    return shape.rotate((0, 0, 0), (1, 0, 0), 180)
+
+
+def plate_of_rotors(nx, ny, name, gap=1.2):
+    w, b = F.rotor()
+    w, b = rotor_print_orientation(w), rotor_print_orientation(b)
+    vw, tw = tess(w)
+    vb, tb = tess(b)
+    allv = np.vstack([vw, vb])
+    lo, hi = allv.min(0), allv.max(0)
+    shift = np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
+    vw, vb = vw - shift, vb - shift
+    sx, sy = hi[0] - lo[0] + gap, hi[1] - lo[1] + gap
+    objs = []
+    for i in range(nx):
+        for j in range(ny):
+            ox = 128 + (i - (nx - 1) / 2) * sx
+            oy = 128 + (j - (ny - 1) / 2) * sy
+            objs.append(dict(name=f"rotor_{i:02d}_{j:02d}", offset=(ox, oy, 0),
+                             parts=[dict(name="white (ON face)", vertices=vw, triangles=tw, extruder=1),
+                                    dict(name="black (OFF face)", vertices=vb, triangles=tb, extruder=2)]))
+    write_3mf(os.path.join(OUT, name + ".3mf"), objs, title=name)
+    footprint = (nx * sx, ny * sy)
+    return footprint, hi[2] - lo[2]
+
+
+def single(shape, name, extruder=1, rotate=None):
+    if rotate:
+        shape = shape.rotate((0, 0, 0), rotate[0], rotate[1])
+    v, t = tess(shape)
+    v = to_bed(v) + np.array([128, 128, 0])
+    write_3mf(os.path.join(OUT, name + ".3mf"),
+              [dict(name=name, offset=(0, 0, 0), parts=[dict(name=name, vertices=v, triangles=t, extruder=extruder)])],
+              title=name)
+    stl(shape, name)
+
+
+def main(quick=False):
+    info = {}
+    # rotor ---------------------------------------------------------------
+    w, b = F.rotor()
+    stl(w, "rotor_white_half")
+    stl(b, "rotor_black_half")
+    step(w.union(b), "rotor")
+    fp, h = plate_of_rotors(3, 3, "plate_rotors_3x3_test")
+    info["rotor_plate_3x3"] = dict(footprint_mm=fp, height_mm=h)
+    if not quick:
+        fp, h = plate_of_rotors(16, 8, "plate_rotors_16x8_half_module")
+        info["rotor_plate_16x8"] = dict(footprint_mm=fp, height_mm=h)
+    # pause height for magnets: bore top in print orientation
+    rz = D["rotor_flat_to_flat"] / 2
+    bore_top = rz + (PX["magnet_l"] / 2 + 0.15)
+    info["magnet_pause_z_mm"] = round(bore_top + 0.1, 2)
+    # frames --------------------------------------------------------------
+    f3 = F.frame(3, 3, "block")
+    single(f3.rotate((0, 0, 0), (1, 0, 0), 0), "frame_test_block_3x3")
+    step(f3, "frame_test_block_3x3")
+    f4 = F.frame(4, 4, "block")
+    single(f4, "frame_density_block_4x4")
+    step(f4, "frame_density_block_4x4")
+    if not quick:
+        fm = F.frame()
+        single(fm, "frame_module_16x16")
+        step(fm, "frame_module_16x16")
+    # fixtures & hardware ---------------------------------------------------
+    single(F.coil_base(3, 3), "coil_base_test_block_3x3")
+    for t in (0.6, 0.8, 1.0, 1.2, 1.4):
+        stl(F.shim(t), f"shim_{t:.1f}mm")
+    single(F.fit_coupon(), "fit_coupon")
+    single(F.joiner(), "joiner")
+    single(F.hanger(), "hanger", rotate=((1, 0, 0), 0))
+    single(F.cleat(), "cleat_240mm_printable", rotate=((0, 1, 0), 0))
+    json.dump(info, open(os.path.join(OUT, "build_info.json"), "w"), indent=1)
+    print(json.dumps(info, indent=1))
+
+
+if __name__ == "__main__":
+    main(quick="--quick" in sys.argv)

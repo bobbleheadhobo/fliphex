@@ -1,0 +1,66 @@
+# Fliphex v2 - the single source of design numbers (millimetres unless noted).
+# CAD (mechanical/cad), PCB generator (electronics/gen) and docs read this file.
+# Prototype results should change NUMBERS here, not the models.
+# Status tags: [sim] from research/sim, [assumed] engineering guess,
+#              [measure] must be measured on a prototype, [part] from a datasheet/listing.
+
+pixel:
+  pitch_x: 15.0          # column pitch (along the axle)            [chosen: 16 cols = 240 mm module]
+  pitch_y: 15.0          # row pitch                                  [chosen]
+  rotor_circumradius: 7.25  # octagon corner radius = swept radius   [chosen, row gap 0.5 between sweeps]
+  rotor_sides: 8         # octagonal prism, prints with <=45 deg overhangs
+  shell_t: 0.45          # outer skin (one 0.42 line + margin)        [assumed, print test]
+  cap_t: 1.0             # end cap thickness (holds the stop groove)
+  axial_clear: 0.30      # rotor end to wall, each side               [measure: rubbing?]
+  axle_d: 1.0            # axle rod diameter (brass or carbon rod)    [measure: friction]
+  axle_clear_rotor: 0.25 # rotor bore = axle_d + this (free spin)     [measure]
+  axle_clear_wall: 0.10  # wall hole = axle_d + this (snug)           [measure]
+  magnet_d: 2.0          # N35 rod magnet, magnetised along length    [part]
+  magnet_l: 12.0         # 12 mm rod or a stack of six 2x2 discs      [sim: 2x12 at 15 mm pitch]
+  magnet_x: 3.0          # magnet offset from rotor centre along the axle (axle passes the centre)
+  magnet_fit: 0.15       # bore = magnet_d + this                     [measure]
+  magnet_tube_wall: 0.5
+  stop_angle_deg: 10     # rest angle past the magnetic detent        [sim 8-16 work; measure]
+  stop_radius: 4.6       # boss / groove radius on the end cap
+  stop_boss_d: 1.0
+  stop_boss_h: 0.55      # boss height from wall face (0.30 gap + 0.25 into groove)
+  stop_groove_w: 1.35
+  stop_groove_depth: 0.45
+
+coil:
+  part: "CD54-102M (1 mH, 5.5 ohm, unshielded SMD drum)"   # LCSC C2826674 [part, re-check]
+  body_x: 5.8
+  body_y: 5.2
+  body_h: 4.5            # seated height on the PCB                   [part: Sumida CD54 4.5 typ]
+  gap: 0.6               # rotor sweep circle to coil top             [sim; measure 0.4-1.2]
+  dcr_ohm: 5.5           # [part listing]
+  turns_est: 268         # estimated from DCR + window (research/sim/drum.py) [assumed]
+
+drive:
+  supply_v: 5.0          # USB-C / 5 V brick
+  coil_current_a: 0.79   # (5 - 0.45 Schottky - 0.2 FETs/wiring) / (5.5 + 0.25) [calc]
+  pulse_ms: 16           # [sim: 14-16 ms at 0.8 A; calibrate]
+  pulse_max_ms: 60       # firmware clamp; hardware limiter ~70 ms
+  max_parallel: 8        # coils per pulse across the wall (5 V 8-10 A supply)
+  max_per_module: 4
+
+module:
+  cols: 16
+  rows: 16
+  wall_t: 0.8            # column walls (edge walls are half this, so seams match)
+  wall_front_z: 3.0      # how far walls reach toward the viewer (axle at z=0)
+  rib_t: 1.2             # row ribs behind the rotors (edge ribs are half)
+  rib_top_z: -2.8        # ribs stay behind the swept circles
+  pcb_t: 1.6
+  boss_d: 5.6            # PCB/joiner screw bosses (M3 heat-set or self-tap)
+  boss_hole_d: 2.6       # M3 self-tap into PLA/PETG (use 4.0 for M3x4 heat-set inserts)
+  joiner_inset: 3.5      # joiner screw distance from module edge
+  boss_every: 4          # interior boss every N cells
+
+wall_mount:
+  cleat_angle_deg: 45
+  cleat_t: 19.0          # 3/4" board
+
+print:
+  printer: "Bambu Lab P2S, 0.4 mm nozzle, AMS"
+  bed: [256, 256]

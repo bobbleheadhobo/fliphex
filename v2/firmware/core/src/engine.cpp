@@ -40,7 +40,7 @@ void Engine::layout_changed() {
   batch_.clear();
   state_ = State::Idle;
   cal_.resize(layout_);
-  frame_.assign(layout_.chain_bytes(), 0);
+  enc_.idle_frame(&frame_);
   // make sure nothing is driven
   bus_.set_pulse(false);
   bus_.shift(frame_.data(), frame_.size());
@@ -208,7 +208,7 @@ uint32_t Engine::tick(uint32_t now) {
       }
       if (!any_left) {
         bus_.set_pulse(false);
-        std::fill(frame_.begin(), frame_.end(), 0);
+        enc_.idle_frame(&frame_);
         bus_.shift(frame_.data(), frame_.size());
         bus_.latch();
         batch_.clear();

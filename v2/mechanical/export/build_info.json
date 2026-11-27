@@ -1,0 +1,10 @@
+{
+ "rotor_plate_3x3": {
+  "footprint_mm": [
+   44.4,
+   43.78875966424097
+  ],
+  "height_mm": 13.396253221413659
+ },
+ "magnet_pause_z_mm": 12.95
+}

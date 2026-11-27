@@ -7,8 +7,17 @@ namespace fliphex {
 namespace {
 enum Drive : uint8_t { Z = 0, H = 1, L = 2, SHORT = 3 };
 
-bool bit(const std::vector<uint8_t>& f, size_t off, uint16_t b) {
+bool raw_bit(const std::vector<uint8_t>& f, size_t off, uint16_t b) {
   return f[off + b / 8] & (1u << (b % 8));
+}
+const ModuleType* g_t = nullptr;  // set per module below
+// switch state = bit XOR active-low
+bool bit(const std::vector<uint8_t>& f, size_t off, uint16_t b) {
+  bool v = raw_bit(f, off, b);
+  if (g_t)
+    for (uint16_t al : g_t->active_low)
+      if (al == b) return !v;
+  return v;
 }
 }  // namespace
 
@@ -20,8 +29,9 @@ PulseResult evaluate_pulse(const Layout& layout, const std::vector<uint8_t>& fra
     const auto& t = layout.types[layout.modules[mi].type];
     const size_t off = layout.frame_offset(uint16_t(mi));
     const int R = t.rows, C = t.cols;
+    g_t = &t;
     bool any = false;  // fast path: an idle module cannot conduct
-    for (size_t k = 0; k < t.frame_bytes; ++k) any |= frame[off + k] != 0;
+    for (uint16_t b = 0; b < t.frame_bytes * 8 && !any; ++b) any |= bit(frame, off, b);
     if (!any) continue;
     // hardware: only the group selected by POL has its /OE asserted
     std::vector<uint8_t> col(C, Z), set(R, Z), rst(R, Z);

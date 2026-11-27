@@ -39,12 +39,14 @@ def run(args):
             out.append([a, I, T, list(F)])
     return model, case, out
 
+CHOSEN = dict(rotor.BASE, rotor_d=14.5, mag_l=12.0, pitch_x=15.0, pitch_y=15.0)
+
 if __name__ == "__main__":
     cases = ["detent_alone", "nbr_same", "nbr_opp", "nbr_half", "fire_x", "fire_y", "force"]
-    jobs = [("rotor", rotor.BASE, c) for c in cases] + [("flat", flatdot.BASE_F, c) for c in cases]
-    with Pool(4) as p:
-        res = p.map(run, jobs)
+    jobs = [("rotor", CHOSEN, c) for c in cases]
     out = {}
+    with Pool(4) as p:
+        res = list(p.imap_unordered(run, jobs))
     for model, case, r in res:
         out.setdefault(model, {})[case] = r
         print(model, case, np.round(np.array(r if case != "force" else [x[2] for x in r]) * 1e6, 1).tolist())

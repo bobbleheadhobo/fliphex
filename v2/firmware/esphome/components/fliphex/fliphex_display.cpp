@@ -1,0 +1,325 @@
+#include "fliphex_display.h"
+
+#include "esphome/core/application.h"
+#include "esphome/core/log.h"
+
+#ifdef USE_ESP32
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "freertos/task.h"
+#include "esp_timer.h"
+#include "esp_rom_sys.h"
+#endif
+
+namespace esphome {
+namespace fliphex {
+
+static const char *const TAG = "fliphex";
+static constexpr size_t CAL_MAX_BYTES = 16384;  // NVS blob (~4000 pixels)
+
+// ------------------------------------------------------------------ bus
+void GpioBus::shift(const uint8_t *bytes, size_t n) {
+  // contract (core/hal.h): bytes[0] is nearest the controller, so send the
+  // last byte first, MSB first.
+  for (size_t i = n; i-- > 0;) {
+    const uint8_t b = bytes[i];
+    for (int bit = 7; bit >= 0; --bit) {
+      data->digital_write((b >> bit) & 1);
+      clk->digital_write(true);
+      delayMicroseconds(1);
+      clk->digital_write(false);
+    }
+  }
+}
+
+void GpioBus::latch() {
+  latch_pin->digital_write(true);
+  delayMicroseconds(1);
+  latch_pin->digital_write(false);
+}
+
+// ------------------------------------------------------------------ helpers
+struct Lock {
+  explicit Lock(void *m) : m_(m) {
+#ifdef USE_ESP32
+    if (m_) xSemaphoreTake((SemaphoreHandle_t) m_, portMAX_DELAY);
+#endif
+  }
+  ~Lock() {
+#ifdef USE_ESP32
+    if (m_) xSemaphoreGive((SemaphoreHandle_t) m_);
+#endif
+  }
+  void *m_;
+};
+
+static uint32_t now_us() {
+#ifdef USE_ESP32
+  return (uint32_t) esp_timer_get_time();
+#else
+  return micros();
+#endif
+}
+
+// ------------------------------------------------------------------ setup
+void FliphexDisplay::setup() {
+  for (auto *p : {bus_.data, bus_.clk, bus_.latch_pin, bus_.pol, bus_.pulse}) {
+    p->setup();
+    p->digital_write(false);
+  }
+  layout_.add_type(::fliphex::module_type_fliphex(rows_, cols_));
+  for (auto &p : placements_) layout_.add_module({0, (int16_t) p.x, (int16_t) p.y, (uint8_t) (p.rotated ? 2 : 0)});
+  std::string err = layout_.validate();
+  if (!err.empty()) {
+    ESP_LOGE(TAG, "Layout error: %s", err.c_str());
+    this->mark_failed();
+    return;
+  }
+  ::fliphex::EngineConfig cfg;
+  cfg.max_parallel = max_parallel_;
+  cfg.max_per_module = max_per_module_;
+  cfg.supply_volts = supply_v_;
+  layout_.types[0].coil_ohms = coil_ohms_;
+  cal_.base_us = (uint32_t) (pulse_ms_ * 1000.0f);
+  engine_.reset(new ::fliphex::Engine(layout_, bus_, cal_, cfg));
+  player_.reset(new ::fliphex::Player(*engine_));
+  draw_.resize(layout_.width(), layout_.height());
+
+  // calibration from flash (hash of the layout makes a new module start fresh)
+  uint32_t h = fnv1_hash("fliphex-cal") ^ (layout_.width() << 16) ^ layout_.height() ^ (layout_.modules.size() << 8);
+  pref_ = global_preferences->make_preference<std::array<uint8_t, CAL_MAX_BYTES>>(h);
+  auto blob = std::unique_ptr<std::array<uint8_t, CAL_MAX_BYTES>>(new std::array<uint8_t, CAL_MAX_BYTES>());
+  if (pref_.load(blob.get())) {
+    uint32_t len = (*blob)[0] | ((*blob)[1] << 8) | ((*blob)[2] << 16);
+    if (len > 0 && len + 3 <= CAL_MAX_BYTES) {
+      std::vector<uint8_t> v(blob->begin() + 3, blob->begin() + 3 + len);
+      ESP_LOGI(TAG, "Calibration %s", cal_.deserialize(v) ? "loaded" : "invalid, using defaults");
+    }
+  }
+
+#ifdef USE_ESP32
+  mutex_ = xSemaphoreCreateMutex();
+  xTaskCreate(&FliphexDisplay::task_trampoline, "fliphex", 6144, this, 5, nullptr);
+#endif
+  engine_->resync();  // physical state unknown after power-up
+  set_scene(start_scene_);
+}
+
+void FliphexDisplay::task_trampoline(void *self) { static_cast<FliphexDisplay *>(self)->engine_task(); }
+
+// Pulse timing runs in its own task so Wi-Fi / API work in loop() cannot
+// stretch a pulse. tick() says how long it wants to sleep.
+void FliphexDisplay::engine_task() {
+#ifdef USE_ESP32
+  for (;;) {
+    uint32_t wait;
+    {
+      Lock l(mutex_);
+      wait = engine_->tick(now_us());
+    }
+    if (wait >= 2000) vTaskDelay(pdMS_TO_TICKS(wait / 1000 - 1));
+    else if (wait > 0) esp_rom_delay_us(wait);
+    else taskYIELD();
+  }
+#endif
+}
+
+void FliphexDisplay::loop() {
+#ifndef USE_ESP32
+  // host builds: run the engine inline
+  for (int i = 0; i < 50; ++i) {
+    uint32_t w = engine_->tick(now_us());
+    if (w > 1000) break;
+    delayMicroseconds(w);
+  }
+#endif
+  const uint32_t now = millis();
+  if (scene_name_ != "lambda" && player_) {
+    Lock l(mutex_);
+    player_->update(now);
+  }
+  if (now - last_stats_ms_ >= 10000) {
+    Lock l(mutex_);
+    const auto &st = engine_->stats();
+    flips_per_min_ = (st.flips - last_flips_) * 60000.0f / std::max<uint32_t>(1, now - last_stats_ms_);
+    last_flips_ = st.flips;
+    stats_pending_ = st.pending;
+    energy_j_ = st.energy_j;
+    last_stats_ms_ = now;
+  }
+}
+
+// update(): the display lambda (if scene == "lambda") draws into draw_
+void FliphexDisplay::update() {
+  if (scene_name_ != "lambda") return;
+  draw_.clear();
+  this->do_update_();
+  publish_target();
+}
+
+void FliphexDisplay::draw_absolute_pixel_internal(int x, int y, Color color) {
+  if (x < 0 || y < 0 || x >= draw_.width() || y >= draw_.height()) return;
+  draw_.set(x, y, color.is_on() != invert_);
+}
+
+void FliphexDisplay::publish_target() {
+  Lock l(mutex_);
+  engine_->target() = draw_;
+  engine_->commit();
+}
+
+// ------------------------------------------------------------------ API
+void FliphexDisplay::set_scene(const std::string &name) {
+  scene_name_ = name;
+  if (name == "lambda") {
+    Lock l(mutex_);
+    player_->stop();
+    return;
+  }
+  auto s = ::fliphex::make_scene(name);
+  if (!s) {
+    ESP_LOGW(TAG, "Unknown scene '%s'", name.c_str());
+    return;
+  }
+  Lock l(mutex_);
+  player_->play(std::move(s), millis(), random_uint32());
+}
+
+void FliphexDisplay::set_order(const std::string &name) {
+  Lock l(mutex_);
+  ::fliphex::FlipOrder o;
+  if (name == "auto") {
+    player_->follow_scene_order = true;
+  } else if (::fliphex::flip_order_from_name(name, &o)) {
+    player_->follow_scene_order = false;
+    engine_->set_order(o);
+  }
+}
+
+void FliphexDisplay::set_text(const std::string &t) {
+  Lock l(mutex_);
+  if (player_->scene()) player_->scene()->set_text(t);
+}
+void FliphexDisplay::set_value(float v) {
+  Lock l(mutex_);
+  if (player_->scene()) player_->scene()->set_value(v);
+}
+void FliphexDisplay::set_time(int h, int m, int s) {
+  Lock l(mutex_);
+  if (player_->scene()) player_->scene()->set_time(h, m, s);
+}
+
+void FliphexDisplay::show_bitmap_base64(const std::string &b64, int w, int h) {
+  // 1 bpp, rows top to bottom, MSB = leftmost pixel, row stride = ceil(w/8)
+  std::vector<uint8_t> raw(b64.size() * 3 / 4 + 4);
+  raw.resize(base64_decode(b64, raw.data(), raw.size()));
+  ::fliphex::Bitmap img(w, h);
+  const int stride = (w + 7) / 8;
+  for (int y = 0; y < h; ++y)
+    for (int x = 0; x < w; ++x) {
+      size_t i = size_t(y) * stride + x / 8;
+      if (i < raw.size()) img.set(x, y, raw[i] & (0x80 >> (x & 7)));
+    }
+  set_scene("image");
+  Lock l(mutex_);
+  if (player_->scene()) player_->scene()->set_image(img);
+}
+
+void FliphexDisplay::set_pixel(int x, int y, bool on) {
+  if (scene_name_ != "lambda") set_scene("lambda");
+  draw_.set(x, y, on);
+  publish_target();
+}
+
+void FliphexDisplay::resync() {
+  Lock l(mutex_);
+  engine_->resync();
+}
+
+void FliphexDisplay::set_pixel_trim(int x, int y, bool set_pol, int percent) {
+  ::fliphex::PixelAddr a;
+  if (!layout_.locate(x, y, &a)) return;
+  Lock l(mutex_);
+  cal_.set_trim(a, set_pol, (uint8_t) std::max(10, std::min(250, percent)));
+}
+
+void FliphexDisplay::set_module_trim(int module, int percent) {
+  Lock l(mutex_);
+  cal_.set_module_trim(module, (uint8_t) std::max(10, std::min(250, percent)));
+}
+
+void FliphexDisplay::save_calibration() {
+  std::vector<uint8_t> v;
+  {
+    Lock l(mutex_);
+    v = cal_.serialize();
+  }
+  if (v.size() + 3 > CAL_MAX_BYTES) {
+    ESP_LOGE(TAG, "Calibration too large (%u bytes)", (unsigned) v.size());
+    return;
+  }
+  auto blob = std::unique_ptr<std::array<uint8_t, CAL_MAX_BYTES>>(new std::array<uint8_t, CAL_MAX_BYTES>());
+  (*blob)[0] = v.size() & 0xFF;
+  (*blob)[1] = (v.size() >> 8) & 0xFF;
+  (*blob)[2] = (v.size() >> 16) & 0xFF;
+  std::copy(v.begin(), v.end(), blob->begin() + 3);
+  ESP_LOGI(TAG, "Calibration saved (%u bytes): %s", (unsigned) v.size(), pref_.save(blob.get()) ? "ok" : "FAILED");
+  global_preferences->sync();
+}
+
+void FliphexDisplay::set_quiet(bool q) {
+  Lock l(mutex_);
+  quiet_ = q;
+  // quiet: one coil at a time, slower frames, random order (a gentle patter)
+  engine_->config().max_parallel = q ? 1 : max_parallel_;
+  player_->min_frame_ms = q ? 4000 : 0;
+}
+
+void FliphexDisplay::set_runtime_pulse_ms(float ms) {
+  Lock l(mutex_);
+  cal_.base_us = (uint32_t) (std::max(1.0f, std::min(60.0f, ms)) * 1000.0f);
+}
+
+void FliphexDisplay::set_runtime_parallel(int n) {
+  Lock l(mutex_);
+  max_parallel_ = std::max(1, n);
+  engine_->config().max_parallel = max_parallel_;
+}
+
+void FliphexDisplay::flip_test_pixel(int x, int y, bool on, float ms) {
+  // Calibration helper: force one pixel with a given width (bypasses trims).
+  ::fliphex::PixelAddr a;
+  if (!layout_.locate(x, y, &a)) return;
+  Lock l(mutex_);
+  const uint32_t keep = cal_.base_us;
+  const uint8_t trim = cal_.trim(a, on);
+  cal_.set_trim(a, on, 100);
+  cal_.base_us = (uint32_t) (ms * 1000);
+  if (scene_name_ != "lambda") { player_->stop(); scene_name_ = "lambda"; }
+  engine_->target().set(x, y, on);
+  engine_->resync();  // pulse it even if we believe it is already there
+  // run this one pulse synchronously
+  for (int i = 0; i < 2000 && !engine_->idle(); ++i) {
+    uint32_t w = engine_->tick(now_us());
+    delayMicroseconds(std::min<uint32_t>(w, 1000));
+  }
+  cal_.base_us = keep;
+  cal_.set_trim(a, on, trim);
+}
+
+void FliphexDisplay::dump_config() {
+  ESP_LOGCONFIG(TAG, "Fliphex flip-dot display");
+  ESP_LOGCONFIG(TAG, "  Size: %dx%d (%u modules of %dx%d)", layout_.width(), layout_.height(),
+                (unsigned) layout_.modules.size(), rows_, cols_);
+  ESP_LOGCONFIG(TAG, "  Chain bytes: %u", (unsigned) layout_.chain_bytes());
+  ESP_LOGCONFIG(TAG, "  Pulse: %.1f ms, max parallel %d (%d per module), supply %.1f V", pulse_ms_, max_parallel_,
+                max_per_module_, supply_v_);
+  LOG_PIN("  Data: ", bus_.data);
+  LOG_PIN("  Clock: ", bus_.clk);
+  LOG_PIN("  Latch: ", bus_.latch_pin);
+  LOG_PIN("  Polarity: ", bus_.pol);
+  LOG_PIN("  Pulse: ", bus_.pulse);
+}
+
+}  // namespace fliphex
+}  // namespace esphome

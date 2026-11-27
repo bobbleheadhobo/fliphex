@@ -94,7 +94,11 @@ TEST(sneak_paths_absent_even_when_all_lines_driven) {
   Layout l;
   l.add_type(module_type_fliphex(4, 4));
   l.add_module({0, 0, 0, 0});
+  FrameEncoder enc(l);
+  std::vector<ActiveCoil> all;
+  // all switches on = raw bits 1 for active-high, 0 for active-low
   std::vector<uint8_t> f(l.chain_bytes(), 0xFF);
+  for (uint16_t b : l.types[0].active_low) FrameEncoder::clear_bit(&f, 0, b);
   auto res = evaluate_pulse(l, f, true, true);
   CHECK(res.errors.empty());
   CHECK_EQ(res.coils.size(), size_t(16));
@@ -243,6 +247,19 @@ TEST(calibration_roundtrip) {
   c.base_us = 10000;
   c.set_supply(5.0f, 4.0f, 1.0f);
   CHECK_EQ(c.pulse_us({0, 0, 0}, true), uint32_t(10000 * 1.25 * 0.9));
+}
+
+TEST(idle_frame_is_all_off_and_p_bits_high) {
+  Layout l = two_modules();
+  FrameEncoder enc(l);
+  std::vector<uint8_t> f;
+  enc.idle_frame(&f);
+  for (int pol = 0; pol < 2; ++pol) CHECK(evaluate_pulse(l, f, pol, true).coils.empty());
+  // a P-FET bit must read 1 in the idle frame (gate high = off)
+  const auto& t = l.types[0];
+  CHECK(f[t.col_h[0] / 8] & (1u << (t.col_h[0] % 8)));
+  CHECK(f[t.row_rst[0] / 8] & (1u << (t.row_rst[0] % 8)));
+  CHECK(!(f[t.row_set[0] / 8] & (1u << (t.row_set[0] % 8))));
 }
 
 TEST(life_blinker) {
