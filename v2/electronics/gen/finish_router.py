@@ -158,10 +158,13 @@ class Grid:
                 arr[l, j0:j1, i0:i1] += m
         else:
             _, layers, xa, ya, xb, yb = sh
-            i0 = max(0, int((xa - infl - self.x0) / RES) - i_off)
-            i1 = min(nx, int((xb + infl - self.x0) / RES) + 2 - i_off)
-            j0 = max(0, int((ya - infl - self.y0) / RES) - j_off)
-            j1 = min(ny, int((yb + infl - self.y0) / RES) + 2 - j_off)
+            # exactly the cells whose centres lie within the inflated box
+            # (int()+2 here used to add up to 0.2 mm on the right/bottom
+            # sides, which sealed every TSSOP pin exit)
+            i0 = max(0, math.ceil((xa - infl - self.x0) / RES - 1e-9) - i_off)
+            i1 = min(nx, math.floor((xb + infl - self.x0) / RES + 1e-9) + 1 - i_off)
+            j0 = max(0, math.ceil((ya - infl - self.y0) / RES - 1e-9) - j_off)
+            j1 = min(ny, math.floor((yb + infl - self.y0) / RES + 1e-9) + 1 - j_off)
             if i0 >= i1 or j0 >= j1:
                 return
             for l in layers:
