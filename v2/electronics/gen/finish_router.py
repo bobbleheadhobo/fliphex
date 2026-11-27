@@ -18,6 +18,7 @@ CLEAR = 0.2
 VIA_D, VIA_DRILL = 0.6, 0.3
 EDGE = 0.5
 HOLE_GAP = 0.3       # hole-to-hole (board rule 0.25) plus grid margin
+MARGIN = 0.05        # extra clearance: a diagonal grid step cuts ~0.035 mm closer
 VIA_GAP = 8          # cells between two layer changes of one route
 NET_WIDTH = {"+5V": 0.6}   # power: wider where it fits, else W_TRACK
 mm = pcbnew.FromMM
@@ -101,7 +102,7 @@ class Grid:
 
     def draw(self, arr, sh, val, j_off, i_off):
         """Add val to arr (a window starting at cell j_off, i_off) over shape sh."""
-        infl = CLEAR + W_TRACK / 2
+        infl = CLEAR + MARGIN + W_TRACK / 2
         _, ny, nx = arr.shape
         if sh[0] == "seg":
             _, layer, ax, ay, bx, by, r = sh
@@ -291,8 +292,40 @@ def route_pair(board, grid, net, a, b):
     return False
 
 
-def main(path, rounds=3):
+def drc_violators(path):
+    """Unlocked tracks/vias named in clearance-type DRC errors (from the last report)."""
+    txt = open(path + ".drc.txt").read()
+    hits = []
+    for kind in ("clearance", "hole_clearance", "hole_near_hole", "shorting_items", "tracks_crossing"):
+        for block in txt.split(f"[{kind}]")[1:]:
+            for x, y, desc in re.findall(r"@\(([-\d.]+) mm, ([-\d.]+) mm\): (.*)", block)[:2]:
+                if desc.startswith(("Track", "Via")):
+                    hits.append((float(x), float(y), re.search(r"\[([^\]]+)\]", desc).group(1)))
+    return hits
+
+
+def remove_violators(board, path):
+    """Delete the routed (unlocked) items named in clearance errors, so the
+    next round re-routes them with the current margins."""
+    hits = drc_violators(path)
+    gone = 0
+    for x, y, net in hits:
+        p = pcbnew.VECTOR2I(mm(x), mm(y))
+        for t in list(board.GetTracks()):
+            if t.IsLocked() or t.GetNetname() != net:
+                continue
+            if t.HitTest(p, mm(0.01)):
+                board.Remove(t)
+                gone += 1
+                break
+    return gone
+
+
+def main(path, rounds=4):
     board = pcbnew.LoadBoard(path)
+    run_drc(path)
+    if remove_violators(board, path):
+        board.Save(path)
     grid = Grid(board)       # zones stay; they are refilled after routing
     for rnd in range(rounds):
         pairs = drc_unconnected(board, path)
@@ -309,7 +342,7 @@ def main(path, rounds=3):
         if done == 0:
             break
     left = drc_unconnected(None, path)
-    print(f"remaining unconnected: {len(left)}")
+    print(f"remaining unconnected: {len(left)}; clearance-type errors: {len(drc_violators(path))}")
 
 
 if __name__ == "__main__":
