@@ -168,7 +168,14 @@ def plan(rows, cols, strip):
         tx = sum(p[0] for p in pts) / len(pts)
         ty = sum(p[1] for p in pts) / len(pts)
         slot_of[("reg", k)] = take_near((tx, ty))
-    io_target = (PX["pitch_x"] * 1.5, H - PX["pitch_y"] * 1.5)
+    # control cluster (connectors, buffers, gating, limiter): on small boards
+    # next to the corner; on large boards a few cells in from it, so the
+    # corner keeps room for the row and column drivers and registers that
+    # meet there (FHX_IO_CELL="c,r" overrides)
+    io_c, io_r = (1, rows - 2) if rows * cols <= 64 else (4, rows - 5)
+    if os.environ.get("FHX_IO_CELL"):
+        io_c, io_r = (int(v) for v in os.environ["FHX_IO_CELL"].split(","))
+    io_target = (PX["pitch_x"] * (io_c + 0.5), PX["pitch_y"] * (io_r + 0.5))
     for g in [("jin",), ("jout",), ("pwr",), ("bulk",), ("gate",), ("lim",)] + [("buf", i) for i in range(6)] + [("out", i) for i in range(5)] + [("dec", i) for i in range(16)]:
         slot_of[g] = None
     # buffers two per slot, outputs five per slot
