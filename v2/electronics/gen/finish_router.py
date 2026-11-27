@@ -22,6 +22,7 @@ MARGIN = 0.05        # extra clearance: a diagonal grid step cuts ~0.035 mm clos
 VIA_GAP = 8          # cells between two layer changes of one route
 NET_WIDTH = {"+5V": 0.6}   # power: wider where it fits, else W_TRACK
 mm = pcbnew.FromMM
+GRAVEYARD = []       # removed board items, kept alive (see rip_and_route)
 to_mm = pcbnew.ToMM
 
 
@@ -60,7 +61,7 @@ class Grid:
     inflated copper items over it; a net's own items are subtracted inside the
     search window, and new routes are added as they are made."""
 
-    def __init__(self, board):
+    def __init__(self, board, fixed_only=False):
         bb = board.GetBoardEdgesBoundingBox()
         self.x0, self.y0 = to_mm(bb.GetLeft()), to_mm(bb.GetTop())
         self.nx = int((to_mm(bb.GetRight()) - self.x0) / RES) + 1
@@ -69,7 +70,11 @@ class Grid:
         self.cnt = np.zeros((2, self.ny, self.nx), np.int16)
         self.items = {}                  # net -> list of shapes
         self.holes = []                  # (x, y, drill) of every via and plated hole, any net
+        self.routes = {}                 # route id -> [(board item, net, shape)] for routes added here
+        self.route_of = {}               # shape key -> route id
         for t in board.GetTracks():
+            if fixed_only and not t.IsLocked():
+                continue
             if t.GetClass() == "PCB_VIA":
                 p = t.GetPosition()
                 self.holes.append((to_mm(p.x), to_mm(p.y), to_mm(t.GetDrillValue())))
@@ -99,6 +104,19 @@ class Grid:
     def add(self, net, sh):
         self.items.setdefault(net, []).append(sh)
         self.draw(self.cnt, sh, 1, 0, 0)
+
+    @staticmethod
+    def key(net, sh):
+        return (net, sh[0], sh[1]) + tuple(round(v, 4) for v in sh[2:])
+
+    def remove(self, net, sh):
+        lst = self.items.get(net, [])
+        for k, o in enumerate(lst):
+            if o[0] == sh[0] and o[1] == sh[1] and np.allclose(o[2:], sh[2:], atol=1e-4):
+                del lst[k]
+                self.draw(self.cnt, o, -1, 0, 0)
+                return True
+        return False
 
     def draw(self, arr, sh, val, j_off, i_off):
         """Add val to arr (a window starting at cell j_off, i_off) over shape sh."""
@@ -149,7 +167,9 @@ class Grid:
         if i0 < e: blk[:, :, :e - i0] = True
         if j1 > self.ny - e: blk[:, (self.ny - e) - j0:, :] = True
         if i1 > self.nx - e: blk[:, :, (self.nx - e) - i0:] = True
-        vr = int(math.ceil((VIA_D / 2 + CLEAR - W_TRACK / 2) / RES))
+        # blocked cells already carry clearance + half a track; a via needs
+        # only the extra radius beyond a track
+        vr = int(math.ceil((VIA_D / 2 - W_TRACK / 2) / RES))
         yy, xx = np.mgrid[-vr:vr + 1, -vr:vr + 1]
         viabad = binary_dilation(blk[0] | blk[1], structure=(xx * xx + yy * yy) <= vr * vr)
         # hole-to-hole spacing applies to every net, own vias included
@@ -165,7 +185,7 @@ class Grid:
         return blk, viabad, j0, i0
 
 
-def astar(blk, viabad, starts, goals):
+def astar(blk, viabad, starts, goals, limit=4_000_000):
     goalset = set(goals)
     gx = np.mean([g[2] for g in goals]); gy = np.mean([g[1] for g in goals])
     h = lambda s: math.hypot(s[2] - gx, s[1] - gy)
@@ -184,7 +204,7 @@ def astar(blk, viabad, starts, goals):
                 path.append(came[path[-1]])
             return path[::-1]
         n += 1
-        if n > 4_000_000:
+        if n > limit:
             return None
         l, j, i = s
         nb = [((l, j + dj, i + di), w) for di, dj, w in moves]
@@ -224,6 +244,13 @@ def item_cells(grid, x, y, layers, j0, i0, shape, rad=3):
 
 def add_path(board, grid, path, netname, j0=0, i0=0, a=None, b=None, w=W_TRACK):
     ni = board.FindNet(netname)
+    rid = len(grid.routes) + 1
+    grid.routes[rid] = []
+
+    def reg(item, sh):
+        grid.add(netname, sh)
+        grid.routes[rid].append((item, netname, sh))
+        grid.route_of[Grid.key(netname, sh)] = rid
     pts = [(grid.x0 + (i + i0) * RES, grid.y0 + (j + j0) * RES, l) for l, j, i in path]
     # start and end exactly on the two items (thin stubs, so a wide power
     # track never crowds a small pad), so the copper overlaps them
@@ -233,7 +260,7 @@ def add_path(board, grid, path, netname, j0=0, i0=0, a=None, b=None, w=W_TRACK):
             t.SetStart(pcbnew.VECTOR2I(mm(anchor[0]), mm(anchor[1]))); t.SetEnd(pcbnew.VECTOR2I(mm(end[0]), mm(end[1])))
             t.SetLayer(pcbnew.F_Cu if end[2] == 0 else pcbnew.B_Cu); t.SetWidth(mm(W_TRACK)); t.SetNet(ni)
             board.Add(t)
-            grid.add(netname, ("seg", end[2], anchor[0], anchor[1], end[0], end[1], W_TRACK / 2))
+            reg(t, ("seg", end[2], anchor[0], anchor[1], end[0], end[1], W_TRACK / 2))
     run = [pts[0]]
     def flush(run):
         # simplify collinear points
@@ -250,7 +277,7 @@ def add_path(board, grid, path, netname, j0=0, i0=0, a=None, b=None, w=W_TRACK):
             t.SetStart(pcbnew.VECTOR2I(mm(a[0]), mm(a[1]))); t.SetEnd(pcbnew.VECTOR2I(mm(b[0]), mm(b[1])))
             t.SetLayer(pcbnew.F_Cu if a[2] == 0 else pcbnew.B_Cu); t.SetWidth(mm(w)); t.SetNet(ni)
             board.Add(t)
-            grid.add(netname, ("seg", a[2], a[0], a[1], b[0], b[1], w / 2))
+            reg(t, ("seg", a[2], a[0], a[1], b[0], b[1], w / 2))
     for p in pts[1:]:
         if p[2] != run[-1][2]:
             if len(run) > 1:
@@ -258,7 +285,7 @@ def add_path(board, grid, path, netname, j0=0, i0=0, a=None, b=None, w=W_TRACK):
             v = pcbnew.PCB_VIA(board)
             v.SetPosition(pcbnew.VECTOR2I(mm(p[0]), mm(p[1]))); v.SetWidth(mm(VIA_D)); v.SetDrill(mm(VIA_DRILL)); v.SetNet(ni)
             board.Add(v)
-            grid.add(netname, ("seg", 2, p[0], p[1], p[0], p[1], VIA_D / 2))
+            reg(v, ("seg", 2, p[0], p[1], p[0], p[1], VIA_D / 2))
             grid.holes.append((p[0], p[1], VIA_DRILL))
             run = [p]
         else:
@@ -285,7 +312,7 @@ def route_pair(board, grid, net, a, b):
             blk = widen(blk0, w)
             s = item_cells(grid, *a, j0, i0, blk.shape)
             g = item_cells(grid, *b, j0, i0, blk.shape)
-            p = astar(blk, viabad, s, g)
+            p = astar(blk, viabad, s, g, limit=min(4_000_000, blk.size))
             if p:
                 add_path(board, grid, p, net, j0, i0, a, b, w)
                 return True
@@ -315,13 +342,117 @@ def remove_violators(board, path):
             if t.IsLocked() or t.GetNetname() != net:
                 continue
             if t.HitTest(p, mm(0.01)):
+                GRAVEYARD.append(t)
                 board.Remove(t)
                 gone += 1
                 break
     return gone
 
 
-def main(path, rounds=4):
+def track_shape(t):
+    if t.GetClass() == "PCB_VIA":
+        p = t.GetPosition()
+        return ("seg", 2, to_mm(p.x), to_mm(p.y), to_mm(p.x), to_mm(p.y), to_mm(t.GetWidth()) / 2)
+    l = 0 if t.GetLayer() == pcbnew.F_Cu else 1
+    return ("seg", l, to_mm(t.GetStart().x), to_mm(t.GetStart().y),
+            to_mm(t.GetEnd().x), to_mm(t.GetEnd().y), to_mm(t.GetWidth()) / 2)
+
+
+def seg_dist(px, py, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    L2 = dx * dx + dy * dy
+    t = np.clip(((px - ax) * dx + (py - ay) * dy) / L2, 0, 1) if L2 > 0 else 0
+    return np.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+
+def rip_and_route(board, grid, fixed, net, a, b):
+    """Route against fixed copper only, then remove the movable routes of
+    other nets that the new path hits. They come back as unconnected pairs
+    and are re-routed in the next round."""
+    for margin in (6.0, 20.0):
+        blk, viabad, j0, i0 = fixed.window(net, a[0], a[1], b[0], b[1], margin)
+        s = item_cells(fixed, *a, j0, i0, blk.shape)
+        g = item_cells(fixed, *b, j0, i0, blk.shape)
+        p = astar(blk, viabad, s, g, limit=min(2_000_000, blk.size))
+        if not p:
+            continue
+        P = np.array([(fixed.x0 + (i + i0) * RES, fixed.y0 + (j + j0) * RES, l) for l, j, i in p])
+        lay_change = {k for k in range(1, len(p)) if p[k][0] != p[k - 1][0]}
+        need = CLEAR + MARGIN + W_TRACK / 2
+        ripped = 0
+
+        removed = set()
+
+        def drop(item, inet, sh):
+            # keep a reference: SWIG frees a removed item when its last Python
+            # proxy dies, while the track list below may still hold it
+            GRAVEYARD.append(item)
+            removed.add(int(item.this))
+            grid.remove(inet, sh)
+            if sh[1] == 2:
+                grid.holes = [h for h in grid.holes if math.hypot(h[0] - sh[2], h[1] - sh[3]) > 1e-3]
+            board.Remove(item)
+
+        for t in list(board.GetTracks()):
+            if int(t.this) in removed:
+                continue
+            if t.IsLocked() or t.GetNetname() == net:
+                continue
+            sh = track_shape(t)
+            _, l, ax, ay, bx, by, r = sh
+            sel = np.ones(len(P), bool) if l == 2 else (P[:, 2] == l)
+            for k in lay_change:          # a via is on both layers
+                sel[k] = True
+            if not sel.any():
+                continue
+            lim = np.full(len(P), r + need)
+            for k in lay_change:          # a via is wider than the track
+                lim[k] = r + CLEAR + MARGIN + VIA_D / 2
+            d = seg_dist(P[sel, 0], P[sel, 1], ax, ay, bx, by)
+            if (d <= lim[sel]).any():
+                rid = grid.route_of.get(Grid.key(t.GetNetname(), sh))
+                if rid and rid in grid.routes:          # a route added here: remove all of it
+                    for item, inet, ish in grid.routes.pop(rid):
+                        grid.route_of.pop(Grid.key(inet, ish), None)
+                        drop(item, inet, ish)
+                        ripped += 1
+                elif not rid:
+                    drop(t, t.GetNetname(), sh)
+                    ripped += 1
+        add_path(board, grid, p, net, j0, i0, a, b)
+        return ripped
+    return None
+
+
+def prune_dangling(board, path, passes=6):
+    """Remove unlocked tracks/vias that DRC reports as dangling (left over
+    from rip-up), repeatedly, since removing one can expose the next."""
+    total = 0
+    for _ in range(passes):
+        board.Save(path)
+        txt = open(run_drc(path)).read()
+        pts = []
+        for kind in ("track_dangling", "via_dangling"):
+            for block in txt.split(f"[{kind}]")[1:]:
+                m = re.search(r"@\(([-\d.]+) mm, ([-\d.]+) mm\): (Track|Via) \[([^\]]+)\]", block)
+                if m:
+                    pts.append((float(m.group(1)), float(m.group(2)), m.group(4)))
+        gone = 0
+        for x, y, net in pts:
+            pp = pcbnew.VECTOR2I(mm(x), mm(y))
+            for t in list(board.GetTracks()):
+                if not t.IsLocked() and t.GetNetname() == net and t.HitTest(pp, mm(0.01)):
+                    board.Remove(t)
+                    gone += 1
+                    break
+        total += gone
+        if gone == 0:
+            break
+    board.Save(path)
+    return total
+
+
+def main(path, rounds=4, max_rips=60):
     board = pcbnew.LoadBoard(path)
     run_drc(path)
     if remove_violators(board, path):
@@ -333,14 +464,39 @@ def main(path, rounds=4):
         if not pairs:
             break
         done = 0
+        # shortest first: local hops inside a driver cluster must not be
+        # walled in by long power and gate routes
+        pairs.sort(key=lambda p: math.hypot(p[1][0][0] - p[1][1][0], p[1][0][1] - p[1][1][1]))
+        failed = []
         for net, (a, b) in pairs:
             ok = route_pair(board, grid, net, a, b)
             print(net, "routed" if ok else "FAILED", flush=True)
             done += ok
+            if not ok:
+                failed.append((net, a, b))
+        if failed and rnd < rounds - 1:
+            fixed = Grid(board, fixed_only=True)
+            for net, a, b in failed[:max_rips]:
+                r = rip_and_route(board, grid, fixed, net, a, b)
+                print(net, "rip-up:", "no path" if r is None else f"routed, {r} items ripped", flush=True)
+                done += r is not None
         pcbnew.ZONE_FILLER(board).Fill(board.Zones())
         board.Save(path)
         if done == 0:
             break
+    for _ in range(2):                    # repair: clearance errors -> remove and re-route
+        board.Save(path)
+        run_drc(path)
+        if not drc_violators(path):
+            break
+        n = remove_violators(board, path)
+        print(f"repair: removed {n} items in clearance errors", flush=True)
+        grid = Grid(board)
+        for net, (a, b) in sorted(drc_unconnected(board, (board.Save(path), path)[1]),
+                                  key=lambda p: math.hypot(p[1][0][0] - p[1][1][0], p[1][0][1] - p[1][1][1])):
+            print(net, "routed" if route_pair(board, grid, net, a, b) else "FAILED", flush=True)
+        pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+        board.Save(path)
     left = drc_unconnected(None, path)
     print(f"remaining unconnected: {len(left)}; clearance-type errors: {len(drc_violators(path))}")
 
