@@ -127,7 +127,7 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
    | **two discs 3 x 1 mm** | **67** | **+22** | **58** |
    | two discs 4 x 1 mm | 151 | +66 | 100 |
    | two discs 3 x 2 mm | 142 | +77 | 82 |
-   | two discs 2 x 1 mm | 17 | +4 | (flip not simulated; optional Stage-1 test) |
+   | two discs 2 x 1 mm | 17 | +4 | 24 (flip table below) |
 
 5. **The hard case decides the coil current** (`study_flip.py`, `analyze_flip.py`, figure
    below). The coil pushes hard at the start and pulls hard at the end, but does
@@ -144,8 +144,21 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
    | flip with neighbours helping | 20 ms | 16 ms | 12 ms | 10 ms |
    | supply voltage needed for that current | 3.3 V | 5.1 V | 7.6 V | 10.8 V |
 
-   (Shortest pulse that flips; axle friction µ = 0.3 on Ø1 mm made no difference in
-   the model. `results_flip_dynamics.json` lists every case.)
+   | CD54 1 mH, two **2x1** discs | 0.5 A | 0.8 A | 1.25 A | 1.8 A |
+   |---|---|---|---|---|
+   | free flip | 20 ms | 16 ms | 12 ms | 10 ms |
+   | flip **against** 8 neighbours | 25 ms | **20 ms** | 16 ms | 12-16 ms |
+   | flip with neighbours helping | 20 ms | 16 ms | 12 ms | 10 ms |
+
+   (Shortest pulse that flips; axle friction µ = 0.3 on Ø1 mm made almost no difference
+   in the model. `results_flip_dynamics.json` lists every case.)
+
+   **The smaller discs flip the hard case at 5 V.** Their kick is weaker (24 vs
+   28 µN·m at 10°, 0.8 A), but the eight neighbours drag the swing by only ~4 µN·m
+   instead of ~21, so the rotor coasts through. The cost is holding: the detent
+   falls from 67 to 17 µN·m. That is still ~20x the gravity torque of a 0.1 mm
+   centre-of-mass error (~0.9 µN·m) [calc], but whether it survives knocks can only
+   be measured (Stage 1 test 1.6).
 
    **A bigger drum doesn't help.** At the same current, a CD75 1 mH kicks weaker than
    the CD54 (43 vs 59 µN·m at 0.8 A; 58 vs 76 at 1.25 A), because its wider flange
@@ -156,8 +169,9 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
    design keeps the 5 V single-rail electronics and treats the **coil value as a Stage-1
    decision**: CD54 470 µH (~1.5 A at 5 V) or 330 µH (~2 A at 5 V) use the same
    footprint and supply the missing ampere-turns at about twice the energy per flip.
-   Two cheaper levers are also tested in Stage 1: a smaller coil gap (0.6 → 0.4 mm)
-   and Ø2x1 discs, which weaken neighbours by ~5x but halve the kick.
+   Two cheaper levers are tested in Stage 1 first: **Ø2x1 discs** (flip against 8
+   neighbours at 0.8 A in the model, with a quarter of the holding torque and ~60 %
+   of the energy of the 470 µH route) and a smaller coil gap (0.6 → 0.4 mm).
 
 6. **Energy and speed** [calc]: 50-150 mJ per flip at 5 V. With 8 coils per pulse
    the simulator flips ~430 dots/s (`firmware/sim`), averaging ~25 W. Game of
@@ -172,6 +186,7 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
 | Detent holds the rotor | 67 µN·m (2x 3x1 discs, 0.6 mm gap) | [calc] | Stage 1: tap test, 45° tilt test |
 | Free flip pulse at 0.8 A | 16 ms | [calc] | Stage 1 pulse sweep (firmware `test_pixel`) |
 | Flip against 8 neighbours | needs ~1.25 A × 268 turns | [calc] | Stage 1: set the 8 neighbours by hand, flip the centre |
+| 2x1 discs hold and flip at 5 V / 1 mH | detent 17 µN·m; hard flip 20 ms at 0.8 A | [calc] | Stage 1 test 1.10: 2x1 test plate through tests 1.5-1.7 |
 | Coil-to-neighbour crosstalk | < 10 µN·m | [calc] | Stage 2: 4x4 block, fire one coil 1,000 times |
 | Axle friction (µ, Ø) | µ 0.3, Ø1.0 mm | [assumed] | Stage 1: brass vs copper vs filament axle |
 | Rotor mass / inertia | 0.64 g + 0.11 g discs | [calc] from CAD | kitchen scale (0.01 g) on 10 rotors |

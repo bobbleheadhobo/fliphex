@@ -85,6 +85,13 @@ def main(quick=False):
     step(w.union(b), "rotor")
     fp, h = plate_of_rotors(3, 3, "plate_rotors_3x3_test")
     info["rotor_plate_3x3"] = dict(footprint_mm=fp, height_mm=h)
+    # Stage-1 test 1.10: the same rotor with pockets for 2 x 1 mm discs
+    if PX.get("magnet_style") == "discs" and PX["magnet_d"] != 2.0:
+        d0, PX["magnet_d"] = PX["magnet_d"], 2.0
+        try:
+            plate_of_rotors(3, 3, "plate_rotors_3x3_test_2x1mm")
+        finally:
+            PX["magnet_d"] = d0
     if not quick:
         fp, h = plate_of_rotors(16, 8, "plate_rotors_16x8_half_module")
         info["rotor_plate_16x8"] = dict(footprint_mm=fp, height_mm=h)

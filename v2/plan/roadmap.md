@@ -48,12 +48,12 @@ DRV8833 VM from the USB-C breakout with a 1000 µF capacitor across it. Flash
 | 1.2 supply sag | "Supply minimum during last pulse" after a 40 ms pulse | ≥ 4.5 V at the DRV8833. If lower, add capacitance or shorten the leads |
 | 1.3 first flip | press Centre ON / OFF at 30 ms | the rotor flips both ways and stops flat at its stop |
 | 1.4 free-flip width | "Run sweep" at 40, 30, 24, 20, 16, 12, 8 ms (20 flips each way) | record **w0** = shortest width with 40/40 flips. Sim: ~16 ms at 0.8 A |
-| 1.5 **hard flip** | turn all 8 neighbours by hand to the colour the centre will flip to; flip the centre 20x each way at 1.5 x w0 | 40/40. **If it fails, swap the coil to 470 µH, then 330 µH**, and repeat 1.4-1.5. This sets `coil.part`. |
+| 1.5 **hard flip** | turn all 8 neighbours by hand to the colour the centre will flip to; flip the centre 20x each way at 1.5 x w0 | 40/40. **If it fails, try the 2x1 rotors first (1.10), then swap the coil to 470 µH, then 330 µH**, and repeat 1.4-1.5. This sets `coil.part` (and maybe `pixel.magnet_d`). |
 | 1.6 holding | flip, tilt the block 90° each way, tap the table firmly 10x | no dot moves |
 | 1.7 crosstalk | centre ON, press "Crosstalk test" (200 neighbour pulses); repeat with centre OFF | centre never moves |
 | 1.8 gap | repeat 1.4/1.5 with 0.8 and 1.2 mm shims (gap 0.4 / 0.8 mm) | pick the largest gap that still passes 1.5 (more tolerance) → `coil.gap` |
 | 1.9 axle | repeat 1.4 with brass, 18 AWG copper, 1.75 mm filament | keep the cheapest that changes w0 by < 20 % → `pixel.axle_d` |
-| 1.10 magnet size (optional) | 9 rotors with 2x1 discs | compare holding (1.6) and the hard flip (1.5) |
+| 1.10 magnet size | print `plate_rotors_3x3_test_2x1mm`, fill with 2x1 discs, rerun 1.4-1.7 | the sim says 2x1 passes 1.5 on the 1 mH coil at 5 V, with a quarter of the holding torque. Keep 2x1 if it passes **both** 1.5 and 1.6; it is the cheapest fix (no bigger supply). Then set `pixel.magnet_d: 2.0` |
 | 1.11 heating | coil R before and right after 100 flips at 2 flips/s | ΔT = (R_after/R_before − 1) / 0.0039. Pass < 30 K |
 
 Update `params.yaml` (coil, gap, axle, magnet, pulse) and rebuild the CAD and PCB.

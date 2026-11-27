@@ -69,7 +69,7 @@ def sim_fric(Tm, J, I, tp, fr_on, fr_off, th, dt=2e-5, t_end=0.25, tL=0.2e-3):
 if __name__ == "__main__":
     from study_magnets import disc_pair
     V = {"pair_3x1_CD54": (5.5, disc_pair(3.0, 1.0)), "pair_3x1_CD75": (3.5, disc_pair(3.0, 1.0)),
-         "pair_3x2_CD75": (3.5, disc_pair(3.0, 2.0))}
+         "pair_3x2_CD75": (3.5, disc_pair(3.0, 2.0)), "pair_2x1_CD54": (5.5, disc_pair(2.0, 1.0))}
     data = json.load(open("results_flip.json"))
     out = []
     for name, (dcr, mags) in V.items():

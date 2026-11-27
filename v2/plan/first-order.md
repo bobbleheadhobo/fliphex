@@ -12,7 +12,7 @@ listings; re-check them, especially tariffs (see `cost-model.md`).
 | 2 | **CD54 330 µH** (DMBJ CD54-331M) | 10 | LCSC **C2826671** | 0.60 | ~2 A at 5 V, if the hard flip fails |
 | 3 | **CD54 470 µH** (DMBJ CD54-471M, same series; search "CD54-471M" on LCSC) | 10 | LCSC | 0.60 | middle option |
 | 4 | **N35 disc magnets 3 x 1 mm**, axially magnetised | 200 | AliExpress ("3x1mm neodymium", ~$3-5) or Amazon (~$8-11) | 5 | the dot magnets (2 per dot) |
-| 5 | N35 disc magnets 2 x 1 mm | 100 | same | 3 | optional smaller-magnet test |
+| 5 | N35 disc magnets 2 x 1 mm | 100 | same | 3 | smaller-magnet test (roadmap 1.10); the sim says they fix a failed hard flip without a bigger coil |
 | 6 | **Brass rod 1.0 mm**, K&S #9861 (5 x 300 mm) | 1 pack | US hobby shops / Amazon | 4 | prototype axle |
 | 7 | 18 AWG solid bare copper wire | 1 small spool | hardware store / Amazon | 6 | cheaper axle candidate |
 | 8 | **DRV8833 dual H-bridge module** | 2 (sold in 4-5 packs) | Amazon / eBay | 8 | drives 2 coils, both directions, no PCB needed |
@@ -35,8 +35,10 @@ From `mechanical/export/`, settings in `mechanical/README.md`:
 1. `fit_coupon.3mf` (10 min). Run the fit tests and update `params.yaml`.
 2. `plate_rotors_3x3_test.3mf`: white + black, **pauses at Z = 1.55 and 12.95 mm** for
    the magnets (~35 min on the P2S).
-3. `frame_test_block_3x3.3mf` (black) and `coil_base_test_block_3x3.3mf`.
-4. `shim_*.stl`, a few of each (pick 1.0 mm to start).
+3. `plate_rotors_3x3_test_2x1mm.3mf`: the same rotors with pockets for the 2x1 discs,
+   same pauses (for test 1.10).
+4. `frame_test_block_3x3.3mf` (black) and `coil_base_test_block_3x3.3mf`.
+5. `shim_*.stl`, a few of each (pick 1.0 mm to start).
 
 ## Wire (Stage 1)
 
