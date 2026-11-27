@@ -21,6 +21,7 @@ HOLE_GAP = 0.3       # hole-to-hole (board rule 0.25) plus grid margin
 MARGIN = 0.01        # grid steps along straight obstacle edges never cut closer than their
                      # end cells; 0.05 here closed every TSSOP pin escape (0/12 vs 12/12)
 VIA_GAP = 8          # cells between two layer changes of one route
+RIP_PENALTY = 30.0   # rip-up: extra cost per cell crossing a movable route (3 mm of detour)
 NET_WIDTH = {"+5V": [0.6, 0.4, 0.3]}   # power: widest that fits, W_TRACK as a last resort
 mm = pcbnew.FromMM
 GRAVEYARD = []       # removed board items, kept alive (see rip_and_route)
@@ -195,7 +196,7 @@ class Grid:
         return blk, viabad, j0, i0
 
 
-def astar(blk, viabad, starts, goals, limit=4_000_000):
+def astar(blk, viabad, starts, goals, limit=4_000_000, pen=None):
     goalset = set(goals)
     gx = np.mean([g[2] for g in goals]); gy = np.mean([g[1] for g in goals])
     h = lambda s: math.hypot(s[2] - gx, s[1] - gy)
@@ -233,6 +234,8 @@ def astar(blk, viabad, starts, goals, limit=4_000_000):
             if blk[tl, tj, ti] and t not in goalset:
                 continue
             nc = c + w
+            if pen is not None and pen[tl, tj, ti]:
+                nc += RIP_PENALTY
             if nc < cost.get(t, 1e18):
                 cost[t] = nc
                 came[t] = s
@@ -380,9 +383,11 @@ def rip_and_route(board, grid, fixed, net, a, b):
     and are re-routed in the next round."""
     for margin in (6.0, 20.0):
         blk, viabad, j0, i0 = fixed.window(net, a[0], a[1], b[0], b[1], margin)
+        full, _, _, _ = grid.window(net, a[0], a[1], b[0], b[1], margin)
+        pen = full & ~blk                 # cells only movable routes occupy: allowed, at a cost
         s = item_cells(fixed, *a, j0, i0, blk.shape)
         g = item_cells(fixed, *b, j0, i0, blk.shape)
-        p = astar(blk, viabad, s, g, limit=min(2_000_000, blk.size))
+        p = astar(blk, viabad, s, g, limit=min(2_000_000, blk.size), pen=pen)
         if not p:
             continue
         P = np.array([(fixed.x0 + (i + i0) * RES, fixed.y0 + (j + j0) * RES, l) for l, j, i in p])
