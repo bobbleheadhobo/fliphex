@@ -516,6 +516,10 @@ def run_freerouting(dsn, ses, passes, ignore=None):
            "-de", dsn, "-do", ses, "-mp", str(passes), "-mt", "4", "--gui.enabled=false"]
     if ignore:
         cmd += ["-inc", ",".join(ignore)]
+    if os.path.getsize(dsn) > 250_000:
+        # Big boards: fanout re-rips ~600 pads per pass for up to 20 passes before
+        # routing starts (hours), and these short pad stubs don't need it.
+        cmd += ["--router.fanout.enabled=false"]
     print(" ".join(cmd), flush=True)
     with open(dsn + ".log", "w") as log:
         subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=False)
