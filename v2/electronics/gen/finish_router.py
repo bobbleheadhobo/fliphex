@@ -21,6 +21,7 @@ HOLE_GAP = 0.3       # hole-to-hole (board rule 0.25) plus grid margin
 MARGIN = 0.01        # grid steps along straight obstacle edges never cut closer than their
                      # end cells; 0.05 here closed every TSSOP pin escape (0/12 vs 12/12)
 VIA_GAP = 8          # cells between two layer changes of one route
+LOCAL = float(os.environ.get("FHX_LOCAL", 8.0))   # mm: shorter connections go first, shortest first
 RIP_PENALTY = 30.0   # rip-up: extra cost per cell crossing a movable route (3 mm of detour)
 NET_WIDTH = {"+5V": [0.6, 0.4, 0.3]}   # power: widest that fits, W_TRACK as a last resort
 mm = pcbnew.FromMM
@@ -58,6 +59,8 @@ def drc_unconnected(board, path):
         if len(pts) < 2:
             continue
         net = re.search(r"\[([^\]]+)\]", pts[0][2]).group(1)
+        if any(desc.startswith("Zone") for _, _, desc in pts):
+            continue          # KiCad reports a zone at its outline origin; stitch_gnd handles islands
         items = []
         for x, y, desc in pts:
             layers = []
@@ -471,6 +474,59 @@ def prune_dangling(board, path, passes=6):
     return total
 
 
+def stitch_gnd(board, grid, net="GND"):
+    """Give every filled island of the GND pours that holds no GND via or
+    plated hole one stitching via, at a legal via site inside it, so it ties
+    to the pour on the other layer."""
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    anchors = [(to_mm(t.GetPosition().x), to_mm(t.GetPosition().y)) for t in board.GetTracks()
+               if t.GetClass() == "PCB_VIA" and t.GetNetname() == net]
+    anchors += [(to_mm(p.GetPosition().x), to_mm(p.GetPosition().y)) for fp in board.GetFootprints()
+                for p in fp.Pads() if p.GetNetname() == net and p.GetDrillSizeX() > 0]
+    ni = board.FindNet(net)
+    added = 0
+    for z in board.Zones():
+        if z.GetNetname() != net:
+            continue
+        for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+            if not z.IsOnLayer(layer):
+                continue
+            polys = z.GetFilledPolysList(layer)
+            for k in range(polys.OutlineCount()):
+                ol = polys.Outline(k)
+                bb = ol.BBox()
+                xa, ya, xb, yb = to_mm(bb.GetLeft()), to_mm(bb.GetTop()), to_mm(bb.GetRight()), to_mm(bb.GetBottom())
+                if (xb - xa) * (yb - ya) < 1.0:
+                    continue
+                if any(xa <= x <= xb and ya <= y <= yb and ol.PointInside(pcbnew.VECTOR2I(mm(x), mm(y)))
+                       for x, y in anchors):
+                    continue
+                blk, viabad, j0, i0 = grid.window(net, xa, ya, xb, yb, 0.0)
+                cx, cy = (xa + xb) / 2, (ya + yb) / 2
+                js, is_ = np.nonzero(~viabad)
+                if len(js) == 0:
+                    continue
+                X = grid.x0 + (is_ + i0) * RES
+                Y = grid.y0 + (js + j0) * RES
+                order = np.argsort((X - cx) ** 2 + (Y - cy) ** 2)
+                for q in order[:400]:
+                    qx, qy = float(X[q]), float(Y[q])
+                    pt = pcbnew.VECTOR2I(mm(qx), mm(qy))
+                    # well inside the island, so the via lands in copper on this layer
+                    if ol.PointInside(pt) and all(ol.PointInside(pcbnew.VECTOR2I(mm(qx + dx), mm(qy + dy)))
+                                                  for dx, dy in ((0.4, 0), (-0.4, 0), (0, 0.4), (0, -0.4))):
+                        v = pcbnew.PCB_VIA(board)
+                        v.SetPosition(pt); v.SetWidth(mm(VIA_D)); v.SetDrill(mm(VIA_DRILL)); v.SetNet(ni)
+                        board.Add(v)
+                        grid.add(net, ("seg", 2, qx, qy, qx, qy, VIA_D / 2))
+                        grid.holes.append((qx, qy, VIA_DRILL))
+                        anchors.append((qx, qy))
+                        added += 1
+                        break
+    pcbnew.ZONE_FILLER(board).Fill(board.Zones())
+    return added
+
+
 def main(path, rounds=4, max_rips=60):
     board = pcbnew.LoadBoard(path)
     run_drc(path)
@@ -478,6 +534,9 @@ def main(path, rounds=4, max_rips=60):
         board.Save(path)
     grid = Grid(board)       # zones stay; they are refilled after routing
     for rnd in range(rounds):
+        n = stitch_gnd(board, grid)
+        board.Save(path)
+        print(f"stitched {n} GND pour islands", flush=True)
         pairs = drc_unconnected(board, path)
         print(f"round {rnd + 1}: {len(pairs)} unconnected pairs", flush=True)
         if not pairs:
@@ -485,7 +544,9 @@ def main(path, rounds=4, max_rips=60):
         done = 0
         # shortest first: local hops inside a driver cluster must not be
         # walled in by long power and gate routes
-        pairs.sort(key=lambda p: math.hypot(p[1][0][0] - p[1][1][0], p[1][0][1] - p[1][1][1]))
+        # ... then the longest: long buses need corridors, medium routes can detour
+        L = lambda p: math.hypot(p[1][0][0] - p[1][1][0], p[1][0][1] - p[1][1][1])
+        pairs.sort(key=lambda p: (0, L(p)) if L(p) < LOCAL else (1, -L(p)))
         failed = []
         for net, (a, b) in pairs:
             ok = route_pair(board, grid, net, a, b)
