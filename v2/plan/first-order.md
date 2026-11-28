@@ -8,9 +8,9 @@ listings; re-check them, especially tariffs (see `cost-model.md`).
 
 | # | item | qty | where (US-friendly first) | ~$ | why |
 |---|---|---:|---|---:|---|
-| 1 | **CD54 1 mH** unshielded SMD drum inductor (DMBJ CD54-102M) | 20 | LCSC **C2826674** | 1.50 | default coil |
-| 2 | **CD54 330 µH** (DMBJ CD54-331M) | 10 | LCSC **C2826671** | 0.60 | ~2 A at 5 V, if the hard flip fails |
-| 3 | **CD54 470 µH** (DMBJ CD54-471M, same series; search "CD54-471M" on LCSC) | 10 | LCSC | 0.60 | middle option |
+| 1 | **CD54 1 mH** unshielded SMD drum inductor (DMBJ CD54-102M, 5.5 Ω) | 20 | LCSC **C2826674** (~$0.08 each at 5+, ~$0.04 at 3,000+; stock was low at one check) | 1.60 | default coil |
+| 2 | **CD54 330 µH** (DMBJ CD54-331M) | 10 | LCSC **C2826671** (or zoomdo CD54-331M, C49230820) | 0.80 | ~2 A at 5 V, if the hard flip fails |
+| 3 | **CD54 470 µH** (XR XRCD54-471K, same 5.8 x 5.2 mm size; DMBJ's CD54-471M has no LCSC listing) | 10 | LCSC **C5289437** | 0.80 | middle option |
 | 4 | **N35 disc magnets 3 x 1 mm**, axially magnetised | 200 | AliExpress ("3x1mm neodymium", ~$3-5) or Amazon (~$8-11) | 5 | the dot magnets (2 per dot) |
 | 5 | N35 disc magnets 2 x 1 mm | 100 | same | 3 | smaller-magnet test (roadmap 1.10); the sim says they fix a failed hard flip without a bigger coil |
 | 6 | **Brass rod 1.0 mm**, K&S #9861 (5 x 300 mm) | 1 pack | US hobby shops / Amazon | 4 | prototype axle |
