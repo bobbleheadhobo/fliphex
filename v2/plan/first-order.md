@@ -37,7 +37,7 @@ do that.
 | 10 | **Inline fuse holder + 5 A fuses** (blade or 5 x 20 mm) | 1 + 5 | auto parts store / Amazon | 3 | a 10 A supply keeps pushing current into a short; the fuse stops it |
 | 11 | 1000 µF **16 V** electrolytic | 2 | any | 1 | across the driver's supply; 16 V so the optional 9 V test can't hurt it |
 | 12 | resistors 100 k + 47 k | 1 each | any kit | - | ESP32 supply monitor |
-| 13 | thin CA glue (super glue) | 1 | any | 3 | a drop under each magnet at the print pause, and to fix the 7 unwired coils |
+| 13 | thin CA glue (super glue) | 1 | any | 3 | a drop under each magnet, to join the rotor halves, and to fix the 7 unwired coils |
 | 14 | USB-C PD trigger, **fixed 9 V** (jumper or solder-pad set, not the button-programmable ZY12PDN, which can jump to 12-20 V), plus a USB-C PD charger | 1 | eBay/Amazon (~$3-6) | 4 | optional (test R12): only if every 5 V option fails the hard flip. Measure it unloaded before connecting |
 | | Dupont jumpers, **M3 x 6 screws** (3) | | probably owned | | M3 x 8 bottom out in the 3.5 mm boss holes |
 
@@ -54,13 +54,13 @@ From `mechanical/export/`, settings in `mechanical/README.md`:
 
 1. `fit_coupon.3mf` (15 min). Run the fit tests (the upright fins' sideways holes print
    like the real axle holes) and send the results, or update `params.yaml`.
-2. `plate_rotors_3x3_test.3mf`: white + black, with **two pauses for the magnets**: in
-   Bambu Studio's preview select the layers at **Z = 1.70 and 13.10 mm** (the first
-   layers over the pockets; Studio pauses before the selected layer) and check that the
-   pockets are still open in the layer below. At each pause, a drop of CA glue, then the
-   disc, marked face up (`mechanical/README.md`). ~35 min on the P2S.
-3. `plate_rotors_3x3_test_2x1mm.3mf`: the same rotors with pockets for the 2x1 discs,
-   same pauses (for test R10).
+2. The rotors, in two halves (decision 30): `plate_halves_on_3x3_test.3mf` in the colour
+   you want for "on" (e.g. white) and `plate_halves_off_3x3_test.3mf` in the "off" colour
+   (e.g. black). No pauses; ~20 min each on the P2S. Then put the magnets in and glue
+   the halves together (`mechanical/README.md`, "Magnets into the halves").
+3. `plate_halves_on_3x3_test_2x1mm.3mf` and `_off_`: the same with tubes for the 2x1
+   discs (for test R10). The one-piece `plate_rotors_3x3_test*.3mf` with print pauses is
+   still there as a fallback.
 4. `frame_test_block_3x3.3mf` (black) and `coil_base_test_block_3x3.3mf` (collars hold
    each coil sideways; slots under the pad ends take the soldered leads out the back).
 5. `shim_*.stl`, a few of each: 1.0 mm is the design height (gap 0.6 mm); 1.2 mm gives
@@ -147,9 +147,9 @@ From `mechanical/export/`, settings in `mechanical/README.md`:
 
 1. `frame_density_block_4x4.3mf` (black), at the gap Stage 0 picked (regenerated;
    `_gap0.4` and `_gap0.8` variants are there for test 1.8).
-2. `plate_rotors_4x4_block.3mf`: 16 rotors, white + black, the same two pauses
-   (select Z = 1.70 and 13.10 mm). `plate_rotors_4x4_block_2x1mm.3mf`: the same rotors
-   for the 2x1 discs (test 1.10).
+2. `plate_halves_on_4x4_block.3mf` and `plate_halves_off_4x4_block.3mf`: 16 rotors' worth
+   of halves, then magnets and glue as before. `_2x1mm` versions for the 2x1 discs
+   (test 1.10).
 
 ### Assemble and wire
 

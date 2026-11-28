@@ -16,7 +16,8 @@ circle. The dark column wall carries the axle and the stop boss.*
 
 | part | file(s) | print | per module |
 |---|---|---|---|
-| Rotor (two colours) | `plate_rotors_16x8_half_module.3mf` (128 rotors), `plate_rotors_4x4_block.3mf` (16, Stages 1-2), `plate_rotors_4x4_block_2x1mm.3mf` (16, pockets for 2x1 discs, test 1.10), `plate_rotors_3x3_test.3mf` and `_2x1mm` (9 each, Stage 0 rig; test R10), `rotor_white_half.stl` + `rotor_black_half.stl`, `rotor.step` | PLA matte white + black, AMS | 256 |
+| **Rotor, two halves** (default, decision 30) | ON-face halves: `plate_halves_on_3x3_test.3mf` (9, Stage 0), `plate_halves_on_4x4_block.3mf` (16, Stages 1-2), `plate_halves_on_16x8_half_module.3mf` (128). OFF-face halves: the same names with `off`. `_2x1mm` versions for the 2x1 discs (tests R10 / 1.10). `rotor_half_on.stl`, `rotor_half_off.stl`, `rotor_halves_assembled.step` | one colour per plate, any colours (no AMS needed) | 256 of each half |
+| Rotor, one piece (fallback) | `plate_rotors_16x8_half_module.3mf` (128), `plate_rotors_4x4_block.3mf` (16), `plate_rotors_3x3_test.3mf` (9), `_2x1mm` versions, `rotor_white_half.stl` + `rotor_black_half.stl`, `rotor.step`: magnets go in at two print pauses | PLA matte white + black, AMS | 256 |
 | Module frame 16 x 16 | `frame_module_16x16.3mf` / `.stl` / `.step` | PLA or PETG black | 1 |
 | Density block frame 4 x 4 | `frame_density_block_4x4.*` (design gap 0.6 mm), `frame_density_block_4x4_gap0.4.*` and `_gap0.8.*` (test 1.8: on a board the frame height sets the gap) | black | Stages 1-2 |
 | Test block frame 3 x 3 | `frame_test_block_3x3.*` | black | Stage 0 loose-coil rig |
@@ -29,18 +30,35 @@ circle. The dark column wall carries the axle and the stop boss.*
 
 ### Rotor
 
+![the two rotor halves on the bench, magnets about to drop in](renders/rotor_halves.png)
+
+*The two-piece rotor, split faces up: the ON-face half (white, with the two pins)
+and the OFF-face half (black, with the two sockets). Each disc drops into its tube
+and sits against the face skin; then the halves are glued together on the pins.*
+
+- **Two halves** (decision 30): the rotor splits on the plane through the axle, along
+  the side edge where the colour changes, so the seam hides in the colour line. Each
+  half prints face-down in one colour (any colour: the two faces of the dot are just
+  two plates). Both faces get the textured-plate finish, nothing pauses, and the
+  steel nozzle never passes over a magnet. Two 1.2 mm pins on the ON half, one each
+  side of the axle (so the rotor stays balanced), fit sockets in the OFF half; glue
+  holds them. The one-piece rotor with print pauses is still exported as a fallback.
 - Octagonal prism: 7.25 mm corner radius (swept circle), 13.4 mm flat-to-flat,
   13.8 mm long (0.2 mm to each wall), 0.45 mm skin, 1.0 mm end caps with four
   lightening windows.
-- **Magnets:** two Ø3 x 1 mm N35 discs, both magnetised the same way, in pockets at the
-  centre of the front and back facets, 3 mm off-centre along the axle (the coil sits
-  under them). A solid post joins the two pockets so every layer prints on something.
+- **Magnets:** two Ø3 x 1 mm N35 discs, both magnetised the same way, at the centre of
+  the front and back facets, 3 mm off-centre along the axle (the coil sits under them).
+  In the two-piece rotor each half has a vertical tube from its split face down to the
+  skin; the disc goes in after printing and sits against the skin, in the same place as
+  in the one-piece rotor, so the physics and the boards don't change.
 - **Stop groove** in the +x end cap (0.6 mm deep): an arc that lets the rotor turn from
   10° to 170° around a 0.8 mm boss on the wall. Wherever the rotor sits in its 0.4 mm
   of end play, the boss is 0.4-0.6 mm into the groove (review fix: the first version
   could slip off its stop).
 - **Axle bore** Ø1.25 mm for a 1.0 mm rod, through both end caps and a 2 mm hub.
-- Mass 0.79 g plastic + 0.11 g magnets; inertia 2.3e-8 kg·m² [calc from the mesh].
+- Mass 0.84 g plastic + 0.11 g magnets; inertia 2.5e-8 kg·m² [calc from the CAD] (the
+  one-piece rotor: 0.79 g, 2.3e-8; the pin posts add ~11 % inertia, ~5 % on the flip
+  time).
 
 ### Frame ("egg crate")
 
@@ -66,17 +84,32 @@ circle. The dark column wall carries the axle and the stop boss.*
 Settings that matter (Bambu Studio, 0.4 mm nozzle). Everything else is the default
 "0.20 mm Standard" profile.
 
-| | Rotor plates | Frames, base, fixtures | Joiners, hangers, cleats |
+| | Rotor half plates | Frames, base, fixtures | Joiners, hangers, cleats |
 |---|---|---|---|
-| Filament | PLA Matte white (slot 1) + black (slot 2) | PLA/PETG black | PETG |
+| Filament | one colour per plate: e.g. PLA Matte white for the ON halves, black for the OFF halves (any colours you like) | PLA/PETG black | PETG |
 | Layer height | **0.15 mm** (skin = 3 layers) | 0.20 mm | 0.20 mm |
 | Wall loops | 2 | 2 (walls are 0.8 mm = 2 lines) | 3 |
 | Infill | 15 % (only the magnet post has any) | 20 % | 30 % |
-| Plate | **Textured PEI** (the white face prints down and gets the matte texture) | Textured PEI | any |
+| Plate | **Textured PEI** (each half's face prints down and gets the matte texture) | Textured PEI | any |
 | Supports | none | none | none |
-| Pauses | **two: select the layers at Z = 1.70 mm and Z = 13.10 mm** (see below) | - | - |
+| Pauses | none (the one-piece fallback needs two, see below) | - | - |
 
-**The two-colour plate needs no clicks:** each rotor is one object made of two parts,
+**Magnets into the halves** (after printing, at the bench):
+
+1. Keep the discs as one long stack in a drinking straw so every disc faces the same
+   way, and mark the top face of the stack.
+2. Lay the halves split face up. **ON halves:** a small drop of thin CA glue in the
+   tube, then a disc **marked face down**; push it to the bottom with a toothpick.
+   **OFF halves:** glue, then a disc **marked face up**. (The two halves face opposite
+   ways on the bench, so this puts both discs the same way round in the rotor.)
+3. Check every half before the glue sets: a loose disc held marked face down over the
+   split face is **pulled** by every ON half and **pushed** by every OFF half.
+4. A drop of glue on each socket, press an OFF half onto an ON half (pins into
+   sockets, the colour line even all round), and let it set. A dry-fitted rotor can
+   also run without glue for the first tests.
+
+**One-piece fallback.** The older one-piece rotor prints both colours on one plate
+with the magnets dropped in at two pauses. **The two-colour plate needs no clicks:** each rotor is one object made of two parts,
 "white (ON face)" on filament 1 and "black (OFF face)" on filament 2. The colour
 changes once per plate at mid-height. If your Bambu Studio version ignores
 the part filament assignment in the 3MF, select all the black parts and set
@@ -113,11 +146,14 @@ since Bambu Studio wasn't available; the P2S is typically ~3x faster.
 
 | plate | PrusaSlicer estimate | expected on P2S |
 |---|---|---|
-| 9 rotors (test) | 1 h 35 min | ~30-40 min |
-| 128 rotors (half module) | ~22 h | ~7 h |
+| 9 ON halves + 9 OFF halves (test) | 54 min + 1 h 9 min | ~40 min together |
+| 128 ON halves + 128 OFF halves (half module) | ~28 h (scaled from the test plates) | ~9 h, on 2 plates |
+| 9 one-piece rotors (fallback) | 1 h 37 min | ~30-40 min |
 | 16 x 16 frame | 12 h 23 min | ~4 h |
 
-So one module needs about 18 h of printing and ~250 g of filament.
+The halves take ~28 % longer to print than one-piece rotors (more top surfaces), but
+the plates run unattended. One module needs about 22 h of printing and ~260 g of
+filament.
 
 ## Interference check
 
@@ -149,12 +185,12 @@ on all 8 row MOSFETs and their resistors). Coils of the maximum datasheet size
 
 ## Assembly (one module)
 
-1. Print one frame and two rotor plates. Inspect the rotors: each should show a
-   clean colour split along its side.
+1. Print one frame and the rotor half plates (two ON, two OFF), put the magnets in and
+   glue the halves together. Each rotor should show an even colour line along its side.
 2. **PCB first:** solder the two 2x4 headers, the screw terminal and the 1000 µF
    capacitor on the back of the factory-assembled board (see `../electronics`).
 3. Lay the frame on the PCB's front face and line up the screw bosses with the PCB holes.
-4. **Rotors, one row at a time:** drop 16 rotors into a row (white face toward you,
+4. **Rotors, one row at a time** (glued half pairs, or one-piece rotors): drop 16 rotors into a row (white face toward you,
    stop groove on the right-hand end cap). Push a 240 mm axle rod in from the side
    through every wall and rotor. Check that each rotor swings freely between its
    stops. Cut the rod flush.

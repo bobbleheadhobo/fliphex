@@ -4,8 +4,9 @@ boss hitting the groove end). Run after changing params.yaml."""
 import fliphex_cad as F
 
 fr = F.frame(1, 1, "block")
-w, b = F.rotor()
+w, b = F.rotor_halves() if F.PX.get("rotor_style") == "halves" else F.rotor()
 rot = w.union(b)
+print("rotor:", F.PX.get("rotor_style", "one_piece"))
 px = F.PX["pitch_x"]
 st = F.PX["stop_angle_deg"]
 ok = True

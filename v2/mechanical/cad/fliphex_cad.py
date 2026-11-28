@@ -119,6 +119,65 @@ def rotor():
     return white, black
 
 
+def rotor_halves():
+    """Two-piece rotor (decision 30): the ON half (local z > 0, the face that
+    shows when the dot is on) and the OFF half (z < 0), split on the plane
+    through the axle where the colour changes. Outside it is the same rotor as
+    rotor(). Each half prints face-down in any colour, with no pause: a
+    vertical tube in each half runs from the split face down to the skin, and
+    its disc goes in after printing (a drop of CA glue first), exactly where
+    rotor() puts it. Two pins on the ON half, one each side of the axle, fit
+    two sockets in the OFF half; the halves are glued together on the bench.
+    Returns (on_half, off_half) in rotor-local coordinates."""
+    Rc, L, n = PX["rotor_circumradius"], D["rotor_len"], PX["rotor_sides"]
+    t, cap = PX["shell_t"], PX["cap_t"]
+    body = octagon_prism(Rc, L, n)
+    Rin = Rc - t / math.cos(math.pi / n)
+    body = body.cut(octagon_prism(Rin, L - 2 * cap, n))
+    shell = octagon_prism(Rc, L, n)
+    mx = PX["magnet_x"]
+    bore_r = (PX["magnet_d"] + PX["magnet_fit"]) / 2
+    tube_r = bore_r + PX["magnet_tube_wall"]
+    inner = D["rotor_flat_to_flat"] / 2 - t
+    py, pr = PX.get("pin_y", 3.2), PX.get("pin_post_d", 2.8) / 2
+    # magnet post (a tube from skin to skin) and the two pin posts
+    posts = cq.Workplane("XY").center(mx, 0).circle(tube_r).extrude(inner, both=True)
+    for sy in (1, -1):
+        posts = posts.union(cq.Workplane("XY").center(-mx, sy * py).circle(pr).extrude(inner, both=True))
+    body = body.union(posts.intersect(shell))
+    # lighten the end caps: four windows between the axle and the stop ring
+    rw0, rw1 = PX["axle_d"] / 2 + 1.1, PX["stop_radius"] - PX["stop_groove_w"] / 2 - 0.45
+    if rw1 - rw0 > 0.6:
+        for s in (-1, 1):
+            for q in range(4):
+                if s > 0 and q == 3:
+                    continue
+                a0, a1 = q * 90 + 12, q * 90 + 78
+                body = body.cut(arc_slot_x(L / 2 if s > 0 else -L / 2 + cap, (rw0 + rw1) / 2, rw1 - rw0, a0, a1, cap + 0.01))
+    # magnet bore: open to the split face in each half, ends at the skin
+    body = body.cut(cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(inner, both=True))
+    body = body.cut(cq.Workplane("YZ").circle((PX["axle_d"] + PX["axle_clear_rotor"]) / 2).extrude(L, both=True))
+    # stop groove and entry notch, as in rotor()
+    st = PX["stop_angle_deg"]
+    phib = -90.0
+    half = math.degrees(math.asin((PX["stop_boss_d"] / 2) / PX["stop_radius"]))
+    body = body.cut(arc_slot_x(L / 2, PX["stop_radius"], PX["stop_groove_w"],
+                               phib - (180 - st) - half, phib - st + half, PX["stop_groove_depth"]))
+    r0 = PX["stop_radius"] - PX["stop_groove_w"] / 2
+    notch_len = Rc + 0.5 - r0
+    body = body.cut(cq.Workplane("YZ", origin=(L / 2, 0, 0)).transformed(rotate=(0, 0, phib - st))
+                    .center(r0 + notch_len / 2, 0).rect(notch_len, PX["stop_groove_w"]).extrude(-PX["stop_groove_depth"]))
+    big = 4 * Rc
+    on = body.intersect(_box(-big, big, -big, big, 0, big))
+    off = body.intersect(_box(-big, big, -big, big, -big, 0))
+    pd, ph, fit = PX.get("pin_d", 1.2), PX.get("pin_h", 1.2), PX.get("pin_fit", 0.15)
+    for sy in (1, -1):
+        on = on.union(cq.Workplane("XY").center(-mx, sy * py).circle(pd / 2).extrude(-ph))
+        off = off.cut(cq.Workplane("XY").center(-mx, sy * py).circle((pd + fit) / 2).extrude(-(ph + 0.3))
+                      .translate((0, 0, 0.01)))
+    return on, off
+
+
 # ------------------------------------------------------------------ frame
 def frame(rows=None, cols=None, bosses="module"):
     """Egg-crate frame that sits on the coil PCB. Column walls carry the axles

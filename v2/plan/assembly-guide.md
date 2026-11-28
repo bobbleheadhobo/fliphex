@@ -8,8 +8,10 @@ settings, fit tests) are in `../mechanical/README.md`. Electrical details are in
 
 1. Print the fit coupon, set the clearances in `params.yaml`, and rebuild the CAD
    (`cd mechanical/cad && python3 build.py`), or send the results and it is done for you.
-2. Print 9 rotors with the two magnet pauses (select Z = 1.70 and 13.10 mm): a drop of
-   CA glue, then the disc, same marked face up at both pauses. Test 0.5 on every rotor.
+2. Print 9 ON halves and 9 OFF halves (`plate_halves_on_3x3_test`, `plate_halves_off_3x3_test`,
+   any two colours). Magnets in: ON halves glue + disc marked face down, OFF halves glue
+   + disc marked face up; check each with a loose disc (test 0.5); then glue each OFF
+   half onto an ON half on its pins (`mechanical/README.md`).
 3. **Measure 5 coils of each value** with calipers (height, body, flange) and the
    multimeter (test R1) and send the numbers: the height sets the board frame later.
 4. Solder two 10 cm leads to each coil you will drive (centre, plus one neighbour),
@@ -37,8 +39,8 @@ the chosen axle, 3 x M3 x 5 screws.
 
 1. Make sure Stage 0's results are in `params.yaml` and the prints are rebuilt
    (`cd mechanical/cad && python3 build.py`).
-2. Print `frame_density_block_4x4` and `plate_rotors_4x4_block`, with the two magnet
-   pauses: glue, then the disc, same marked face up at both pauses.
+2. Print `frame_density_block_4x4` and the 4x4 half plates (`plate_halves_on_4x4_block`,
+   `plate_halves_off_4x4_block`); magnets in and halves glued as for the rig.
 3. **Inspect the board.** Coils straight, flat and all turned the same way, diode
    stripes all the same way within a row, no solder bridges on the TSSOP chips.
    Multimeter: **+5V to GND > 1 kΩ**.
@@ -64,7 +66,8 @@ the chosen axle, 3 x M3 x 5 screws.
 ## B. A 16x16 module
 
 **Parts:** 1 assembled coil PCB, 2 headers, 1 screw terminal, 1 x 1000 µF,
-1 frame, 256 rotors (2 plates), 16 axle rods of 240 mm, 9 x M3 x 5 screws.
+1 frame, 256 rotors (2 ON-half plates + 2 OFF-half plates, magnets in and halves glued),
+16 axle rods of 240 mm, 9 x M3 x 5 screws.
 
 1. **Inspect the PCB.** Look at the coils (straight, flat) and the diode stripes (all the
    same way within a row), and check for solder bridges on the TSSOPs. Multimeter:

@@ -12,7 +12,7 @@ Stages 0-1; its fixes are folded into the tests below.
 | **0. Fit prints + loose-coil rig** | fit coupon, 3x3 frame, 9 rotors, coil base; 2 loose coils on a DRV8833 driver | **~$40** ([first order](first-order.md)) | 1-2 weekends | clearances, **does it flip**, coil value, gap, magnet size, axle, pulse width |
 | **1. First dots** | the 4x4 board, factory-assembled **with the coil Stage 0 picked** | ~$60-75 ([second order](first-order.md#second-order-stages-1-2-the-4x4-boards-about-60-75)) | 1 weekend | the circuit: drivers, diodes, limiter, supply dip; confirms Stage 0's numbers on a board |
 | **2. Density block** | the same 4x4 boards | $0 | 1 weekend | matrix drive, crosstalk in an array, firmware |
-| **3. First module** | one 16x16 4-layer board (factory SMT) + 2 rotor plates + frame | ~$109 (single-module order) | ~2 weekends incl. 18 h printing | everything at scale; a working panel |
+| **3. First module** | one 16x16 4-layer board (factory SMT) + 4 rotor-half plates + frame | ~$109 (single-module order) | ~2 weekends incl. 22 h printing | everything at scale; a working panel |
 | **4. Wall** | 14 more modules in batches of 5, joiners, hangers, 5 V 10 A supply | ~$63-69 per module | months, at your pace | - |
 
 Why the loose-coil rig first: the coil value is the design's biggest unknown (research §4). On
@@ -34,15 +34,16 @@ itself, and coil heating is read as resistance change.
 ### Fit prints (no electronics)
 
 Print `fit_coupon`, then `frame_test_block_3x3`, `coil_base_test_block_3x3` and
-`plate_rotors_3x3_test` (with both magnet pauses) (see `../mechanical/README.md`).
+the rotor halves `plate_halves_on_3x3_test` and `plate_halves_off_3x3_test` (any two
+colours; magnets go in afterwards; see `../mechanical/README.md`).
 
 | test | how | pass |
 |---|---|---|
 | 0.1 axle in rotor | 1 mm rod through each sideways hole of the coupon's thick fin (they print like the rotor bore) | pick the hole where the rod falls through freely: `axle_clear_rotor` |
 | 0.2 axle in wall | same, thin fin (prints like the frame walls) | slides in with light friction: `axle_clear_wall` |
-| 0.3 magnet pocket | drop a 3x1 disc in each pocket | sits flat and doesn't fall out upside down: `magnet_fit` |
-| 0.4 colour split | look at the 9 rotors | the split runs along the side edge, no black on the white face |
-| 0.5 magnets | hold a loose disc (same face out every time) to each rotor's white face, then its black face | on every rotor one face attracts and the other repels, the same way round on all 9. A rotor where both faces act alike has a flipped disc (the printer's steel nozzle can flip one): reprint it |
+| 0.3 magnet tube | drop a 3x1 disc down each half's tube (before gluing) | slides to the bottom and sits flat against the skin: `magnet_fit` |
+| 0.4 halves fit | press an OFF half onto an ON half without glue | the pins go in with light pressure, the colour line is even all round, and the halves don't rock (`pin_fit`) |
+| 0.5 magnets | before the glue sets: a loose disc held marked face down over each half's split face; after gluing: the same disc at each rotor's ON face, then its OFF face | ON halves pull it, OFF halves push it; on every glued rotor one face attracts and the other repels, the same way round on all 9. A wrong one: pull the halves apart and turn the disc |
 | 0.6 free spin | thread rotors into the 3x3 frame on a rod, no coils; flick each one, then push it to the left (away from its stop wall) and flick again | every rotor swings stop to stop and settles at a stop, in both positions (the stop boss must stay in its groove) |
 
 If 0.1-0.3 change a clearance, send it back and the rotor and frame prints are
@@ -81,7 +82,7 @@ Numbered R1-R12 so they don't clash with the board's 1.x tests.
 | R7 crosstalk | centre ON, press "Crosstalk test" (200 neighbour pulses); repeat with centre OFF | centre never moves |
 | R8 gap | repeat R4/R5 with 1.2 mm shims (gap 0.4 mm) and 0.8 mm shims (gap 0.8 mm) | pick the largest gap that still passes R5 (more tolerance) → `coil.gap` |
 | R9 axle | repeat R4 with brass and 18 AWG copper (a 1.75 mm filament axle needs rotors and frame reprinted with `axle_d: 1.75`; optional) | keep the cheapest that changes w0 by < 20 % → `pixel.axle_d` |
-| R10 magnet size | print `plate_rotors_3x3_test_2x1mm`, fill with 2x1 discs, rerun R4-R7 | the sim says 2x1 passes R5 on the 1 mH coil at 5 V, with a quarter of the holding torque. Keep 2x1 if it passes **both** R5 and R6; it is the cheapest fix (no bigger supply). Then set `pixel.magnet_d: 2.0` |
+| R10 magnet size | print `plate_halves_on_3x3_test_2x1mm` and `_off_`, fill with 2x1 discs, rerun R4-R7 | the sim says 2x1 passes R5 on the 1 mH coil at 5 V, with a quarter of the holding torque. Keep 2x1 if it passes **both** R5 and R6; it is the cheapest fix (no bigger supply). Then set `pixel.magnet_d: 2.0` |
 | R11 heating | coil R (power off), then **Heat test** (1200 flips at 4 per second, 5 min), then R again within 10 s | ΔT = (R_after/R_before − 1) / 0.0039; calc ~15-20 K for 1 mH (+0.3-0.4 Ω, readable on the 200 Ω range). Pass < 30 K. The rig has no hardware pulse limiter: stay with it while it runs |
 | R12 9 V (optional) | a **fixed** 9 V PD trigger (measured unloaded first) on the DRV8833 supply, 16 V capacitor, EEP to the ESP32's 3.3 V; repeat R4/R5 with the 1 mH coil | only if R5 failed on every 5 V option: shows whether a 9 V wall supply would fix it |
 
@@ -120,7 +121,7 @@ coil.
 | 1.7 supply dip | "Supply minimum (1 s)" while scenes `all_on` and `all_off` alternate with Coils per pulse = 4 | ≥ 4.5 V at the board. If lower, shorter or thicker supply leads |
 | 1.8 gap (only if R8 left it open) | print `frame_density_block_4x4_gap0.4` and `_gap0.8`, move the rotors over, repeat 1.4/1.5 | pick the largest gap that still passes 1.5 → `coil.gap` |
 | 1.9 axle (only if R9 left it open) | one row each on brass, 18 AWG copper, 1.75 mm filament | keep the cheapest that changes w0 by < 20 % → `pixel.axle_d` |
-| 1.10 magnet size (only if R10 left it open) | two rows of rotors from `plate_rotors_4x4_block_2x1mm` | compare holding (1.6) and the hard flip (1.5) |
+| 1.10 magnet size (only if R10 left it open) | two rows of rotors from `plate_halves_on_4x4_block_2x1mm` / `_off_` | compare holding (1.6) and the hard flip (1.5) |
 | 1.11 heating | coil R across its pads (power off), 5 min of scene `life`, power off and R again within 10 s | ΔT = (R_after/R_before − 1) / 0.0039. Pass < 30 K |
 
 Send back anything that changed; the 16x16 module files are regenerated before
@@ -143,8 +144,8 @@ chosen magnets. Keep `fliphex_block4x4.yaml` (`coil_ohms` set to the measured va
 ## Stage 3: first module (16x16)
 
 Order `electronics/pcb/module_16x16/fab/*` (1-5 boards) as a **4-layer** board (JLCPCB's
-default stackup, 1.6 mm, SMT top side). Print the frame and two
-128-rotor plates, then assemble (`assembly-guide.md`).
+default stackup, 1.6 mm, SMT top side). Print the frame and four 128-half plates (two ON,
+two OFF), put the magnets in and glue the halves, then assemble (`assembly-guide.md`).
 
 | test | pass |
 |---|---|

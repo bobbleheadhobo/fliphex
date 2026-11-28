@@ -20,6 +20,53 @@
   ],
   "height_mm": 13.396253221413659
  },
+ "rotor_halves": {
+  "plates": {
+   "on_3x3_test": {
+    "footprint_mm": [
+     44.99999999999999,
+     43.78875966424097
+    ],
+    "height_mm": 7.9
+   },
+   "off_3x3_test": {
+    "footprint_mm": [
+     44.99999999999999,
+     43.78875966424097
+    ],
+    "height_mm": 6.7
+   },
+   "on_4x4_block": {
+    "footprint_mm": [
+     59.99999999999999,
+     58.38501288565463
+    ],
+    "height_mm": 7.9
+   },
+   "off_4x4_block": {
+    "footprint_mm": [
+     59.99999999999999,
+     58.38501288565463
+    ],
+    "height_mm": 6.7
+   },
+   "on_16x8_half_module": {
+    "footprint_mm": [
+     239.99999999999997,
+     116.77002577130926
+    ],
+    "height_mm": 7.9
+   },
+   "off_16x8_half_module": {
+    "footprint_mm": [
+     239.99999999999997,
+     116.77002577130926
+    ],
+    "height_mm": 6.7
+   }
+  },
+  "magnets": "ON halves: a drop of CA glue in the tube, then the disc MARKED FACE DOWN. OFF halves: glue, then the disc MARKED FACE UP. Check: a loose disc held marked face down over the split face is pulled by every ON half and pushed by every OFF half."
+ },
  "magnet_pause_z_mm": [
   1.55,
   12.95

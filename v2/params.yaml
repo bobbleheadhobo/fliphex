@@ -28,6 +28,13 @@ pixel:
   stop_boss_h: 0.80      # boss height from wall face: 0.4-0.6 into the groove wherever the rotor sits (review fix)
   stop_groove_w: 1.35
   stop_groove_depth: 0.60   # leaves 0.4 mm of end cap; the boss bottoms out before the rotor end meets the wall
+  rotor_style: halves    # "halves": two printed halves (ON face, OFF face), magnets dropped in after printing,
+                         #   halves glued on two pins (decision 30); "one_piece": the older print-pause rotor
+  pin_d: 1.2             # alignment pins on the ON half
+  pin_h: 1.2
+  pin_fit: 0.15          # socket = pin_d + this (a glue fit)                    [measure: first print]
+  pin_y: 3.2             # the two pins sit either side of the axle, so the rotor stays balanced
+  pin_post_d: 2.8        # the posts that carry the pins / sockets
 
 coil:
   part: "CD54-102M (1 mH, 5.5 ohm, unshielded SMD drum)"   # LCSC C2826674 [part, re-check]

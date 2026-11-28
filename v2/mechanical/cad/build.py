@@ -65,6 +65,55 @@ def plate_of_rotors(nx, ny, name, gap=1.2):
     return footprint, hi[2] - lo[2]
 
 
+def half_print_orientation(on_half, off_half, which):
+    """Each half prints face-down on the plate: the ON half turned over (its
+    face is local +z), the OFF half as it is (its face is local -z)."""
+    return on_half.rotate((0, 0, 0), (1, 0, 0), 180) if which == "on" else off_half
+
+
+def plate_of_halves(nx, ny, name, which, gap=1.2):
+    """A plate of one kind of rotor half (single colour: pick any filament)."""
+    on, off = F.rotor_halves()
+    v, t = tess(half_print_orientation(on, off, which))
+    lo, hi = v.min(0), v.max(0)
+    v = v - np.array([(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]])
+    sx, sy = hi[0] - lo[0] + gap, hi[1] - lo[1] + gap
+    objs = []
+    for i in range(nx):
+        for j in range(ny):
+            objs.append(dict(name=f"{which}_half_{i:02d}_{j:02d}",
+                             offset=(128 + (i - (nx - 1) / 2) * sx, 128 + (j - (ny - 1) / 2) * sy, 0),
+                             parts=[dict(name=f"{which.upper()} face half", vertices=v, triangles=t, extruder=1)]))
+    write_3mf(os.path.join(OUT, name + ".3mf"), objs, title=name)
+    return (nx * sx, ny * sy), hi[2] - lo[2]
+
+
+def halves_plates(info, quick):
+    """Two-piece rotor plates (decision 30): ON halves and OFF halves on
+    separate plates, any colour each, no pauses."""
+    info["rotor_halves"] = dict(
+        plates={}, magnets=("ON halves: a drop of CA glue in the tube, then the disc MARKED FACE DOWN. "
+                            "OFF halves: glue, then the disc MARKED FACE UP. Check: a loose disc held marked face "
+                            "down over the split face is pulled by every ON half and pushed by every OFF half."))
+    sets = [(3, 3, "3x3_test"), (4, 4, "4x4_block")] + ([] if quick else [(16, 8, "16x8_half_module")])
+    for nx, ny, tag in sets:
+        for which in ("on", "off"):
+            fp, h = plate_of_halves(nx, ny, f"plate_halves_{which}_{tag}", which)
+            info["rotor_halves"]["plates"][f"{which}_{tag}"] = dict(footprint_mm=fp, height_mm=round(h, 2))
+    if PX.get("magnet_style") == "discs" and PX["magnet_d"] != 2.0:
+        d0, PX["magnet_d"] = PX["magnet_d"], 2.0
+        try:
+            for nx, ny, tag in sets[:2]:
+                for which in ("on", "off"):
+                    plate_of_halves(nx, ny, f"plate_halves_{which}_{tag}_2x1mm", which)
+        finally:
+            PX["magnet_d"] = d0
+    on, off = F.rotor_halves()
+    stl(half_print_orientation(on, off, "on"), "rotor_half_on")
+    stl(half_print_orientation(on, off, "off"), "rotor_half_off")
+    step(on.union(off), "rotor_halves_assembled")
+
+
 def single(shape, name, extruder=1, rotate=None):
     if rotate:
         shape = shape.rotate((0, 0, 0), rotate[0], rotate[1])
@@ -117,7 +166,8 @@ def main(quick=False):
     if not quick:
         fp, h = plate_of_rotors(16, 8, "plate_rotors_16x8_half_module")
         info["rotor_plate_16x8"] = dict(footprint_mm=fp, height_mm=h)
-    # pause heights for magnets (print orientation: white face down, z from the bed)
+    halves_plates(info, quick)
+    # one-piece rotor (fallback): pause heights for magnets (print orientation: white face down, z from the bed)
     ff = D["rotor_flat_to_flat"]
     if PX.get("magnet_style") == "discs":
         pocket_h = PX["magnet_l"] + 0.1
