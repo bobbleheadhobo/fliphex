@@ -453,6 +453,12 @@ def build_board(rows, cols, strip, out):
         y0 = cell_center(c, 0)[1]
         y1 = cell_center(c, rows - 1)[1]
         trk(cx + BUS_COL_X, y0, cx + BUS_COL_X, y1, Bc, 0.6, f"COL{c}")
+    # label keepouts that cover a fixed matrix via protect nothing (that via
+    # sits under the text anyway) and would flag the via in DRC: drop them
+    fixed = [t.GetBoundingBox() for t in b.GetTracks() if t.GetClass() == "PCB_VIA"]
+    for z in list(b.Zones()):
+        if z.GetIsRuleArea() and any(z.GetBoundingBox().Intersects(vb) for vb in fixed):
+            b.Remove(z)
     # GND stitching vias (large boards): tie the F.Cu ground pour islands in
     # each row band to the B.Cu ground plane, so GND needs no routed traces.
     if rows >= 8 and cols >= 8:

@@ -68,7 +68,7 @@ to `max_parallel` across the wall.
 | Pulse | 12-20 ms per flip [sim]; 50-150 mJ per flip |
 | Supply (decision 28) | the owner's **5 V 10 A barrel supply** through a **5 A inline fuse** into J3, from the 4x4 board on; `supply_amps: "10"`. The firmware keeps the coil currents of one pulse under 85 % of `supply_amps`. A 5 V 3 A USB-C charger also works (`supply_amps: "3"`, plus a USB-C breakout with 5.1 k CC resistors) |
 | Wall | the same kind of 5 V 10 A brick, 16 AWG pair along each module row into every J3; `max_parallel: 8-12`, `max_avg_watts` caps average power |
-| Logic | the 595s, gate and buffers run from the same 5 V: 1000 µF per board, a 100 nF within 2 mm of every chip's VCC pin, and 10 µF at the buffer cluster |
+| Logic | the 595s, gate and buffers run from the same 5 V: 1000 µF per board and 10 µF at the buffer cluster. Every chip has its own 100 nF: within 2 mm of its VCC pin on the 4x4 board; on the 16x16 the buffers and gate within 2 mm and the shift registers' 7-9 mm away (turned that way, their outputs can escape the tighter cells), each tied to its pin through the +5V and GND planes |
 | Distribution | **every board is 4 layers: In1 = solid GND plane, In2 = solid +5V plane** (decisions 22 and 27); every GND and +5V pad has its own via, so coil pulses never run through thin tracks. (The first 4x4 board was 2 layers; its +5V tracks dropped ~1 V during a 4-coil pulse, enough to turn on an unselected row) |
 | Protection | none on the board against reversed 5 V: check the polarity before connecting, and keep the inline fuse in the lead. J3 is labelled +5V / GND on the back |
 
@@ -92,7 +92,7 @@ too close to call and you solder one value per board.
 | board | unconnected | copper clearance / shorts | other |
 |---|---:|---:|---|
 | 4x4 density block | **0** | **0** | 134 `lib_footprint_issues` (no library table in this headless setup), 2 silkscreen-at-edge (the screw terminal overhangs the edge), 6 `starved_thermal` (GND pads with fewer pour spokes; each also has its own via to the GND plane) |
-| 16x16 module | **0** | **0** | 199 `lib_footprint_issues` (as above), 9 `starved_thermal` (GND pads with fewer pour spokes; each also has its own via to the GND plane) |
+| 16x16 module | **0** | **0** | 199 `lib_footprint_issues` (as above), 8 `starved_thermal` (GND pads with fewer pour spokes; each also has its own via to the GND plane) |
 
 | 4x4 density block (4 layers), front copper | 16x16 module (4 layers), front copper |
 |---|---|
