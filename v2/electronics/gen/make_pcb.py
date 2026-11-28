@@ -91,6 +91,11 @@ GROUP_LAYOUT = {
     "pwr": [("J3", 0.0, -2.54, 90)], "bulk": [("C1", 0.0, -1.75, 90)],
     "dec": [("C", 0.0, 0.0, 0)],
 }
+# 16x16 (pinwheel) boards keep the registers' outputs (pins 1-7) facing the
+# zone's open end: turned the 4x4 way, the column registers' gate lines could
+# not escape in the 16x16's tighter cells. The 100 nF then sits ~6 mm from
+# VCC pin 16, tied to it through the +5V and GND planes (4x4: within 2 mm).
+REG_WHEEL = [("U", 0.0, -1.3, 90), ("CU", 0.0, 4.2, 0)]
 
 
 def cell_center(c, r):
@@ -221,7 +226,7 @@ def plan(rows, cols, strip):
             continue
         base = slot_of[g]
         kind = g[0]
-        lay = GROUP_LAYOUT[kind]
+        lay = REG_WHEEL if (kind == "reg" and wheel and os.environ.get("FHX_REG_WHEEL", "1") == "1") else GROUP_LAYOUT[kind]
         for (pref, dx, dy, rot) in lay:
             if re.match(pref + r"\d", p.ref) or p.ref == pref:
                 p.pos = (base[0] + dx, base[1] + dy)
