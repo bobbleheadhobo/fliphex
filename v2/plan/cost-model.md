@@ -57,5 +57,4 @@ Hand soldering one module: ~7 h of SMD work (estimate) versus ~$29 of factory as
 | buy magnets in 1,000+ lots | ~30-50 % on the biggest item | storage |
 | LCSC volume tiers (3,000+ coils/diodes per order) | ~20-30 % on coils and diodes | one big order |
 | order boards in a single batch of 15 | ~$90 in fees vs. three batches | money up front |
-| 2-layer module board instead of 4-layer | ~$5/module (estimate) | the generator then leaves a few connections to finish by hand in KiCad, and +5V runs in tracks instead of a plane (decision 22) |
 | 1.75 mm filament axles | ~$1.3/module | slightly more friction (Stage 0 test R9) |

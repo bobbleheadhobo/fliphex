@@ -3,7 +3,7 @@
 ```
 core/        portable C++17 engine (no ESP-IDF): layout, frame encoder, flip engine,
              effects, calibration, scenes, 5x7 font, electrical model of the matrix
-tests/       host tests (15) + dump_bitmap (PCB cross-check)
+tests/       host tests (17) + dump_bitmap (PCB cross-check)
 sim/         flipsim (C++, runs the real core) + serve.py/viewer.html (browser view)
 esphome/     ESPHome external component + configs for the ESP32-S3 (default) and ESP32-C6
 tools/       sync_core.py (core -> component copy), check_bitmap.py (firmware == PCB)
@@ -65,7 +65,7 @@ block, which already prints an HA temperature sensor in an 8 px font.
 
 ```bash
 cmake -S firmware -B firmware/build && cmake --build firmware/build
-./firmware/build/fliphex_tests                           # 15 tests, 0 failures
+./firmware/build/fliphex_tests                           # 17 tests, 0 failures
 python3 firmware/tools/check_bitmap.py firmware/build/dump_bitmap   # PCB wiring == firmware
 cmake -S firmware -B firmware/build-rel -DCMAKE_BUILD_TYPE=Release && cmake --build firmware/build-rel
 python3 firmware/sim/serve.py --grid 5x3                 # open http://127.0.0.1:8080

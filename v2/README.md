@@ -70,7 +70,7 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 |---|---|
 | The solver is sane | [`research/sim/validate.py`](research/sim/validate.py): within 3-5 % of the image method, within 9 % on an iron sphere |
 | Rotor + CD54 flips; disc magnets fix crosstalk; the hard case needs ~335 A·t | simulation only; see [research](research/README.md) |
-| Every coil is addressable both ways with no sneak paths or shoot-through | 15 host tests (`firmware/tests`), plus the electrical model on every simulated pulse |
+| Every coil is addressable both ways with no sneak paths or shoot-through | 17 host tests (`firmware/tests`), plus the electrical model on every simulated pulse |
 | PCB wiring matches firmware bit order | `firmware/tools/check_bitmap.py` |
 | Both PCBs are fully routed: 0 unconnected, 0 clearance/short/edge errors | KiCad DRC reports in `electronics/pcb/*/fab/` (the 16x16 module is 4 layers, decision 22) |
 | ESPHome config and code generation, ESP32-S3 and ESP32-C6 | `esphome config` + `compile --only-generate`, ESPHome 2026.11.1 |
