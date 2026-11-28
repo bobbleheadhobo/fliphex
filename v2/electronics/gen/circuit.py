@@ -20,7 +20,6 @@ Bit numbering MUST match firmware/core/src/layout.cpp module_type_fliphex():
 frame bit b -> register b//8 (0 = first after DATA in), output Q(b%8).
 """
 import math
-import os
 
 LCSC = {
     # value: (footprint, LCSC part, description)   -- re-check stock/price before ordering
@@ -59,10 +58,7 @@ class Part:
 def pinwheel(rows, cols):
     """Large boards spread the drivers over all four edges (two line groups
     of 8 per side), small ones keep rows on the left and columns at the bottom.
-    MUST match firmware/core/src/layout.cpp. (FHX_PINWHEEL=0 turns it off in
-    the generator only, for routing experiments.)"""
-    if os.environ.get("FHX_PINWHEEL") == "0":
-        return False
+    MUST match firmware/core/src/layout.cpp."""
     return rows >= 16 and cols >= 16
 
 

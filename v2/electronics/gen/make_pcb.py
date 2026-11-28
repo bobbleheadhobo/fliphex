@@ -193,13 +193,11 @@ def plan(rows, cols, strip):
     # control cluster (connectors, buffers, gating, limiter): on small boards
     # next to the corner; on large boards a few cells in from it, so the
     # corner keeps room for the row and column drivers and registers that
-    # meet there (FHX_IO_CELL="c,r" overrides)
-    if circuit.pinwheel(rows, cols):
+    # meet there
+    if wheel:
         io_c, io_r = 1, (rows * 5) // 8      # lower left edge: between the chain's ends
     else:
         io_c, io_r = (1, rows - 2) if rows * cols <= 64 else (4, rows - 5)
-    if os.environ.get("FHX_IO_CELL"):
-        io_c, io_r = (int(v) for v in os.environ["FHX_IO_CELL"].split(","))
     io_target = (PX["pitch_x"] * (io_c + 0.5), PX["pitch_y"] * (io_r + 0.5))
     for g in [("jin",), ("jout",), ("pwr",), ("bulk",), ("gate",), ("lim",)] + [("buf", i) for i in range(6)] + [("out", i) for i in range(5)] + [("dec", i) for i in range(16)]:
         slot_of[g] = None
@@ -226,7 +224,7 @@ def plan(rows, cols, strip):
             continue
         base = slot_of[g]
         kind = g[0]
-        lay = REG_WHEEL if (kind == "reg" and wheel and os.environ.get("FHX_REG_WHEEL", "1") == "1") else GROUP_LAYOUT[kind]
+        lay = REG_WHEEL if (kind == "reg" and wheel) else GROUP_LAYOUT[kind]
         for (pref, dx, dy, rot) in lay:
             if re.match(pref + r"\d", p.ref) or p.ref == pref:
                 p.pos = (base[0] + dx, base[1] + dy)
@@ -318,15 +316,6 @@ def add_labels(b, fps, W, Ht):
     text("5 V ONLY", x2 + ux * 5.7, y2 + uy * 5.7, 0.8)
 
 
-def copper_layers(rows, cols):
-    """4 layers with a GND plane (In1) and a +5V plane (In2) for every board
-    (decisions 22 and 27: on 2 layers the 4x4 board's +5V tracks dropped ~1 V
-    during a 4-coil pulse). FHX_LAYERS overrides."""
-    if os.environ.get("FHX_LAYERS"):
-        return int(os.environ["FHX_LAYERS"])
-    return 4
-
-
 def build_board(rows, cols, strip, out):
     make_coil_footprint()
     parts, nets, info, holes = plan(rows, cols, strip)
@@ -334,9 +323,11 @@ def build_board(rows, cols, strip, out):
     Ht = H + strip
     b = pcbnew.BOARD()
     ds = b.GetDesignSettings()
-    nlay = copper_layers(rows, cols)
-    ds.SetCopperLayerCount(nlay)
-    b.SetCopperLayerCount(nlay)
+    # 4 layers, In1 = GND plane, In2 = +5V plane, for every board (decisions 22
+    # and 27: on 2 layers the 4x4 board's +5V tracks dropped ~1 V during a
+    # 4-coil pulse, enough to turn on an unselected row)
+    ds.SetCopperLayerCount(4)
+    b.SetCopperLayerCount(4)
     ds.m_TrackMinWidth = mm(0.15)
     ds.m_ViasMinSize = mm(0.5)
     ds.m_MinClearance = mm(0.15)
@@ -474,19 +465,18 @@ def build_board(rows, cols, strip, out):
 def add_ground(b):
     gnd = b.FindNet("GND")
     bb = b.GetBoardEdgesBoundingBox()
-    if b.GetCopperLayerCount() >= 4:
-        # solid planes: GND on In1, +5V on In2 (every GND/+5V pad gets a via)
-        for layer, n in ((pcbnew.In1_Cu, "GND"), (pcbnew.In2_Cu, "+5V")):
-            z = pcbnew.ZONE(b)
-            z.SetLayer(layer); z.SetNet(b.FindNet(n))
-            z.SetLocalClearance(mm(0.3)); z.SetMinThickness(mm(0.25))
-            z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
-            z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
-            ol = z.Outline()
-            ol.NewOutline()
-            for (x, y) in [(bb.GetLeft(), bb.GetTop()), (bb.GetRight(), bb.GetTop()), (bb.GetRight(), bb.GetBottom()), (bb.GetLeft(), bb.GetBottom())]:
-                ol.Append(x, y)
-            b.Add(z)
+    # solid planes: GND on In1, +5V on In2 (every GND/+5V pad gets a via)
+    for layer, n in ((pcbnew.In1_Cu, "GND"), (pcbnew.In2_Cu, "+5V")):
+        z = pcbnew.ZONE(b)
+        z.SetLayer(layer); z.SetNet(b.FindNet(n))
+        z.SetLocalClearance(mm(0.3)); z.SetMinThickness(mm(0.25))
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+        z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+        ol = z.Outline()
+        ol.NewOutline()
+        for (x, y) in [(bb.GetLeft(), bb.GetTop()), (bb.GetRight(), bb.GetTop()), (bb.GetRight(), bb.GetBottom()), (bb.GetLeft(), bb.GetBottom())]:
+            ol.Append(x, y)
+        b.Add(z)
     for layer in (pcbnew.B_Cu, pcbnew.F_Cu):
         z = pcbnew.ZONE(b)
         z.SetLayer(layer); z.SetNet(gnd)

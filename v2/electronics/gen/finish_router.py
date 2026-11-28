@@ -13,7 +13,7 @@ import numpy as np  # noqa: E402
 from scipy.ndimage import binary_dilation  # noqa: E402
 
 RES = 0.1            # mm per grid cell
-W_TRACK = float(os.environ.get("FHX_WTRACK", 0.15))  # signal tracks (board minimum 0.15)
+W_TRACK = 0.15       # signal tracks (board minimum 0.15)
 CLEAR = 0.2
 VIA_D, VIA_DRILL = 0.6, 0.3
 EDGE = 0.5
@@ -21,13 +21,13 @@ HOLE_GAP = 0.3       # hole-to-hole (board rule 0.25) plus grid margin
 MARGIN = 0.01        # grid steps along straight obstacle edges never cut closer than their
                      # end cells; 0.05 here closed every TSSOP pin escape (0/12 vs 12/12)
 VIA_GAP = 8          # cells between two layer changes of one route
-LOCAL = float(os.environ.get("FHX_LOCAL", 8.0))   # mm: shorter connections go first, shortest first
+LOCAL = 8.0          # mm: shorter connections go first, shortest first
 RIP_PENALTY = 30.0   # rip-up: extra cost per cell crossing a movable route (3 mm of detour)
 HIST_INC = 8.0       # added to a cell's history each time a rip-up path fights over it
                      # (PathFinder-style: contested cells get dearer for every later route)
-NET_WIDTH = {"+5V": [float(w) for w in os.environ.get("FHX_PWR_WIDTHS", "0.6,0.4,0.3").split(",") if w]}
+NET_WIDTH = {"+5V": [0.6, 0.4, 0.3]}
                      # power: widest that fits, W_TRACK as a last resort
-RIP_MARGINS = [float(m) for m in os.environ.get("FHX_RIP_MARGINS", "6,20").split(",")]
+RIP_MARGINS = [6.0, 20.0]   # rip-up search windows (mm around the pair)
 mm = pcbnew.FromMM
 GRAVEYARD = []       # removed board items, kept alive (see rip_and_route)
 to_mm = pcbnew.ToMM

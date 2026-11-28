@@ -215,19 +215,16 @@ python3 schematic.py                                                            
 `make_pcb.py` places the parts (pixels on a fixed grid, drivers packed into each
 cell's free "left zone", registers next to their drivers, the control cluster a few
 cells in from the bottom-left corner), pre-routes and locks the coil matrix, and
-pours GND on both layers. Then it routes the rest:
-
-- **Both boards (4 layers):** `finish_router.py` alone (the 4x4 board takes ~2 min).
-  The back-side labels carry via keepouts, so no via hole lands in their text.
-- **16x16 board:** `finish_router.py` alone. Freerouting needed ~50 min per
-  pass on this board and still left most of it unrouted (decision 19). First every
-  GND and +5V pad gets its own locked via into its plane; then the A* router routes
-  the signals on the outer layers: short local hops first, then the longest
-  connections, rip-up and re-route with a crossing penalty and PathFinder-style
-  history costs, and a repair pass for clearance errors. Signal tracks are 0.15 mm
-  (board minimum 0.15 mm). It took 10 rounds (~4 h on this machine) to reach zero.
-  On 2 layers (`FHX_LAYERS=2`) the same router gets to a handful of open connections
-  but not to zero (decision 22).
+pours GND on the outer layers and the GND and +5V planes inside. Then
+`finish_router.py` (the project's own A* router) routes the rest; Freerouting needed
+~50 min per pass on the 16x16 board and still left most of it unrouted (decision 19).
+First every GND and +5V pad gets its own locked via into its plane; then the router
+routes the signals on the outer layers: short local hops first, then the longest
+connections, rip-up and re-route with a crossing penalty and PathFinder-style history
+costs, and a repair pass for clearance errors. Signal tracks are 0.15 mm (the board
+minimum). The back-side labels carry via keepouts, so no via hole lands in their text.
+The 4x4 board takes ~2 min; the 16x16 took 10 rounds (~4 h on this machine) to reach
+zero.
 
 Every number comes from `../params.yaml` (pitch, coil offset, hole cells), so the PCB
 stays aligned with the CAD frame.
