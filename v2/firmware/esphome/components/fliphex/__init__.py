@@ -6,6 +6,6 @@
       - platform: fliphex
         ...
 The flip engine (diffing, effects, batching, calibration) is the portable
-C++ core in firmware/core, copied into ./core by tools/sync_core.py.
+C++ core in firmware/core, copied in as the fhx_* files by tools/sync_core.py.
 """
 CODEOWNERS = []

@@ -9,9 +9,9 @@ namespace fliphex {
 
 // Electrical description of one module board type. Each module has R rows
 // and C columns of coils. Every line driver is one bit in the module's shift
-// register frame (bits counted from the start of the module's frame, bit 0 =
-// first bit of the first byte = Q7 of that module's first 74HC595, i.e. the
-// register nearest the module's DATA input).
+// register frame: frame bit b is bit (b % 8) of byte b / 8, which lands on
+// output Q(b % 8) of the module's register b / 8 (register 0 is the one
+// nearest the module's DATA input).
 //   col_h[c]  : column c high-side switch   (SET polarity group)
 //   row_set[r]: row r set line low-side      (SET polarity group)
 //   col_l[c]  : column c low-side switch     (RESET polarity group)
@@ -29,8 +29,9 @@ struct ModuleType {
   float coil_ohms = 5.5f;
 };
 
-// The standard 16x16 board (v2/electronics). Bit map must match the PCB
-// generator (electronics/gen/netlist.py: shift_bits()).
+// The Fliphex board of any size (v2/electronics). The bit map must match the
+// PCB generator (electronics/gen/circuit.py: shift_bits()); tools/check_bitmap.py
+// checks it.
 ModuleType module_type_fliphex(uint8_t rows, uint8_t cols);
 
 struct ModulePlacement {

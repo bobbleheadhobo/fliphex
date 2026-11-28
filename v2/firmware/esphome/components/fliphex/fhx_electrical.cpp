@@ -8,16 +8,12 @@ namespace fliphex {
 namespace {
 enum Drive : uint8_t { Z = 0, H = 1, L = 2, SHORT = 3 };
 
-bool raw_bit(const std::vector<uint8_t>& f, size_t off, uint16_t b) {
-  return f[off + b / 8] & (1u << (b % 8));
-}
-const ModuleType* g_t = nullptr;  // set per module below
-// switch state = bit XOR active-low
-bool bit(const std::vector<uint8_t>& f, size_t off, uint16_t b) {
-  bool v = raw_bit(f, off, b);
-  if (g_t)
-    for (uint16_t al : g_t->active_low)
-      if (al == b) return !v;
+// switch state of frame bit b of a module of type t: the bit, inverted for
+// its active-low (P-FET) bits
+bool bit(const std::vector<uint8_t>& f, size_t off, const ModuleType& t, uint16_t b) {
+  const bool v = f[off + b / 8] & (1u << (b % 8));
+  for (uint16_t al : t.active_low)
+    if (al == b) return !v;
   return v;
 }
 }  // namespace
@@ -30,21 +26,20 @@ PulseResult evaluate_pulse(const Layout& layout, const std::vector<uint8_t>& fra
     const auto& t = layout.types[layout.modules[mi].type];
     const size_t off = layout.frame_offset(uint16_t(mi));
     const int R = t.rows, C = t.cols;
-    g_t = &t;
     bool any = false;  // fast path: an idle module cannot conduct
-    for (uint16_t b = 0; b < t.frame_bytes * 8 && !any; ++b) any |= bit(frame, off, b);
+    for (uint16_t b = 0; b < t.frame_bytes * 8 && !any; ++b) any |= bit(frame, off, t, b);
     if (!any) continue;
     // hardware: only the group selected by POL has its /OE asserted
     std::vector<uint8_t> col(C, Z), set(R, Z), rst(R, Z);
     for (int c = 0; c < C; ++c) {
-      bool h = polarity_set && bit(frame, off, t.col_h[c]);
-      bool l = !polarity_set && bit(frame, off, t.col_l[c]);
+      bool h = polarity_set && bit(frame, off, t, t.col_h[c]);
+      bool l = !polarity_set && bit(frame, off, t, t.col_l[c]);
       col[c] = h && l ? SHORT : h ? H : l ? L : Z;
       if (col[c] == SHORT) res.errors.push_back("module " + std::to_string(mi) + " col " + std::to_string(c) + " shoot-through");
     }
     for (int r = 0; r < R; ++r) {
-      set[r] = (polarity_set && bit(frame, off, t.row_set[r])) ? L : Z;
-      rst[r] = (!polarity_set && bit(frame, off, t.row_rst[r])) ? H : Z;
+      set[r] = (polarity_set && bit(frame, off, t, t.row_set[r])) ? L : Z;
+      rst[r] = (!polarity_set && bit(frame, off, t, t.row_rst[r])) ? H : Z;
     }
     // graph: nodes 0..C-1 col, C..C+R-1 set, C+R..C+2R-1 rst, then pixel nodes
     const int NC = 0, NS = C, NR = C + R, NP = C + 2 * R, N = NP + R * C;

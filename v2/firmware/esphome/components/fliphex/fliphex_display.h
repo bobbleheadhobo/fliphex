@@ -1,6 +1,6 @@
 #pragma once
-// ESPHome glue for the Fliphex flip-dot wall. The portable engine lives in
-// ./core (copied from firmware/core by tools/sync_core.py).
+// ESPHome glue for the Fliphex flip-dot wall. The portable engine is in the
+// fhx_* files (copied from firmware/core by tools/sync_core.py; edit core/).
 #include <memory>
 #include <string>
 #include <vector>
@@ -94,7 +94,7 @@ class FliphexDisplay : public display::DisplayBuffer {
   int rows_{16}, cols_{16};
   float pulse_ms_{16}, supply_v_{5}, coil_ohms_{5.5f}, supply_a_{3.0f};
   int max_parallel_{8}, max_per_module_{4};
-  bool invert_{false}, quiet_{false};
+  bool invert_{false};
   std::string start_scene_{"clock"}, scene_name_;
 
   GpioBus bus_;

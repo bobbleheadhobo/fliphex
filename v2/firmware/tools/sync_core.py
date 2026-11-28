@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Copy the portable core (firmware/core) into the ESPHome component as a flat
-folder (esphome/components/fliphex/fliphex_core) with include paths
+"""Copy the portable core (firmware/core) into the ESPHome component as flat
+fhx_*.h / fhx_*.cpp files next to fliphex_display.*, with include paths
 rewritten. Run after changing core; `--check` fails if the copy is stale."""
 import os, re, sys
 

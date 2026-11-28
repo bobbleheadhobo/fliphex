@@ -283,8 +283,7 @@ void FliphexDisplay::save_calibration() {
 
 void FliphexDisplay::set_quiet(bool q) {
   Lock l(mutex_);
-  quiet_ = q;
-  // quiet: one coil at a time, slower frames, random order (a gentle patter)
+  // quiet: one coil at a time and slower frames (a gentle patter)
   engine_->config().max_parallel = q ? 1 : max_parallel_;
   player_->min_frame_ms = q ? 4000 : 0;
 }

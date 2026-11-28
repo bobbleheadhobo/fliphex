@@ -51,7 +51,6 @@ class Life : public Scene {
     out = cur_;
     return 600;
   }
-  FlipOrder preferred_order() const override { return FlipOrder::Fastest; }
 
  private:
   void seed_board() {
@@ -79,7 +78,6 @@ class Waves : public Scene {
       }
     return 250;
   }
-  FlipOrder preferred_order() const override { return FlipOrder::Fastest; }
 };
 
 // ---------------------------------------------------------------- Plasma
@@ -120,7 +118,6 @@ class Ripple : public Scene {
     }
     return 200;
   }
-  FlipOrder preferred_order() const override { return FlipOrder::Fastest; }
 
  private:
   struct Drop { float x, y; uint32_t t0; };
@@ -150,7 +147,6 @@ class Rain : public Scene {
     }
     return 120;
   }
-  FlipOrder preferred_order() const override { return FlipOrder::Fastest; }
 
  private:
   std::vector<int> head_, len_;
@@ -175,7 +171,6 @@ class Text : public Scene {
     offset_ = (offset_ + scale) % (tw + w_);
     return 150;
   }
-  FlipOrder preferred_order() const override { return FlipOrder::Fastest; }
 
  private:
   std::string text_ = "FLIPHEX";
@@ -262,7 +257,6 @@ class Checker : public Scene {
       for (int x = 0; x < w_; ++x) out.set(x, y, ((x + y) & 1) ^ phase_);
     return 3000;
   }
-  FlipOrder preferred_order() const override { return FlipOrder::Fastest; }
 
  private:
   bool phase_ = false;
@@ -319,28 +313,33 @@ class Gauge : public Scene {
   std::string label_ = "VALUE";
 };
 
+template <class T>
+std::unique_ptr<Scene> make() { return std::unique_ptr<Scene>(new T()); }
+
+// every scene, in menu order: scene_names() and make_scene() both read this
+const struct {
+  const char* name;
+  std::unique_ptr<Scene> (*make)();
+} kScenes[] = {
+    {"life", make<Life>},     {"waves", make<Waves>},   {"plasma", make<Plasma>},
+    {"ripple", make<Ripple>}, {"rain", make<Rain>},     {"text", make<Text>},
+    {"clock", make<Clock>},   {"bounce", make<Bounce>}, {"lava", make<Lava>},
+    {"checker", make<Checker>}, {"image", make<Image>}, {"gauge", make<Gauge>},
+    {"all_on", [] { return std::unique_ptr<Scene>(new Solid(true)); }},
+    {"all_off", [] { return std::unique_ptr<Scene>(new Solid(false)); }},
+};
+
 }  // namespace
 
 std::vector<std::string> scene_names() {
-  return {"life", "waves", "plasma", "ripple", "rain", "text", "clock", "bounce", "lava",
-          "checker", "image", "gauge", "all_on", "all_off"};
+  std::vector<std::string> v;
+  for (const auto& s : kScenes) v.push_back(s.name);
+  return v;
 }
 
 std::unique_ptr<Scene> make_scene(const std::string& n) {
-  if (n == "life") return std::unique_ptr<Scene>(new Life());
-  if (n == "waves") return std::unique_ptr<Scene>(new Waves());
-  if (n == "plasma") return std::unique_ptr<Scene>(new Plasma());
-  if (n == "ripple") return std::unique_ptr<Scene>(new Ripple());
-  if (n == "rain") return std::unique_ptr<Scene>(new Rain());
-  if (n == "text") return std::unique_ptr<Scene>(new Text());
-  if (n == "clock") return std::unique_ptr<Scene>(new Clock());
-  if (n == "bounce") return std::unique_ptr<Scene>(new Bounce());
-  if (n == "lava") return std::unique_ptr<Scene>(new Lava());
-  if (n == "checker") return std::unique_ptr<Scene>(new Checker());
-  if (n == "image") return std::unique_ptr<Scene>(new Image());
-  if (n == "gauge") return std::unique_ptr<Scene>(new Gauge());
-  if (n == "all_on") return std::unique_ptr<Scene>(new Solid(true));
-  if (n == "all_off") return std::unique_ptr<Scene>(new Solid(false));
+  for (const auto& s : kScenes)
+    if (n == s.name) return s.make();
   return nullptr;
 }
 
