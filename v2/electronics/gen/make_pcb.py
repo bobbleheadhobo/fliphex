@@ -77,11 +77,16 @@ GROUP_LAYOUT = {
     # in line with the horizontal channel through the pixel cells (the old
     # four-high stack closed it at every column driver)
     "col": [("QH", -0.85, -3.85, 0), ("RH", 2.0, -3.85, 90), ("QL", -0.85, -0.05, 0), ("RL", 2.0, -0.05, 90)],
-    "reg": [("U", 0.0, -1.3, 90), ("CU", 0.0, 4.2, 0)],
-    "buf": [("UB", 0.0, -1.6, 0), ("RP", 0.0, 1.6, 0)],
+    # every chip's 100 nF sits next to its VCC pin (the chips are turned so the
+    # VCC pin faces the free end of the zone; decap_orient() turns each cap so
+    # its +5V pad faces that pin)
+    # (the 595's cap sits under VCC pin 16, clear of pin 15's escape)
+    "reg": [("U", -0.2, -1.3, 270), ("CU", 2.35, 4.15, 90)],
+    "buf": [("UB", -0.85, -0.73, 0), ("CB", 1.95, -1.13, 90), ("RP", -0.8, 1.72, 0)],
     "out": [("RO", 0.0, 0.0, 0)],
-    "gate": [("UG", 0.0, -1.4, 90), ("CG", 0.0, 3.9, 0)],
-    "lim": [("CL", 0.0, -3.0, 0), ("RLIM", 0.0, -0.5, 0), ("DLIM", 0.0, 2.6, 0)],
+    "gate": [("UG", 0.0, -1.4, 270), ("CG", 1.75, 4.0, 90)],
+    "lim": [("RLS", 0.0, -4.9, 0), ("CL1", 0.0, -3.0, 0), ("RLIM", 0.0, -0.5, 0), ("DLIM", 0.0, 2.6, 0),
+            ("CL2", 0.0, 4.75, 0)],
     "jin": [("J1", -1.27, -3.81, 0)], "jout": [("J2", -1.27, -3.81, 0)],
     "pwr": [("J3", 0.0, -2.54, 90)], "bulk": [("C1", 0.0, -1.75, 90)],
     "dec": [("C", 0.0, 0.0, 0)],
@@ -200,8 +205,8 @@ def plan(rows, cols, strip):
         slot_of[g] = take_any(io_target)
     for i in range(0, 6, 2):
         c = take_any(io_target)
-        slot_of[("buf", i)] = (c[0], c[1] - 2.85)
-        slot_of[("buf", i + 1)] = (c[0], c[1] + 2.85)
+        slot_of[("buf", i)] = (c[0], c[1] - 2.6)
+        slot_of[("buf", i + 1)] = (c[0], c[1] + 2.6)
     c = take_any(io_target)
     for i in range(5):
         slot_of[("out", i)] = (c[0], c[1] - 4.4 + 2.2 * i)
@@ -228,12 +233,93 @@ def plan(rows, cols, strip):
 
 
 # ------------------------------------------------------------- board build
+def _pad(f, num):
+    for pd in f.Pads():
+        if pd.GetNumber() == str(num):
+            return pd
+    raise KeyError(num)
+
+
+def _xy(item):
+    p = item.GetPosition()
+    return pcbnew.ToMM(p.x), pcbnew.ToMM(p.y)
+
+
+def decap_orient(fps):
+    """Turn each 100 nF so its +5V pad is the one nearest its chip's VCC pin."""
+    pairs = [(r, "U" + r[2:], 16) for r in fps if re.match(r"CU\d", r)]
+    pairs += [(r, "UB" + r[2:], 5) for r in fps if re.match(r"CB\d", r)]
+    pairs += [("CG1", "UG1", 14)] if "CG1" in fps else []   # (CL2, the cluster's 10 uF, has no single pin)
+    for cap, ic, pin in pairs:
+        c, vcc = fps[cap], _xy(_pad(fps[ic], pin))
+        def dist():
+            x, y = _xy(_pad(c, 1))
+            return math.hypot(x - vcc[0], y - vcc[1])
+        d0 = dist()
+        c.SetOrientationDegrees(c.GetOrientationDegrees() + 180)
+        if dist() > d0:
+            c.SetOrientationDegrees(c.GetOrientationDegrees() + 180)
+
+
+def add_labels(b, fps, W, Ht):
+    """Back-side silkscreen (the side you solder and wire on): IN/OUT on the
+    two headers with every pin's signal, +5V/GND at the power terminal, and a
+    title. Mirrored so it reads correctly from the back."""
+    def keepout(x0, y0, x1, y1):
+        z = pcbnew.ZONE(b)
+        z.SetIsRuleArea(True)
+        z.SetLayer(pcbnew.B_Cu)
+        z.SetDoNotAllowVias(True); z.SetDoNotAllowTracks(False)
+        z.SetDoNotAllowCopperPour(False); z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
+        ol = z.Outline()
+        ol.NewOutline()
+        for (x, y) in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
+            ol.Append(mm(x), mm(y))
+        b.Add(z)
+
+    def text(s, x, y, size=0.8):
+        # keep vias out from under the text so it stays legible (tracks are fine)
+        w = 1.0 * size * len(s) + 0.3
+        keepout(x - w / 2, y - size / 2 - 0.25, x + w / 2, y + size / 2 + 0.25)
+        t = pcbnew.PCB_TEXT(b)
+        t.SetText(s)
+        t.SetLayer(pcbnew.B_SilkS)
+        t.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
+        t.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size)))
+        t.SetTextThickness(mm(0.15 if size < 1.0 else 0.2))
+        t.SetMirrored(True)
+        b.Add(t)
+    names = {p: n.strip("{}") for p, n in circuit.HDR_PINS.items()}
+    width = lambda s, size: 1.0 * size * len(s) + 0.3     # stroke-font box, generous
+    for ref, title in (("J1", "J1 IN (ESP32)"), ("J2", "J2 OUT (next)")):
+        f = fps[ref]
+        pads = [(int(pd.GetNumber()),) + _xy(pd) for pd in f.Pads()]
+        cx = sum(p[1] for p in pads) / len(pads)
+        top = min(p[2] for p in pads)
+        for num, x, y in pads:
+            side = -1 if x < cx else 1
+            # clear of the header's silk outline (1.33 mm outside the pin)
+            text(names[num], x + side * (1.33 + 0.3 + width(names[num], 0.8) / 2), y)
+        text(title, cx, top - 2.8, 1.0)
+    # power terminal: labels beyond the ends of its pad row (outside its body)
+    f = fps["J3"]
+    pads = {int(pd.GetNumber()): _xy(pd) for pd in f.Pads()}
+    (x1, y1), (x2, y2) = pads[1], pads[2]
+    ux, uy = x2 - x1, y2 - y1
+    L = math.hypot(ux, uy)
+    ux, uy = ux / L, uy / L
+    text("+5V", x1 - ux * 4.0, y1 - uy * 4.0, 1.0)
+    text("GND", x2 + ux * 4.0, y2 + uy * 4.0, 1.0)
+    text("5 V ONLY", x2 + ux * 5.7, y2 + uy * 5.7, 0.8)
+
+
 def copper_layers(rows, cols):
-    """2 layers for small boards; the 16x16 module is 4 layers with a GND plane
-    (In1) and a +5V plane (In2), see decision 22. FHX_LAYERS overrides."""
+    """4 layers with a GND plane (In1) and a +5V plane (In2) for every board
+    (decisions 22 and 27: on 2 layers the 4x4 board's +5V tracks dropped ~1 V
+    during a 4-coil pulse). FHX_LAYERS overrides."""
     if os.environ.get("FHX_LAYERS"):
         return int(os.environ["FHX_LAYERS"])
-    return 4 if rows * cols > 64 else 2
+    return 4
 
 
 def build_board(rows, cols, strip, out):
@@ -314,6 +400,8 @@ def build_board(rows, cols, strip, out):
         lc = circuit.LCSC[p.kind][1]
         if lc:
             f.SetField("LCSC", lc) if hasattr(f, "SetField") else None
+    decap_orient(fps)
+    add_labels(b, fps, W, Ht)
     # mounting holes
     hx, hy = PM.CELL["hole"]
     for (c, r) in holes:
@@ -603,7 +691,7 @@ if __name__ == "__main__":
     placed = a.out + "_placed.kicad_pcb"
     if a.stage in ("place", "all"):
         build_board(a.rows, a.cols, a.strip, a.out + "_placed")
-    router = a.router if a.router != "auto" else ("astar" if a.rows * a.cols > 64 else "freerouting")
+    router = a.router if a.router != "auto" else ("astar" if copper_layers(a.rows, a.cols) >= 4 else "freerouting")
     if a.stage == "all" and router == "astar":
         # Freerouting needs ~50 min per pass on the 16x16 board and leaves most of it
         # unrouted; the board's connections are short and local, which suits a

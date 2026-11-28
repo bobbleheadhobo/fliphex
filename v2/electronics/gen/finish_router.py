@@ -160,6 +160,14 @@ class Grid:
                     self.holes.append((to_mm(pp.x), to_mm(pp.y), to_mm(max(pad.GetDrillSizeX(), pad.GetDrillSizeY()))))
                 self.add(pad.GetNetname(), ("box", tuple(layers), to_mm(bbx.GetLeft()), to_mm(bbx.GetTop()),
                                             to_mm(bbx.GetRight()), to_mm(bbx.GetBottom())))
+        # via keepouts (rule areas over the back-side labels): tracks may pass
+        # under the text, vias may not (their holes would eat the letters)
+        self.via_keepouts = []
+        for z in board.Zones():
+            if z.GetIsRuleArea() and z.GetDoNotAllowVias():
+                bbx = z.GetBoundingBox()
+                self.via_keepouts.append((to_mm(bbx.GetLeft()), to_mm(bbx.GetTop()),
+                                          to_mm(bbx.GetRight()), to_mm(bbx.GetBottom())))
 
         if not fixed_only:
             self.rebuild_routes(board)
@@ -320,6 +328,11 @@ class Grid:
                 ja, jb = np.searchsorted(Y, hy - r), np.searchsorted(Y, hy + r)
                 xx2, yy2 = np.meshgrid(X[ia:ib], Y[ja:jb])
                 viabad[ja:jb, ia:ib] |= (xx2 - hx) ** 2 + (yy2 - hy) ** 2 <= r * r
+        r = VIA_D / 2 + CLEAR
+        for xa, ya, xb, yb in getattr(self, "via_keepouts", ()):
+            ia, ib = np.searchsorted(X, xa - r), np.searchsorted(X, xb + r)
+            ja, jb = np.searchsorted(Y, ya - r), np.searchsorted(Y, yb + r)
+            viabad[ja:jb, ia:ib] = True
 
 
 def astar(blk, viabad, starts, goals, limit=4_000_000, pen=None):

@@ -66,16 +66,17 @@ to `max_parallel` across the wall.
 |---|---|
 | Coil current | ~0.79 A per coil with CD54 1 mH (5.5 Ω) at 5 V [calc]; ~1.5 A (470 µH), ~2 A (330 µH) |
 | Pulse | 12-20 ms per flip [sim]; 50-150 mJ per flip |
-| First module | any **5 V 3 A USB-C charger** + a $1 USB-C breakout into J3; `max_parallel: 3-4` |
-| Wall | **5 V 10 A** brick, 16 AWG pair along each module row into every J3; `max_parallel: 8-12`, `max_avg_watts` caps average power |
-| Logic | the 595s and buffers run from the same 5 V; 1000 µF + 100 nF per IC ride through the pulses |
-| Distribution | **16x16 board: 4 layers, In1 = solid GND plane, In2 = solid +5V plane**; every GND and +5V pad has its own via, so coil pulses never run through thin tracks. The 4x4 block is 2-layer (GND pours, +5V tracks ≥ 0.19 mm, short runs) |
+| Supply (decision 28) | the owner's **5 V 10 A barrel supply** through a **5 A inline fuse** into J3, from the 4x4 board on; `supply_amps: "10"`. The firmware keeps the coil currents of one pulse under 85 % of `supply_amps`. A 5 V 3 A USB-C charger also works (`supply_amps: "3"`, plus a USB-C breakout with 5.1 k CC resistors) |
+| Wall | the same kind of 5 V 10 A brick, 16 AWG pair along each module row into every J3; `max_parallel: 8-12`, `max_avg_watts` caps average power |
+| Logic | the 595s, gate and buffers run from the same 5 V: 1000 µF per board, a 100 nF within 2 mm of every chip's VCC pin, and 10 µF at the buffer cluster |
+| Distribution | **every board is 4 layers: In1 = solid GND plane, In2 = solid +5V plane** (decisions 22 and 27); every GND and +5V pad has its own via, so coil pulses never run through thin tracks. (The first 4x4 board was 2 layers; its +5V tracks dropped ~1 V during a 4-coil pulse, enough to turn on an unselected row) |
+| Protection | none on the board against reversed 5 V: check the polarity before connecting, and keep the inline fuse in the lead. J3 is labelled +5V / GND on the back |
 
 ## Boards and fabrication files
 
 | board | size | purpose | status |
 |---|---|---|---|
-| `pcb/block_4x4/` | 60 x 98 mm (cells + 38 mm strip) | Stages 1-2 (first dots, density block); fits the "≤100x100" price; same circuit as the module | generated, routed, DRC below |
+| `pcb/block_4x4/` | 60 x 98 mm (cells + 38 mm strip), **4 layers** | Stages 1-2 (first dots, density block); fits the "≤100x100" price; same circuit as the module | generated, routed, DRC below |
 | `pcb/module_16x16/` | 239.7 x 239.7 mm, **4 layers** | the wall module | generated, routed, DRC below |
 
 Each board folder has the KiCad files (`*.kicad_pcb`, open in KiCad 7+) and `fab/`:
@@ -90,10 +91,10 @@ too close to call and you solder one value per board.
 
 | board | unconnected | copper clearance / shorts | other |
 |---|---:|---:|---|
-| 4x4 density block | **0** | **0** | 126 `lib_footprint_issues` (no library table in this headless setup), 2 silkscreen-at-edge, 1 `starved_thermal` (a GND pad with fewer pour spokes; still connected) |
+| 4x4 density block | **0** | **0** | 134 `lib_footprint_issues` (no library table in this headless setup), 2 silkscreen-at-edge (the screw terminal overhangs the edge), 6 `starved_thermal` (GND pads with fewer pour spokes; each also has its own via to the GND plane) |
 | 16x16 module | **0** | **0** | 199 `lib_footprint_issues` (as above), 9 `starved_thermal` (GND pads with fewer pour spokes; each also has its own via to the GND plane) |
 
-| 4x4 density block (2 layers) | 16x16 module (4 layers), front copper |
+| 4x4 density block (4 layers), front copper | 16x16 module (4 layers), front copper |
 |---|---|
 | ![4x4 board, front copper](pcb/block_4x4/fab/fliphex_block_front.png) | ![16x16 board, front copper](pcb/module_16x16/fab/fliphex_module_front.png) |
 <!-- /DRC -->
@@ -104,22 +105,29 @@ too close to call and you solder one value per board.
    comes from the typical CD54 drawing. Compare it with the datasheet of the exact
    LCSC part you order.
 2. In JLCPCB's assembly preview, check the rotation of SOT-23, SOT-23-5 and TSSOP
-   parts. Pin 1 of each 74HC595 must match the dot on the silkscreen.
+   parts (pin 1 of each 74HC595 must match the dot on the silkscreen), **every diode's
+   cathode band** (a reversed KS/KR clamp shorts +5V to GND through its MOSFET on the
+   first pulse; `fab.py` applies no rotation correction to SOD-123), and that all coils
+   face the same way (a coil turned 180° flips its dot the wrong way).
 3. Every BOM line has an LCSC number from 2025-26 listings (the 74HC132PW,118 is
    C8135, with ~2,000 in stock at one snapshot). Check stock at upload and swap in
    a same-package part if one has run out.
 4. JLCPCB's capabilities page lists economic assembly for single boards up to
    470 x 500 mm (panels up to 250 x 250 mm). The 239.7 mm module board fits as a
    single board, so don't panelise it.
-5. **Order the module board as 4 layers** (the gerber zip has `In1_Cu` = GND plane and
-   `In2_Cu` = +5V plane; JLCPCB's default 4-layer stackup is fine). Its price is the
-   least certain number in the cost model (estimated ~$10/board, about twice a 2-layer
-   board): get the quote before ordering. Minimum track 0.15 mm, via 0.6/0.3 mm, both
-   within JLCPCB's standard capabilities.
+5. **Order both boards as 4 layers** (the gerber zips have `In1_Cu` = GND plane and
+   `In2_Cu` = +5V plane; JLCPCB's default 4-layer stackup is fine; "tented" vias keep the
+   back labels intact). The 4-layer price is the least certain number in the cost model
+   (estimated ~$10 per module board, about twice a 2-layer board): get the quote before
+   ordering. Minimum track 0.15 mm, via 0.6/0.3 mm, both within JLCPCB's standard
+   capabilities.
 6. Each P-FET source (+5V) and N-FET source (GND) reaches its plane through one
    0.3 mm via and a ~0.3 mm stub. That is fine for 20 ms pulses of a few amps; if
    Stage 2 shows supply sag at the drivers, a second via per source is a one-line
    change in the generator.
+7. The back silkscreen labels J1 **IN** and J2 **OUT** with every header pin's signal,
+   and J3's +5V and GND. Plugging the ESP32 into J2 instead of J1 would drive the
+   board's 5 V outputs into the ESP32's 3.3 V pins.
 
 ## BOM (per 16x16 module)
 
@@ -136,13 +144,14 @@ re-check at order time.
 | 74HC132PW TSSOP-14 | 1 | C8135 | ~0.10 | Schmitt NAND |
 | 74AHCT1G125GV SOT-23-5 | 6 | C52140417 (alt. C12494) | ~0.05-0.07 | TTL-threshold buffer |
 | 100 k 0603 | 69 | C25803 | 0.001 | |
-| 100 nF 0603 / 1 µF 0603 / 10 µF 0805 | 9 / 1 / 4 | C14663 / C15849 / C15850 | 0.002 | |
-| 68 k / 47 Ω 0603 | 1 / 5 | C23231 / C23182 (basic) | 0.001 | |
+| 100 nF 0603 / 1 µF 0603 / 10 µF 0805 | 15 / 1 / 5 | C14663 / C15849 / C15850 | 0.002 | a 100 nF at every chip; the 1 µF (X5R) is the pulse limiter's timing capacitor |
+| 68 k / 220 Ω / 47 Ω 0603 | 1 / 1 / 5 | C23231 / C22962 / C23182 (basic) | 0.001 | the 220 Ω limits the buffer's current into the 1 µF |
 | 2x4 pin header 2.54 mm | 2 | hand | 0.05 | J1 in, J2 out |
 | screw terminal 2-pin 5.08 mm | 1 | hand | 0.06 | J3, 5 V in |
 | 1000 µF 10 V radial 8 mm | 1 | hand | 0.06 | C1 |
 
-The 4x4 board uses the same parts: 16 coils, 41 Schottkys, 8 + 8 MOSFETs, 4 x 74HC595.
+The 4x4 board uses the same parts: 16 coils, 41 Schottkys, 8 + 8 MOSFETs, 4 x 74HC595,
+11 x 100 nF.
 
 ## Hand soldering vs factory assembly
 
@@ -171,7 +180,7 @@ Both are 3.3 V parts; the module's input buffers (74AHCT1G125) accept 3.3 V.
 
 | J1 pin | signal | ESP32-S3 DevKitC-1 (`fliphex.yaml`) | ESP32-C6 DevKitC-1 (`fliphex_c6.yaml`) |
 |---|---|---|---|
-| 1 | +5V (module 0 powers the ESP32 board) | 5V | 5V |
+| 1 | +5V: **leave unconnected** while the ESP32 has its USB cable in (Espressif: USB power and the 5V pin must not both be used). To run the ESP32 from the wall later, unplug USB, or put a Schottky diode in this lead | (5V) | (5V) |
 | 2, 8 | GND | GND | GND |
 | 3 | DATA | GPIO11 | GPIO18 |
 | 4 | CLK | GPIO12 | GPIO19 |
@@ -192,13 +201,12 @@ that order in the YAML.
 ## Regenerating the boards
 
 ```bash
-# KiCad 7 + Freerouting (Java 25) + Python 3.12 with pcbnew
+# KiCad 7 + Python 3.12 with pcbnew
 cd electronics/gen
-/usr/bin/python3.12 make_pcb.py --rows 4 --cols 4 --strip 38 --out ../pcb/block_4x4/fliphex_block
-/usr/bin/python3.12 finish_router.py ../pcb/block_4x4/fliphex_block.kicad_pcb   # A* for leftovers
-/usr/bin/python3.12 fab.py ../pcb/block_4x4/fliphex_block.kicad_pcb
-# 16x16 (4 layers): place, planes and pours, A*. A second argument to finish_router.py
+# both boards (4 layers): place, planes and pours, A*. A second argument to finish_router.py
 # sets the rounds, and it can be re-run on its own output to resume.
+/usr/bin/python3.12 make_pcb.py --rows 4 --cols 4 --strip 38 --out ../pcb/block_4x4/fliphex_block
+/usr/bin/python3.12 fab.py ../pcb/block_4x4/fliphex_block.kicad_pcb
 /usr/bin/python3.12 make_pcb.py --rows 16 --cols 16 --out ../pcb/module_16x16/fliphex_module
 /usr/bin/python3.12 fab.py ../pcb/module_16x16/fliphex_module.kicad_pcb
 python3 schematic.py                                                            # sheets in ../schematics
@@ -209,8 +217,9 @@ cell's free "left zone", registers next to their drivers, the control cluster a 
 cells in from the bottom-left corner), pre-routes and locks the coil matrix, and
 pours GND on both layers. Then it routes the rest:
 
-- **4x4 board:** Freerouting, then `finish_router.py` for anything left.
-- **16x16 board (4 layers):** `finish_router.py` alone. Freerouting needed ~50 min per
+- **Both boards (4 layers):** `finish_router.py` alone (the 4x4 board takes ~2 min).
+  The back-side labels carry via keepouts, so no via hole lands in their text.
+- **16x16 board:** `finish_router.py` alone. Freerouting needed ~50 min per
   pass on this board and still left most of it unrouted (decision 19). First every
   GND and +5V pad gets its own locked via into its plane; then the A* router routes
   the signals on the outer layers: short local hops first, then the longest

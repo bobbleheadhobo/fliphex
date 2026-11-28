@@ -34,8 +34,9 @@ LCSC = {
     "r100k": ("Resistor_SMD:R_0603_1608Metric", "C25803", "100k 0603"),
     "r68k": ("Resistor_SMD:R_0603_1608Metric", "C23231", "68k 1% 0603 UNI-ROYAL 0603WAF6802T5E (JLC basic)"),
     "r47": ("Resistor_SMD:R_0603_1608Metric", "C23182", "47R 1% 0603 UNI-ROYAL 0603WAF470JT5E (JLC basic)"),
+    "r220": ("Resistor_SMD:R_0603_1608Metric", "C22962", "220R 1% 0603 UNI-ROYAL 0603WAF2200T5E (JLC basic)"),
     "c100n": ("Capacitor_SMD:C_0603_1608Metric", "C14663", "100nF 0603 X7R"),
-    "c1u": ("Capacitor_SMD:C_0603_1608Metric", "C15849", "1uF 0603 X7R"),
+    "c1u": ("Capacitor_SMD:C_0603_1608Metric", "C15849", "1uF 0603 X5R 25V (~30 % less at 5 V bias; test 2.2 measures the limiter time)"),
     "c10u": ("Capacitor_SMD:C_0805_2012Metric", "C15850", "10uF 0805 X5R"),
     "cbulk": ("Capacitor_THT:CP_Radial_D8.0mm_P3.50mm", "hand", "1000uF 10V radial 8mm (hand solder, back)"),
     "hdr": ("Connector_PinHeader_2.54mm:PinHeader_2x04_P2.54mm_Vertical", "hand", "2x4 pin header (hand solder, back)"),
@@ -159,6 +160,8 @@ def build(rows, cols):
         parts.append(Part(f"UB{i + 1}", "buf", {1: "GND", 2: f"{s}_IN", 3: "GND", 4: f"{s}_B", 5: "+5V"}, group=("buf", i)))
         parts.append(Part(f"RP{i + 1}", "r100k", {1: f"{s}_IN", 2: "GND"}, group=("buf", i)))
     parts.append(Part("UB6", "buf", {1: "GND", 2: "Q7S_LAST", 3: "GND", 4: "DATA_OB", 5: "+5V"}, group=("buf", 5)))
+    for i in range(6):   # 100 nF at every buffer's VCC pin (decoupling: a local charge reservoir)
+        parts.append(Part(f"CB{i + 1}", "c100n", {1: "+5V", 2: "GND"}, group=("buf", i)))
     out_sig = {"DATA": "DATA_OB", "CLK": "CLK_B", "LATCH": "LATCH_B", "POL": "POL_B", "PULSE": "PULSE_B"}
     for i, s in enumerate(sig):
         parts.append(Part(f"RO{i + 1}", "r47", {1: out_sig[s], 2: f"{s}_OUT"}, group=("out", i)))
@@ -167,7 +170,11 @@ def build(rows, cols):
                                     9: "PULSE_LIM", 10: "NOTPOL", 8: "OE_RST_N", 12: "GND", 13: "GND", 11: "NC_UG_D",
                                     7: "GND", 14: "+5V"}, group=("gate",)))
     parts.append(Part("CG1", "c100n", {1: "+5V", 2: "GND"}, group=("gate",)))
-    parts.append(Part("CL1", "c1u", {1: "PULSE_B", 2: "PULSE_LIM"}, group=("lim",)))
+    parts.append(Part("CL2", "c10u", {1: "+5V", 2: "GND"}, group=("lim",)))       # 10 uF for the buffer/gate cluster
+    # 220 R in series: the buffer (±25 mA max) would otherwise charge the 1 uF
+    # directly at every PULSE edge (~100 mA+)
+    parts.append(Part("RLS1", "r220", {1: "PULSE_B", 2: "PULSE_C"}, group=("lim",)))
+    parts.append(Part("CL1", "c1u", {1: "PULSE_C", 2: "PULSE_LIM"}, group=("lim",)))
     parts.append(Part("RLIM1", "r68k", {1: "PULSE_LIM", 2: "GND"}, group=("lim",)))
     parts.append(Part("DLIM1", "schottky", {1: "PULSE_LIM", 2: "GND"}, group=("lim",)))
     # ---- connectors, bulk, decoupling

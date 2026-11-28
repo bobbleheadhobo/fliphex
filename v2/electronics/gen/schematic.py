@@ -138,8 +138,9 @@ def control():
         d += elm.Label().at(n3.in2).label("NOTPOL", loc="left", fontsize=9)
         d += elm.Label().at(n3.out).label("/OE_RST -> " + ", ".join(RST_REGS), loc="right", fontsize=9)
         # limiter
-        d += elm.Line().at((10, 4.9)).left(0.5)
+        d += elm.Line().at((8.6, 4.9)).left(0.5)
         d += elm.Label().label("PULSE_B", loc="left", fontsize=9)
+        d += elm.Resistor().at((8.6, 4.9)).right(1.4).label("220", loc="top", fontsize=9)
         d += elm.Capacitor().at((10, 4.9)).right().label("1 uF", loc="top", fontsize=9)
         lim = d.here
         d += elm.Dot()
@@ -156,7 +157,8 @@ def control():
             "  " + " | ".join(REG_ROLES) + "\n"
             "  (chained in board order from the control corner; frame bit b -> U(b//8+1).Q(b%8)).\n"
             "J1/J2 (2x4, 2.54 mm): 1 +5V | 2 GND | 3 DATA | 4 CLK | 5 LATCH | 6 POL | 7 PULSE | 8 GND.  J3: 5 V power in (screw terminal).\n"
-            "C1 1000 uF bulk at J3; 100 nF per IC; 10 uF per 64 pixels.", loc="right", fontsize=9)
+            "C1 1000 uF bulk at J3; a 100 nF within 2 mm of every IC's VCC pin (CU, CB, CG1); 10 uF per 64 pixels\n"
+            "plus CL2 (10 uF) at the buffer cluster. 220 R (RLS1) limits the buffer's current into the 1 uF.", loc="right", fontsize=9)
     save(d, "3_control")
 
 

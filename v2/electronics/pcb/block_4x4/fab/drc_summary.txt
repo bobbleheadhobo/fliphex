@@ -1,11 +1,11 @@
-** Found 129 DRC violations **
+** Found 142 DRC violations **
 ** Found 0 unconnected pads **
 ** Found 0 Footprint errors **
-  126 [lib_footprint_issues]
+  134 [lib_footprint_issues]
+    6 [starved_thermal]
     2 [silk_edge_clearance]
-    1 [starved_thermal]
 
-+5V track length by width: 0.25 mm: 383 mm, 0.19 mm: 14 mm
++5V track length by width: 0.15 mm: 23 mm
 
 Notes: lib_footprint_issues = no fp-lib-table in this headless setup (harmless);
 silk_* = silkscreen clipped at the board edge or overlapping (cosmetic);
