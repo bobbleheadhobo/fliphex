@@ -167,7 +167,7 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
 
    **Consequence:** a 5 V supply through the 1 mH / 5.5 Ω CD54 gives only ~0.8 A. The
    design keeps the 5 V single-rail electronics and treats the **coil value as a Stage-0
-   decision** (the hand-wired rig): CD54 470 µH (~1.5 A at 5 V) or 330 µH (~2 A at 5 V) use the same
+   decision** (the loose-coil rig): CD54 470 µH (~1.5 A at 5 V) or 330 µH (~2 A at 5 V) use the same
    footprint and supply the missing ampere-turns at about twice the energy per flip.
    Two cheaper levers are tested in Stage 0 first: **Ø2x1 discs** (flip against 8
    neighbours at 0.8 A in the model, with a quarter of the holding torque and ~60 %

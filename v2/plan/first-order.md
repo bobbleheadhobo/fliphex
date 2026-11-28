@@ -1,13 +1,14 @@
 # Orders
 
-**Route (decisions 25-26):** Stage 0 checks the physics on a hand-wired rig for about
-$35, before any board is bought. Once it shows the rotor flips and picks the coil, the
+**Route (decisions 25-26):** Stage 0 checks the physics on a loose-coil rig for about
+$35, before any board is bought. The coils are the same factory-made CD54 parts the
+boards use, just not on a board yet; nothing is hand-wound. Once it shows the rotor flips and picks the coil, the
 4x4 boards are ordered from JLCPCB with that coil on them (Stages 1-2).
 
 Prices are snapshots from 2025-26 listings; re-check them, especially tariffs
 (see `cost-model.md`).
 
-## First order (Stage 0): the rig, about $35
+## First order (Stage 0): the loose-coil rig, about $35
 
 Enough to build and test the first pixels in the 3x3 block, and to choose the coil,
 magnet and axle before any board is ordered. Coils press into a printed base and swap

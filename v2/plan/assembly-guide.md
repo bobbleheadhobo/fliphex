@@ -4,7 +4,7 @@ From parts to a working module, then to the wall. Mechanical details (print
 settings, fit tests) are in `../mechanical/README.md`. Electrical details are in
 `../electronics/README.md`.
 
-## 0. The 3x3 rig (Stage 0)
+## 0. The 3x3 loose-coil rig (Stage 0)
 
 1. Print the fit coupon, set the clearances in `params.yaml`, and rebuild the CAD
    (`cd mechanical/cad && python3 build.py`), or send the results and it is done for you.

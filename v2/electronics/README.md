@@ -82,7 +82,7 @@ Each board folder has the KiCad files (`*.kicad_pcb`, open in KiCad 7+) and `fab
 `*_gerbers.zip` (upload to JLCPCB), `*_bom_jlc.csv` + `*_cpl_jlc.csv` (SMT assembly),
 `*_hand_solder.csv` (the through-hole parts you solder), and front/back images. The 4x4
 board also has `*_bom_jlc_no_coils.csv` + `*_cpl_jlc_no_coils.csv`: the same order with the
-16 coil positions left empty, for when Stage 0 (the hand-wired rig) left two coil values
+16 coil positions left empty, for when Stage 0 (the loose-coil rig) left two coil values
 too close to call and you solder one value per board.
 
 <!-- DRC -->
@@ -155,7 +155,7 @@ The 4x4 board uses the same parts: 16 coils, 41 Schottkys, 8 + 8 MOSFETs, 4 x 74
 
 **Recommendation:** factory assembly for every coil board; it is about $5 per module
 when ordered in batches of five or more. Hand-solder only J1/J2/J3/C1. Before any
-board, the Stage 0 rig uses loose coils with leads soldered on (4 joints). The 4x4
+board, the Stage 0 loose-coil rig uses the same coils with leads soldered on (4 joints). The 4x4
 boards are then ordered with the coil it picked; only if two values remain do they
 come without coils, and you solder 16 (32 joints on large pads).
 

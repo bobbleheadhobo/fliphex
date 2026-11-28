@@ -1,4 +1,4 @@
-# Stage 0 rig (3x3 block + DRV8833) on an ESP32-S3 DevKitC-1.
+# Stage 0 loose-coil rig (3x3 block + DRV8833) on an ESP32-S3 DevKitC-1.
 # Wiring: IN1..IN4 = GPIO5, 6, 7, 15; supply divider midpoint to GPIO4 (ADC1).
 #   esphome run rig_pixel.yaml        (ESP32-C6: rig_pixel_c6.yaml)
 substitutions:

@@ -7,13 +7,13 @@ picked placed by the factory (decision 26).
 
 | stage | what you build | money | time | decides |
 |---|---|---|---|---|
-| **0. Fit prints + rig** | fit coupon, 3x3 frame, 9 rotors, coil base; 2 loose coils on a DRV8833 driver | **~$35** ([first order](first-order.md)) | 1-2 weekends | clearances, **does it flip**, coil value, gap, magnet size, axle, pulse width |
+| **0. Fit prints + loose-coil rig** | fit coupon, 3x3 frame, 9 rotors, coil base; 2 loose coils on a DRV8833 driver | **~$35** ([first order](first-order.md)) | 1-2 weekends | clearances, **does it flip**, coil value, gap, magnet size, axle, pulse width |
 | **1. First dots** | the 4x4 board, factory-assembled **with the coil Stage 0 picked** | ~$55-65 ([second order](first-order.md#second-order-stages-1-2-the-4x4-boards-about-55-65)) | 1 weekend | the circuit: drivers, diodes, limiter, supply dip; confirms Stage 0's numbers on a board |
 | **2. Density block** | the same 4x4 boards | $0 | 1 weekend | matrix drive, crosstalk in an array, firmware |
 | **3. First module** | one 16x16 4-layer board (factory SMT) + 2 rotor plates + frame | ~$105 (single-module order) | ~2 weekends incl. 18 h printing | everything at scale; a working panel on a USB-C charger |
 | **4. Wall** | 14 more modules in batches of 5, joiners, hangers, 5 V 10 A supply | ~$63-69 per module | months, at your pace | - |
 
-Why the rig first: the coil value is the design's biggest unknown (research §4). On
+Why the loose-coil rig first: the coil value is the design's biggest unknown (research §4). On
 the rig a coil swaps in a minute; on a board it means desoldering 16 coils or
 reordering. Stage 0 also shows whether the rotor flips at all before ~$60 of boards
 is spent. It does not test the circuit; Stage 1 does.
@@ -26,7 +26,7 @@ itself, and coil heating is read as resistance change.
 
 ---
 
-## Stage 0: fit prints and the rig (before any board)
+## Stage 0: fit prints and the loose-coil rig (before any board)
 
 ### Fit prints (no electronics)
 
@@ -45,7 +45,12 @@ Print `fit_coupon`, then `frame_test_block_3x3`, `coil_base_test_block_3x3` and
 If 0.1-0.3 change a clearance, send it back and the rotor and frame prints are
 regenerated before the rig is assembled.
 
-### The rig: setup
+### The loose-coil rig: setup
+
+"Loose-coil" means the coils are not on a board: the same factory-made CD54 parts sit
+in a printed base, and two of them get wires soldered to their pads. Nothing is
+hand-wound.
+
 
 Solder two 10 cm leads to a CD54 (2 joints) and press it into the centre pocket of
 the coil base. Put one more wired coil in the pocket to the right (the neighbour)
@@ -56,7 +61,7 @@ capacitor across it. Flash `firmware/esphome/rig_pixel.yaml` (`rig_pixel_c6.yaml
 on a C6). The buttons and the sweep are on the device's web page and in Home
 Assistant.
 
-### The rig: tests
+### The loose-coil rig: tests
 
 Numbered R1-R12 so they don't clash with the board's 1.x tests.
 

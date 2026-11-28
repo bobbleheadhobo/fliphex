@@ -88,9 +88,9 @@ esphome run fliphex_c6.yaml                  # or: ESP32-C6
 |---|---|
 | `fliphex.yaml` / `fliphex_c6.yaml` | the wall on an ESP32-S3 / ESP32-C6: chip and pins only |
 | `fliphex_common.yaml` | everything else (scenes, Home Assistant entities, modules); edit this one. Module size, coils per pulse and `coil_ohms` are substitutions a board file can override |
-| `rig_pixel.yaml` / `rig_pixel_c6.yaml` | the Stage 0 rig (hand-wired, DRV8833) on an S3 / C6 |
+| `rig_pixel.yaml` / `rig_pixel_c6.yaml` | the Stage 0 loose-coil rig (coils in a printed base, DRV8833) on an S3 / C6 |
 | `fliphex_block4x4.yaml` | the 4x4 board (Stages 1-2) on an S3: one 4x4 module, plus a supply-dip sensor on GPIO4 |
-| `rig_common.yaml` | the Stage 0 rig itself (buttons, sweep, supply monitor) |
+| `rig_common.yaml` | the Stage 0 loose-coil rig itself (buttons, sweep, supply monitor) |
 
 On dual-core chips (the S3) the component pins the flip engine to core 1, so Wi-Fi and
 the network stack on core 0 never delay a pulse edge. On the single-core C6 it shares
@@ -98,7 +98,7 @@ the core and relies on its higher task priority.
 
 Verification status, all against **ESPHome 2026.11.1**:
 
-- `esphome config` passes for all five configs (the wall on S3 and C6, the 4x4 board, and the Stage 0 rig on S3 and C6).
+- `esphome config` passes for all five configs (the wall on S3 and C6, the 4x4 board, and the Stage 0 loose-coil rig on S3 and C6).
 - `esphome compile --only-generate` produces `main.cpp` with every component file
   copied into the build tree, for the S3 and the C6.
 - The component and core compile with `-fsyntax-only` (C++20) against ESPHome's

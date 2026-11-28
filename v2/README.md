@@ -17,11 +17,11 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 > tests and the config checks are done. No hardware exists. Every number that only a
 > prototype can confirm is marked **[measure]** and listed in
 > [research §4](research/README.md#4-calculated-vs-must-measure). Stage 0, a ~$35
-> hand-wired rig, exists to settle the physics ones before any board is ordered.
+> loose-coil rig, exists to settle the physics ones before any board is ordered.
 
 ## Start here
 
-0. **Stage 0, the rig (~$35):** buy the [first order](plan/first-order.md) (loose
+0. **Stage 0, the loose-coil rig (~$35):** buy the [first order](plan/first-order.md) (loose
    coils in three values, magnets, brass rod, a DRV8833 driver), print the fit coupon,
    a 3x3 frame and 9 rotors ([print settings](mechanical/README.md#printing-on-the-p2s)),
    and run tests R1-R12 of the [roadmap](plan/roadmap.md) with
