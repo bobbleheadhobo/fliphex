@@ -132,25 +132,29 @@ def frame(rows=None, cols=None, bosses="module"):
     zr = MOD["rib_top_z"]
     wt, rt = MOD["wall_t"], MOD["rib_t"]
     z_behind = -(PX["rotor_circumradius"] + 0.5)   # behind every swept circle
+    # the edge stiffeners hang from the edge walls and ribs and stop short of
+    # the PCB, so the row/column drivers and resistors along the edges are free
+    zs = z0 + MOD.get("stiffener_lift", 1.6)
+    sr = MOD.get("stiffener_r", 1.1)
     parts = []
     for k in range(cols + 1):
         x = k * px
         if k == 0:
             parts.append(_box(0, wt / 2, 0, H, z0, zf))
-            parts.append(_box(0, 3.0, 0, H, z0, z_behind))          # stiffener behind rotors
+            parts.append(_box(0, 3.0, 0, H, zs, z_behind))          # stiffener behind rotors
         elif k == cols:
             parts.append(_box(W - wt / 2, W, 0, H, z0, zf))
-            parts.append(_box(W - 1.4, W, 0, H, z0, z_behind))      # coil is close on this side
+            parts.append(_box(W - sr, W, 0, H, zs, z_behind))       # coil is close on this side
         else:
             parts.append(_box(x - wt / 2, x + wt / 2, 0, H, z0, zf))
     for j in range(rows + 1):
         y = j * py
         if j == 0:
             parts.append(_box(0, W, 0, rt / 2, z0, zr))
-            parts.append(_box(0, W, 0, 2.0, z0, z_behind))
+            parts.append(_box(0, W, 0, 2.0, zs, z_behind))
         elif j == rows:
             parts.append(_box(0, W, H - rt / 2, H, z0, zr))
-            parts.append(_box(0, W, H - 2.0, H, z0, z_behind))
+            parts.append(_box(0, W, H - 2.0, H, zs, z_behind))
         else:
             parts.append(_box(0, W, y - rt / 2, y + rt / 2, z0, zr))
     f = parts[0]
@@ -252,22 +256,43 @@ def cleat(length=240.0):
 
 
 # ------------------------------------------------------------------ test fixtures
+COLLAR_H, COLLAR_T = 2.0, 0.8     # coil-base collars: height above the PCB plane, wall
+PAD_SLOT = (1.0, 3.4, 1.0)         # lead slot under each coil pad: |x| from, |x| to, half-width in y
+
+
+def _pad_slots(cx, cy, z_lo, z_hi):
+    x0, x1, hy = PAD_SLOT
+    return [_box(cx + s * x0 if s > 0 else cx - x1, cx + x1 if s > 0 else cx - x0, cy - hy, cy + hy, z_lo, z_hi)
+            for s in (1, -1)]
+
+
 def coil_base(rows=3, cols=3, wired_all=True):
     """Stands in for the PCB in the 3x3 test block: a plate with a CD54 pocket
-    under every cell (coil top lands at the design coil height when no shim is
-    used), wire channels and screw holes matching the frame bosses."""
+    under every cell. The coil stands on a shim in the pocket (1.0 mm shim =
+    design height: coil bottom at the PCB plane) and a collar around the pocket
+    holds it sideways. Slots under the two pad ends take the soldered leads
+    out the back, so a wired coil sits as flat as an unwired one; tape the
+    leads at the back to hold a wired coil down, and glue the unwired ones.
+    Screw holes match the frame bosses."""
     px, py = PX["pitch_x"], PX["pitch_y"]
     W, H = cols * px, rows * py
     t = 4.0
     z0 = D["pcb_front_z"]
     b = _box(0, W, 0, H, z0 - t, z0)
-    bx, by = COIL["body_x"] + 0.25, COIL["body_y"] + 0.25
+    # pocket = nominal body + 0.45 mm: fits the CD54's +-0.3 mm size tolerance
+    bx, by = COIL["body_x"] + 0.45, COIL["body_y"] + 0.45
+    xmax = W - MOD.get("stiffener_r", 1.1) - 0.3        # keep clear of the frame's right stiffener
     for i in range(cols):
         for j in range(rows):
             cx, cy = (i + 0.5) * px + PX["magnet_x"], (j + 0.5) * py
-            # pocket: coil sits on the shim floor 1.0 mm below the PCB plane
-            b = b.cut(_box(cx - bx / 2, cx + bx / 2, cy - by / 2, cy + by / 2, z0 - 1.0, z0 + 0.01))
-            # lead channel out the back
+            collar = _box(cx - bx / 2 - COLLAR_T, min(cx + bx / 2 + COLLAR_T, xmax),
+                          cy - by / 2 - COLLAR_T, cy + by / 2 + COLLAR_T, z0 - 0.01, z0 + COLLAR_H)
+            b = b.union(collar)
+            # pocket: the shim sits on its floor 1.0 mm below the PCB plane
+            b = b.cut(_box(cx - bx / 2, cx + bx / 2, cy - by / 2, cy + by / 2, z0 - 1.0, z0 + COLLAR_H + 0.01))
+            # lead channels out the back: one under each pad end, one in the centre
+            for s in _pad_slots(cx, cy, z0 - t - 0.5, z0 + 0.01):
+                b = b.cut(s)
             b = b.cut(cq.Workplane("XY").center(cx, cy).circle(1.2).extrude(t + 1).translate((0, 0, z0 - t - 0.5)))
     for (x, y) in boss_points(rows, cols):
         b = b.cut(cq.Workplane("XY").center(x, y).circle(1.7).extrude(t + 2).translate((0, 0, z0 - t - 1)))
@@ -275,9 +300,12 @@ def coil_base(rows=3, cols=3, wired_all=True):
 
 
 def shim(t):
-    """Coil-height shim for the test pockets (1.0 mm = design height)."""
+    """Coil-height shim for the test pockets (1.0 mm = design height), with the
+    same lead slots under the pad ends as the base."""
     s = cq.Workplane("XY").box(COIL["body_x"], COIL["body_y"], t, centered=(True, True, False))
     s = s.cut(cq.Workplane("XY").circle(1.0).extrude(t))
+    for sl in _pad_slots(0, 0, -0.1, t + 0.1):
+        s = s.cut(sl)
     return s
 
 
@@ -300,4 +328,18 @@ def fit_coupon():
     for n, x in enumerate(xs):
         for k in range(n + 1):
             c = c.cut(_box(x - 2.5 + k * 0.9, x - 2.0 + k * 0.9, 0, 1.2, 3.4, 4.01))
+    # two upright fins with HORIZONTAL holes, the way the real bores print:
+    # fin A is as thick as the rotor hub (2.0 mm: rotor bore), fin B as thick
+    # as a frame wall (0.8 mm: wall holes). Same sizes as row 1, same notches.
+    for (y0, th) in ((24.0, 2.0), (27.0, PX_WALL_T)):
+        fin = _box(0, 60, y0, y0 + th, 0, 10)
+        for x, r in zip(xs, rod):
+            fin = fin.cut(cq.Workplane("XZ").center(x, 7.0).circle(r / 2).extrude(th, both=True)
+                          .translate((0, y0 + th / 2, 0)))
+        c = c.union(fin)
+    for x0 in (0, 58):          # end tabs tie the thin fin to the thick one
+        c = c.union(_box(x0, x0 + 2, 24.0, 27.0 + PX_WALL_T, 0, 10))
     return c
+
+
+PX_WALL_T = MOD["wall_t"]

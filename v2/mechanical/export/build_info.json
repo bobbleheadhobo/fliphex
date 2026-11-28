@@ -1,14 +1,21 @@
 {
  "rotor_plate_3x3": {
   "footprint_mm": [
-   44.4,
+   44.99999999999999,
    43.78875966424097
+  ],
+  "height_mm": 13.396253221413659
+ },
+ "rotor_plate_4x4": {
+  "footprint_mm": [
+   59.99999999999999,
+   58.38501288565463
   ],
   "height_mm": 13.396253221413659
  },
  "rotor_plate_16x8": {
   "footprint_mm": [
-   236.79999999999998,
+   239.99999999999997,
    116.77002577130926
   ],
   "height_mm": 13.396253221413659
@@ -17,5 +24,13 @@
   1.55,
   12.95
  ],
- "magnet_note": "Pause 1: drop a disc into every lower pocket. Pause 2: drop a disc into every upper pocket. Same marked face UP both times."
+ "magnet_note": "Pause 1: drop a disc into every lower pocket. Pause 2: drop a disc into every upper pocket. Same marked face UP both times, a drop of CA glue first.",
+ "magnet_pause_layer_z_mm": [
+  1.7,
+  13.1
+ ],
+ "frame_gap_variants": [
+  "frame_density_block_4x4_gap0.4",
+  "frame_density_block_4x4_gap0.8"
+ ]
 }

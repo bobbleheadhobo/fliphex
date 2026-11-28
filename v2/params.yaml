@@ -11,7 +11,7 @@ pixel:
   rotor_sides: 8         # octagonal prism, prints with <=45 deg overhangs
   shell_t: 0.45          # outer skin (one 0.42 line + margin)        [assumed, print test]
   cap_t: 1.0             # end cap thickness (holds the stop groove)
-  axial_clear: 0.30      # rotor end to wall, each side               [measure: rubbing?]
+  axial_clear: 0.20      # rotor end to wall, each side (end play 0.4) [measure: rubbing?]
   axle_d: 1.0            # axle rod diameter (brass or carbon rod)    [measure: friction]
   axle_clear_rotor: 0.25 # rotor bore = axle_d + this (free spin)     [measure]
   axle_clear_wall: 0.10  # wall hole = axle_d + this (snug)           [measure]
@@ -25,9 +25,9 @@ pixel:
   stop_angle_deg: 10     # rest angle past the magnetic detent        [sim 8-16 work; measure]
   stop_radius: 4.6       # boss / groove radius on the end cap
   stop_boss_d: 1.0
-  stop_boss_h: 0.55      # boss height from wall face (0.30 gap + 0.25 into groove)
+  stop_boss_h: 0.80      # boss height from wall face: 0.4-0.6 into the groove wherever the rotor sits (review fix)
   stop_groove_w: 1.35
-  stop_groove_depth: 0.45
+  stop_groove_depth: 0.60   # leaves 0.4 mm of end cap; the boss bottoms out before the rotor end meets the wall
 
 coil:
   part: "CD54-102M (1 mH, 5.5 ohm, unshielded SMD drum)"   # LCSC C2826674 [part, re-check]
@@ -61,6 +61,10 @@ module:
   boss_hole_d: 2.6       # M3 self-tap into PLA/PETG (use 4.0 for M3x4 heat-set inserts)
   joiner_inset: 3.5      # joiner screw distance from module edge
   boss_every: 4          # interior boss every N cells
+  stiffener_lift: 1.6    # edge stiffeners start this far above the PCB: clears the SOT-23 / SOD-123 / 0603 parts (<= 1.25 mm) under them
+  stiffener_r: 1.1       # right-edge stiffener width (last coil is ~0.5 mm away)
+  screw_rig: "M3 x 6"    # base (4 mm) into the 3.5 mm-deep boss holes
+  screw_board: "M3 x 5"  # 1.6 mm PCB into the boss holes
 
 wall_mount:
   cleat_angle_deg: 45

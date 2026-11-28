@@ -20,8 +20,8 @@ circle. The dark column wall carries the axle and the stop boss.*
 | Module frame 16 x 16 | `frame_module_16x16.3mf` / `.stl` / `.step` | PLA or PETG black | 1 |
 | Density block frame 4 x 4 | `frame_density_block_4x4.*` (design gap 0.6 mm), `frame_density_block_4x4_gap0.4.*` and `_gap0.8.*` (test 1.8: on a board the frame height sets the gap) | black | Stages 1-2 |
 | Test block frame 3 x 3 | `frame_test_block_3x3.*` | black | Stage 0 loose-coil rig |
-| Coil base for the 3 x 3 test block | `coil_base_test_block_3x3.*` | any | Stage 0 loose-coil rig |
-| Coil height shims | `shim_0.6mm.stl` ... `shim_1.4mm.stl` (1.0 mm = design height; 0.8 / 1.2 mm for test R8) | any | Stage 0 loose-coil rig |
+| Coil base for the 3 x 3 test block | `coil_base_test_block_3x3.*`: a 2 mm collar around each pocket holds the coil sideways; slots under the two pad ends take soldered leads out the back | any | Stage 0 loose-coil rig |
+| Coil height shims | `shim_0.6mm.stl` ... `shim_1.4mm.stl` (1.0 mm = design height, gap 0.6; 1.2 mm → gap 0.4, 0.8 mm → gap 0.8 for test R8), slotted like the base | any | Stage 0 loose-coil rig |
 | Fit coupon | `fit_coupon.*` | the filament you will use | once per filament |
 | Joiner plate | `joiner.*` (two M3 holes 30 mm apart) | PETG/PLA | ~2 per seam |
 | Hanger | `hanger.*` (hooks over a 45° French cleat) | PETG | 2 per module in the top row |
@@ -30,12 +30,15 @@ circle. The dark column wall carries the axle and the stop boss.*
 ### Rotor
 
 - Octagonal prism: 7.25 mm corner radius (swept circle), 13.4 mm flat-to-flat,
-  13.6 mm long, 0.45 mm skin, 1.0 mm end caps with four lightening windows.
+  13.8 mm long (0.2 mm to each wall), 0.45 mm skin, 1.0 mm end caps with four
+  lightening windows.
 - **Magnets:** two Ø3 x 1 mm N35 discs, both magnetised the same way, in pockets at the
   centre of the front and back facets, 3 mm off-centre along the axle (the coil sits
   under them). A solid post joins the two pockets so every layer prints on something.
-- **Stop groove** in the +x end cap: an arc that lets the rotor turn from 10° to 170°
-  around a boss on the wall.
+- **Stop groove** in the +x end cap (0.6 mm deep): an arc that lets the rotor turn from
+  10° to 170° around a 0.8 mm boss on the wall. Wherever the rotor sits in its 0.4 mm
+  of end play, the boss is 0.4-0.6 mm into the groove (review fix: the first version
+  could slip off its stop).
 - **Axle bore** Ø1.25 mm for a 1.0 mm rod, through both end caps and a 2 mm hub.
 - Mass 0.79 g plastic + 0.11 g magnets; inertia 2.3e-8 kg·m² [calc from the mesh].
 
@@ -46,9 +49,15 @@ circle. The dark column wall carries the axle and the stop boss.*
   bosses. They reach 3 mm in front of the axles.
 - **Row ribs** 1.2 mm (0.6 at the edges) stay behind the swept circles. From the front
   the rows look separated only by the 1.6 mm gap between octagons.
+- **Edge stiffeners** run along all four edges behind the rotors and stop
+  1.6 mm short of the PCB (`module.stiffener_lift`), so the row and column drivers along
+  the edges sit free under them; only the thin edge walls and ribs stand on the board.
+  The right-hand one is 1.1 mm wide, ~0.5 mm from the last coil.
 - **Screw bosses** sit in each listed cell's free "left zone" under the rotor
   (`params.hole_cells`, shared with the PCB generator). Each is tied to the wall by a
-  web. The M3 screws go from the back through the PCB (and joiner) into the boss.
+  web. The M3 screws go from the back through the PCB (and joiner) into the boss's
+  3.5 mm-deep hole: **M3 x 5** through a bare PCB, **M3 x 8** through a joiner or
+  hanger plate, **M3 x 6** through the 4 mm rig base. Longer screws bottom out.
 - The frame stands on the PCB's front face. Depth from the PCB front to the rotor
   front is 19.6 mm, and the whole module is about 21 mm deep plus the connectors on the back.
 
@@ -65,7 +74,7 @@ Settings that matter (Bambu Studio, 0.4 mm nozzle). Everything else is the defau
 | Infill | 15 % (only the magnet post has any) | 20 % | 30 % |
 | Plate | **Textured PEI** (the white face prints down and gets the matte texture) | Textured PEI | any |
 | Supports | none | none | none |
-| Pauses | **two: Z = 1.55 mm and Z = 12.95 mm** (see below) | - | - |
+| Pauses | **two: select the layers at Z = 1.70 mm and Z = 13.10 mm** (see below) | - | - |
 
 **The two-colour plate needs no clicks:** each rotor is one object made of two parts,
 "white (ON face)" on filament 1 and "black (OFF face)" on filament 2. The colour
@@ -76,18 +85,28 @@ import both, and answer "yes" to loading them as one object with multiple parts.
 
 **Magnet pauses** (`export/build_info.json` gives the heights for the current params):
 
-1. In the Preview tab, drag the layer slider to **Z = 1.55 mm**, right-click, and choose
-   **Add pause**. Do the same at **Z = 12.95 mm**.
+The pockets end at Z = 1.55 and 12.95 mm (`magnet_pause_z_mm`); the layers that close
+them are at Z = 1.70 and 13.10 mm with 0.15 mm layers and a 0.20 mm first layer
+(`magnet_pause_layer_z_mm`). Bambu Studio pauses **before** printing the layer you
+select, so:
+
+1. In the Preview tab, drag the layer slider to **Z = 1.70 mm**, right-click, and choose
+   **Add pause**. Do the same at **Z = 13.10 mm**. Step one layer down from each and check
+   the pockets are still open and complete there (if your profile uses other layer
+   heights, pick the first layer that covers the pockets).
 2. Keep the discs as one long stack in a drinking straw so every disc faces the same way.
    Mark the top face of the stack with a marker.
-3. **Pause 1:** drop one disc, marked side up, into the open pocket of every rotor and
-   press each one flat with a toothpick. **Pause 2:** do the same in the top pockets,
-   **marked side up again**.
+3. **Pause 1:** put a small drop of thin CA glue in the open pocket of every rotor, drop
+   one disc in, marked side up, and press it flat with a toothpick. **Pause 2:** do the
+   same in the top pockets, **marked side up again**. The glue matters: the P2S's
+   hardened-steel nozzle is magnetic and can pull a loose disc out or flip it as it
+   passes. Check every pocket before resuming.
 4. Resume. The next layers close the pockets.
 
-If one rotor ends up with a reversed magnet, it just shows the opposite colour; set
-its pixel's "invert" flag in firmware. A stray disc on the plate ruins the next
-layer, so count them.
+A rotor with a flipped disc presents the same pole to the coil in both states, so no
+pulse direction can steer it (the firmware's invert setting can't fix that). Test 0.5
+finds it (one face must attract a loose disc and the other repel it): reprint that
+rotor. A stray disc on the plate ruins the next layer, so count them.
 
 Estimated print times. These come from PrusaSlicer's generic profile on this machine,
 since Bambu Studio wasn't available; the P2S is typically ~3x faster.
@@ -103,19 +122,28 @@ So one module needs about 18 h of printing and ~250 g of filament.
 ## Interference check
 
 `python3 cad/check_fit.py` intersects the rotor with the frame at angles across its
-travel. Current result: **0.000 mm³ from 10° to 170°**, and 0.13-0.17 mm³ at 0° and
+travel. Current result: **0.000 mm³ from 10° to 170°**, and 0.31-0.41 mm³ at 0° and
 180°, where the stop boss meets the end of the groove (by design). Re-run it after
 changing any clearance in `params.yaml`.
 
+The review also checked the frame against the parts on the boards: with the edge
+stiffeners lifted, no part on the 4x4 board touches the frame (the first version sat
+on all 8 row MOSFETs and their resistors). Coils of the maximum datasheet size
+(6.1 x 5.5 mm) clear the frame and fit the rig base's pockets.
+
 ## Fit tests before the big prints
 
-1. Print `fit_coupon` in the filament you'll use. Row 1 is wall holes for the 1.0 mm
-   axle, row 2 is 1.75 mm filament holes, row 3 is magnet pockets. The notch count gives
-   the size: 1 notch = smallest (+0.05 mm), up to 7 notches (+0.35 mm).
-2. **Axle (rotor):** the rod should drop through and spin with no drag. Put the
-   matching clearance in `pixel.axle_clear_rotor`.
-3. **Axle (wall):** the rod should slide in with light friction. Use that for
-   `pixel.axle_clear_wall`.
+1. Print `fit_coupon` in the filament you'll use. On the flat plate, row 1 is vertical
+   holes for the 1.0 mm axle, row 2 is 1.75 mm filament holes, row 3 is magnet pockets.
+   The two **upright fins** at the back have the axle sizes again as **sideways** holes,
+   which is how the real bores print (small sideways holes come out smaller and
+   slightly teardrop-shaped): the thick fin (2 mm) is like a rotor hub, the thin fin
+   (0.8 mm) like a frame wall. The notch count gives the size: 1 notch = smallest
+   (+0.05 mm), up to 7 notches (+0.35 mm).
+2. **Axle (rotor):** in the thick fin, the rod should drop through and spin with no
+   drag. Put the matching clearance in `pixel.axle_clear_rotor`.
+3. **Axle (wall):** in the thin fin, the rod should slide in with light friction. Use
+   that for `pixel.axle_clear_wall`. (A 1.1 mm drill in a pin vise reams a tight hole.)
 4. **Magnet:** the disc should drop in and sit flat. Use that for `pixel.magnet_fit`.
 5. Rebuild (`python3 build.py`) and print the 4x4 test rotors.
 
@@ -130,8 +158,9 @@ changing any clearance in `params.yaml`.
    stop groove on the right-hand end cap). Push a 240 mm axle rod in from the side
    through every wall and rotor. Check that each rotor swings freely between its
    stops. Cut the rod flush.
-5. Screw the PCB to the frame (M3 x 8 from the back) at the 9 holes. Where a joiner
-   or hanger goes, use M3 x 12 through the plate as well.
+5. Screw the PCB to the frame (M3 x 5 from the back) at the 9 holes. Where a joiner
+   or hanger goes, use M3 x 8 through the plate as well (the boss holes are 3.5 mm
+   deep; longer screws bottom out).
 6. Power up and run the `checker` scene. Any rotor that rubs shows up as a wrong
    pixel.
 

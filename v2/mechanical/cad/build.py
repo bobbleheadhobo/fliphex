@@ -77,7 +77,8 @@ def single(shape, name, extruder=1, rotate=None):
 
 
 def frame_gap_variants(info, gaps=(0.4, 0.8)):
-    """4x4 frames for other rotor-to-coil gaps (test 1.8 on the 4x4 board). On a
+    """4x4 frames for other rotor-to-coil gaps (test 1.8 on the 4x4 board, if
+    Stage 0 left the gap open). On a
     board the coils stand at a fixed height, so the frame's height sets the gap."""
     g0, z0, p0 = COIL["gap"], D["coil_top_z"], D["pcb_front_z"]
     info["frame_gap_variants"] = []
@@ -123,7 +124,12 @@ def main(quick=False):
         info["magnet_pause_z_mm"] = [round(PX["shell_t"] + pocket_h, 2),            # bottom (white-side) disc
                                      round(ff - PX["shell_t"], 2)]                    # top (black-side) disc
         info["magnet_note"] = ("Pause 1: drop a disc into every lower pocket. Pause 2: drop a disc into "
-                               "every upper pocket. Same marked face UP both times.")
+                               "every upper pocket. Same marked face UP both times, a drop of CA glue first.")
+        # Bambu Studio pauses BEFORE printing the layer you select, so select the
+        # first layer that covers the pockets (0.15 mm layers, 0.20 mm first layer)
+        first, lh = 0.20, 0.15
+        info["magnet_pause_layer_z_mm"] = [round(first + (math.floor((z - first) / lh + 1e-6) + 1) * lh, 2)
+                                           for z in info["magnet_pause_z_mm"]]
     else:
         info["magnet_pause_z_mm"] = [round(ff / 2 + PX["magnet_l"] / 2 + 0.25, 2)]
     # frames --------------------------------------------------------------
