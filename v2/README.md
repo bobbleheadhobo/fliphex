@@ -2,7 +2,7 @@
 
 A modular flip-dot display you can print and assemble yourself: 16 x 16-dot modules
 (240 mm square) that join seamlessly into a **1.20 x 0.72 m wall of 80 x 48 = 3,840
-dots**. Every module runs on its own from a USB-C charger. The wall is driven by one
+dots**. Every module runs on its own from a 5 V supply. The wall is driven by one
 **ESP32-S3** (the ESP32-C6 works too) and runs **Home Assistant** content. It costs about **$0.25 per dot**
 including estimated tariffs, versus ~€1.1 for commercial panels.
 

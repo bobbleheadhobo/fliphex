@@ -152,7 +152,7 @@ default stackup, 1.6 mm, SMT top side). Print the frame and two
 | 3.2 scenes: clock, text, life, waves, image (HA `show_bitmap`) | correct and in the right orientation (row 0 at the top) |
 | 3.3 24 h `life` burn-in, then Resync | < 1 wrong dot per 10,000 flips (count from the HA flips sensor) |
 | 3.4 HA automation (e.g. a sensor value in the `lambda` scene) | updates within one update_interval |
-| 3.5 USB-C power, `max_parallel: 3` | no brown-out resets for a day (ESP32 uptime sensor) |
+| 3.5 power: 5 V 10 A supply through the fuse, `supply_amps: "10"` (or a USB-C charger with `"3"`) | no brown-out resets for a day (ESP32 uptime sensor) |
 
 ## Stage 4: wall
 
