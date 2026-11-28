@@ -108,6 +108,10 @@ def zone_center(c, r):
     return (cx + (x0 + x1) / 2, cy + (y0 + y1) / 2)
 
 
+def _d2(p, q):
+    return (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2
+
+
 def plan(rows, cols, strip):
     parts, nets, info = circuit.build(rows, cols)
     holes = set(PM.hole_cells(rows, cols))
@@ -115,16 +119,14 @@ def plan(rows, cols, strip):
     slot_of = {}
     W, H = cols * PX["pitch_x"], rows * PX["pitch_y"]
 
-    def take(target, pred=lambda s: True, pool=None):
-        pool = free if pool is None else pool
-        cand = [s for s in pool if pred(s)]
-        if not cand:
+    def take(target):
+        """The free cell whose zone centre is nearest the target."""
+        if not free:
             raise RuntimeError("out of slots")
-        best = min(cand, key=lambda s: (zone_center(*s)[0] - target[0]) ** 2 + (zone_center(*s)[1] - target[1]) ** 2)
-        pool.discard(best)
+        best = min(free, key=lambda s: _d2(zone_center(*s), target))
+        free.discard(best)
         return best
 
-    centers = {}
     wheel = circuit.pinwheel(rows, cols)
     for r in range(rows):
         if wheel and r >= rows // 2:
@@ -141,17 +143,19 @@ def plan(rows, cols, strip):
         tgt = zone_center(c, 0 if top else rows - 1)
         s = take(tgt)
         slot_of[("col", c)] = zone_center(*s)
-    # strip slots (test blocks): virtual zones below the cell area
+    # strip slots (test blocks): virtual zones below the cell area. They are
+    # tuples with a str, whose set order changes with Python's hash seed, so
+    # they are always searched in sorted order: the same board every run.
     strip_slots = set()
+    nx = int(W // 7.0)
     if strip > 0:
-        nx = int(W // 7.0)
         ny = int((strip - 1.0) // 12.4)
         for i in range(nx):
             for j in range(ny):
                 strip_slots.add(("S", i, j))
+
     def strip_center(s):
         _, i, j = s
-        nx = int(W // 7.0)
         return (W / nx * (i + 0.5), H + 0.6 + 12.4 * (j + 0.5))
     no_big = set()
 
@@ -163,12 +167,14 @@ def plan(rows, cols, strip):
         return {(c + di, r + dj) for di in (-1, 0, 1) for dj in (-1, 0, 1)}
 
     def take_any(target, big=False):
+        """The strip slot (cells if there is no strip) nearest the target; a big
+        part (connector, bulk cap) also keeps big parts out of the 8 around it."""
         pool = strip_slots if strip_slots else free
-        cand = [s for s in pool if not (big and s in no_big)]
+        cand = [s for s in (sorted(pool) if strip_slots else pool) if not (big and s in no_big)]
         if not cand:
             raise RuntimeError("out of slots")
         ctr = strip_center if strip_slots else (lambda s: zone_center(*s))
-        best = min(cand, key=lambda s: (ctr(s)[0] - target[0]) ** 2 + (ctr(s)[1] - target[1]) ** 2)
+        best = min(cand, key=lambda s: _d2(ctr(s), target))
         pool.discard(best)
         if big:
             no_big.update(neighbours(best))
@@ -176,10 +182,10 @@ def plan(rows, cols, strip):
 
     # registers next to the drivers they feed (cells or strip, whichever is nearer)
     B = info["bits"]
-    per, cr = B["per_group"], B["col_regs"]
+
     def take_near(target):
-        cands = [("cell", s, zone_center(*s)) for s in free] + [("strip", s, strip_center(s)) for s in strip_slots]
-        kind, s, ctr = min(cands, key=lambda c: (c[2][0] - target[0]) ** 2 + (c[2][1] - target[1]) ** 2)
+        cands = [("cell", s, zone_center(*s)) for s in free] + [("strip", s, strip_center(s)) for s in sorted(strip_slots)]
+        kind, s, ctr = min(cands, key=lambda c: _d2(c[2], target))
         (free if kind == "cell" else strip_slots).discard(s)
         return ctr
     for k, (kind, first) in enumerate(B["regs"]):
@@ -199,8 +205,6 @@ def plan(rows, cols, strip):
     else:
         io_c, io_r = (1, rows - 2) if rows * cols <= 64 else (4, rows - 5)
     io_target = (PX["pitch_x"] * (io_c + 0.5), PX["pitch_y"] * (io_r + 0.5))
-    for g in [("jin",), ("jout",), ("pwr",), ("bulk",), ("gate",), ("lim",)] + [("buf", i) for i in range(6)] + [("out", i) for i in range(5)] + [("dec", i) for i in range(16)]:
-        slot_of[g] = None
     # buffers two per slot, outputs five per slot
     for g in [("jin",), ("jout",), ("pwr",), ("bulk",)]:
         slot_of[g] = take_any(io_target, big=True)
@@ -264,7 +268,7 @@ def decap_orient(fps):
             c.SetOrientationDegrees(c.GetOrientationDegrees() + 180)
 
 
-def add_labels(b, fps, W, Ht):
+def add_labels(b, fps):
     """Back-side silkscreen (the side you solder and wire on): IN/OUT on the
     two headers with every pin's signal, +5V/GND at the power terminal, and a
     title. Mirrored so it reads correctly from the back."""
@@ -280,9 +284,12 @@ def add_labels(b, fps, W, Ht):
             ol.Append(mm(x), mm(y))
         b.Add(z)
 
+    def width(s, size):
+        return 1.0 * size * len(s) + 0.3     # stroke-font box, generous
+
     def text(s, x, y, size=0.8):
         # keep vias out from under the text so it stays legible (tracks are fine)
-        w = 1.0 * size * len(s) + 0.3
+        w = width(s, size)
         keepout(x - w / 2, y - size / 2 - 0.25, x + w / 2, y + size / 2 + 0.25)
         t = pcbnew.PCB_TEXT(b)
         t.SetText(s)
@@ -293,7 +300,6 @@ def add_labels(b, fps, W, Ht):
         t.SetMirrored(True)
         b.Add(t)
     names = {p: n.strip("{}") for p, n in circuit.HDR_PINS.items()}
-    width = lambda s, size: 1.0 * size * len(s) + 0.3     # stroke-font box, generous
     for ref, title in (("J1", "J1 IN (ESP32)"), ("J2", "J2 OUT (next)")):
         f = fps[ref]
         pads = [(int(pd.GetNumber()),) + _xy(pd) for pd in f.Pads()]
@@ -392,12 +398,8 @@ def build_board(rows, cols, strip, out):
         f.Reference().SetVisible(False)
         # small silk text for pixel parts would be clutter; fab layer keeps refs
         fps[p.ref] = f
-        # LCSC field for JLC BOM
-        lc = circuit.LCSC[p.kind][1]
-        if lc:
-            f.SetField("LCSC", lc) if hasattr(f, "SetField") else None
     decap_orient(fps)
-    add_labels(b, fps, W, Ht)
+    add_labels(b, fps)
     # mounting holes
     hx, hy = PM.CELL["hole"]
     for (c, r) in holes:
