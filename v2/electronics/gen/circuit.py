@@ -103,7 +103,7 @@ def shift_bits(rows, cols):
 
 
 def build(rows, cols):
-    """Return (parts, nets, info). Positions are filled in by place()."""
+    """Return (parts, nets, info). Positions are filled in by make_pcb.plan()."""
     parts = []
     B = shift_bits(rows, cols)
     n_regs = 2 * B["per_group"]
@@ -150,7 +150,6 @@ def build(rows, cols):
         parts.append(Part(f"RL{c:02d}", "r100k", {1: f"G_CL{c}", 2: "GND"}, group=g))
     # ---- input buffers, gating, limiter
     sig = ["DATA", "CLK", "LATCH", "POL", "PULSE"]
-    g = ("io",)
     for i, s in enumerate(sig):
         # 74AHCT1G125 SOT-23-5: 1 /OE, 2 A, 3 GND, 4 Y, 5 VCC
         parts.append(Part(f"UB{i + 1}", "buf", {1: "GND", 2: f"{s}_IN", 3: "GND", 4: f"{s}_B", 5: "+5V"}, group=("buf", i)))

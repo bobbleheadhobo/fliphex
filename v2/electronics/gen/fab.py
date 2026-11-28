@@ -15,6 +15,23 @@ import circuit  # noqa: E402
 # KiCad -> JLC rotation corrections for the packages used here (JLC's CPL
 # convention differs for some packages; check the 3D preview at order time).
 ROT_FIX = {"SOT-23": 180, "SOT-23-5": 180, "TSSOP-16": 270, "TSSOP-14": 270}
+BOM_HEAD = ["Comment", "Designator", "Footprint", "LCSC Part #"]
+CPL_HEAD = ["Designator", "Mid X", "Mid Y", "Layer", "Rotation"]
+
+
+def write_csv(path, head, rows):
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(head)
+        w.writerows(rows)
+
+
+def bom_rows(bom, skip=()):
+    """JLC BOM lines, one per part: (desc, footprint, LCSC) -> designators."""
+    for (desc, fpn, lc), refs in sorted(bom.items()):
+        keep = sorted(r for r in refs if r not in skip)
+        if keep:
+            yield [desc, ",".join(keep), fpn.split(":")[1], lc]
 
 
 def main(path):
@@ -24,7 +41,8 @@ def main(path):
     os.makedirs(out, exist_ok=True)
     g = os.path.join(out, "gerbers")
     os.makedirs(g, exist_ok=True)
-    inner = ",In1.Cu,In2.Cu" if pcbnew.LoadBoard(path).GetCopperLayerCount() >= 4 else ""
+    b = pcbnew.LoadBoard(path)
+    inner = ",In1.Cu,In2.Cu" if b.GetCopperLayerCount() >= 4 else ""
     layers = "F.Cu,B.Cu" + inner + ",F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts"
     subprocess.run(["kicad-cli", "pcb", "export", "gerbers", "--layers", layers, "--subtract-soldermask",
                     "--no-x2", "-o", g + "/", path], check=True)
@@ -35,11 +53,7 @@ def main(path):
         for f in sorted(glob.glob(g + "/*")):
             z.write(f, os.path.basename(f))
     # BOM + CPL from the board (factory parts only: top side SMD with an LCSC number)
-    b = pcbnew.LoadBoard(path)
-    kinds = {}
-    parts, _, _ = circuit.build(*board_size(b))
-    for p in parts:
-        kinds[p.ref] = p.kind
+    kinds = {p.ref: p.kind for p in circuit.build(*board_size(b))[0]}
     bom = defaultdict(list)
     cpl = []
     hand = defaultdict(list)
@@ -57,35 +71,18 @@ def main(path):
         pkg = fpname.split(":")[1].split("_")[0]
         rot = (fp.GetOrientationDegrees() + ROT_FIX.get(pkg, 0)) % 360
         cpl.append([ref, f"{pcbnew.ToMM(pos.x):.3f}mm", f"{-pcbnew.ToMM(pos.y):.3f}mm", "Top", f"{rot:.0f}"])
-    with open(os.path.join(out, f"{name}_bom_jlc.csv"), "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
-        for (desc, fpn, lc), refs in sorted(bom.items()):
-            w.writerow([desc, ",".join(sorted(refs)), fpn.split(":")[1], lc])
-    with open(os.path.join(out, f"{name}_cpl_jlc.csv"), "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
-        w.writerows(sorted(cpl))
+    write_csv(os.path.join(out, f"{name}_bom_jlc.csv"), BOM_HEAD, bom_rows(bom))
+    write_csv(os.path.join(out, f"{name}_cpl_jlc.csv"), CPL_HEAD, sorted(cpl))
     # the same order with the coil positions left empty, for when the coil value
     # is still being chosen: you solder the coils yourself (2 joints each)
     coil_refs = {r for r, k in kinds.items() if k == "coil"}
-    with open(os.path.join(out, f"{name}_bom_jlc_no_coils.csv"), "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
-        for (desc, fpn, lc), refs in sorted(bom.items()):
-            keep = sorted(r for r in refs if r not in coil_refs)
-            if keep:
-                w.writerow([desc, ",".join(keep), fpn.split(":")[1], lc])
-    with open(os.path.join(out, f"{name}_cpl_jlc_no_coils.csv"), "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
-        w.writerows(sorted(r for r in cpl if r[0] not in coil_refs))
-    with open(os.path.join(out, f"{name}_hand_solder.csv"), "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["Part", "Footprint", "Designators", "Qty"])
-        for (desc, fpn), refs in sorted(hand.items()):
-            w.writerow([desc, fpn.split(":")[1], ",".join(sorted(refs)), len(refs)])
-    joints = sum(len(fp.Pads()) for fp in b.GetFootprints() if kinds.get(fp.GetReference()) and circuit.LCSC[kinds[fp.GetReference()]][1] not in (None, "hand") and fp.GetLayer() == pcbnew.F_Cu)
+    write_csv(os.path.join(out, f"{name}_bom_jlc_no_coils.csv"), BOM_HEAD, bom_rows(bom, skip=coil_refs))
+    write_csv(os.path.join(out, f"{name}_cpl_jlc_no_coils.csv"), CPL_HEAD,
+              sorted(r for r in cpl if r[0] not in coil_refs))
+    write_csv(os.path.join(out, f"{name}_hand_solder.csv"), ["Part", "Footprint", "Designators", "Qty"],
+              ([desc, fpn.split(":")[1], ",".join(sorted(refs)), len(refs)] for (desc, fpn), refs in sorted(hand.items())))
+    smt = {r for refs in bom.values() for r in refs}
+    joints = sum(len(fp.Pads()) for fp in b.GetFootprints() if fp.GetReference() in smt)
     print(f"{name}: {sum(len(v) for v in bom.values())} SMT parts, {len(bom)} line items, {joints} SMT joints; "
           f"hand: {sum(len(v) for v in hand.values())} parts")
     # images
