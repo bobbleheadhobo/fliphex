@@ -65,7 +65,7 @@
     "height_mm": 6.7
    }
   },
-  "magnets": "ON halves: a drop of CA glue in the tube, then the disc MARKED FACE DOWN. OFF halves: glue, then the disc MARKED FACE UP. Check: a loose disc held marked face down over the split face is pulled by every ON half and pushed by every OFF half."
+  "magnets": "ON halves: a drop of CA glue in the pocket, then the disc MARKED FACE DOWN. OFF halves: glue, then the disc MARKED FACE UP. Check: a loose disc held marked face down over the split face is pulled by every ON half and pushed by every OFF half."
  },
  "magnet_pause_z_mm": [
   1.55,

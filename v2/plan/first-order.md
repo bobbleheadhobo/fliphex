@@ -58,7 +58,7 @@ From `mechanical/export/`, settings in `mechanical/README.md`:
    you want for "on" (e.g. white) and `plate_halves_off_3x3_test.3mf` in the "off" colour
    (e.g. black). No pauses; ~20 min each on the P2S. Then put the magnets in and glue
    the halves together (`mechanical/README.md`, "Magnets into the halves").
-3. `plate_halves_on_3x3_test_2x1mm.3mf` and `_off_`: the same with tubes for the 2x1
+3. `plate_halves_on_3x3_test_2x1mm.3mf` and `_off_`: the same with pockets for the 2x1
    discs (for test R10). The one-piece `plate_rotors_3x3_test*.3mf` with print pauses is
    still there as a fallback.
 4. `frame_test_block_3x3.3mf` (black) and `coil_base_test_block_3x3.3mf` (collars hold

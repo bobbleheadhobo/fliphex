@@ -120,44 +120,57 @@ def rotor():
 
 
 def rotor_halves():
-    """Two-piece rotor (decision 30): the ON half (local z > 0, the face that
-    shows when the dot is on) and the OFF half (z < 0), split on the plane
-    through the axle where the colour changes. Outside it is the same rotor as
-    rotor(). Each half prints face-down in any colour, with no pause: a
-    vertical tube in each half runs from the split face down to the skin, and
-    its disc goes in after printing (a drop of CA glue first), exactly where
-    rotor() puts it. Two pins on the ON half, one each side of the axle, fit
-    two sockets in the OFF half; the halves are glued together on the bench.
-    Returns (on_half, off_half) in rotor-local coordinates."""
+    """Two-piece rotor (decisions 30-31): the ON half (local z > 0, the face
+    that shows when the dot is on) and the OFF half (z < 0), split on the
+    plane through the axle where the colour changes. Outside it is the same
+    rotor as rotor(). Each half prints face-down in any colour, with no pause,
+    and the disc goes into a shallow pocket on the inside of the face skin
+    after printing (a drop of CA glue first), exactly where rotor() puts it.
+
+    Kept light (inertia sets the pulse width): no posts from skin to skin.
+    The pocket is a short collar on the skin; two pins on small blocks at the
+    -x end cap (one each side of the axle, so the rotor stays balanced) fit
+    sockets in the OFF half; the -x end cap is spokes; and 45-degree cones on
+    the inside of both end caps give the axle 2.4 mm of bearing per side.
+    Every overhang is 45 degrees or a short bridge, so the halves print
+    without supports. Returns (on_half, off_half) in rotor-local coordinates."""
     Rc, L, n = PX["rotor_circumradius"], D["rotor_len"], PX["rotor_sides"]
     t, cap = PX["shell_t"], PX["cap_t"]
-    body = octagon_prism(Rc, L, n)
-    Rin = Rc - t / math.cos(math.pi / n)
-    body = body.cut(octagon_prism(Rin, L - 2 * cap, n))
     shell = octagon_prism(Rc, L, n)
+    Rin = Rc - t / math.cos(math.pi / n)
+    body = shell.cut(octagon_prism(Rin, L - 2 * cap, n))
     mx = PX["magnet_x"]
     bore_r = (PX["magnet_d"] + PX["magnet_fit"]) / 2
-    tube_r = bore_r + PX["magnet_tube_wall"]
+    coll_r = bore_r + PX["magnet_tube_wall"]
     inner = D["rotor_flat_to_flat"] / 2 - t
-    py, pr = PX.get("pin_y", 3.2), PX.get("pin_post_d", 2.8) / 2
-    # magnet post (a tube from skin to skin) and the two pin posts
-    posts = cq.Workplane("XY").center(mx, 0).circle(tube_r).extrude(inner, both=True)
-    for sy in (1, -1):
-        posts = posts.union(cq.Workplane("XY").center(-mx, sy * py).circle(pr).extrude(inner, both=True))
-    body = body.union(posts.intersect(shell))
-    # lighten the end caps: four windows between the axle and the stop ring
-    rw0, rw1 = PX["axle_d"] / 2 + 1.1, PX["stop_radius"] - PX["stop_groove_w"] / 2 - 0.45
-    if rw1 - rw0 > 0.6:
-        for s in (-1, 1):
-            for q in range(4):
-                if s > 0 and q == 3:
-                    continue
-                a0, a1 = q * 90 + 12, q * 90 + 78
-                body = body.cut(arc_slot_x(L / 2 if s > 0 else -L / 2 + cap, (rw0 + rw1) / 2, rw1 - rw0, a0, a1, cap + 0.01))
-    # magnet bore: open to the split face in each half, ends at the skin
-    body = body.cut(cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(inner, both=True))
-    body = body.cut(cq.Workplane("YZ").circle((PX["axle_d"] + PX["axle_clear_rotor"]) / 2).extrude(L, both=True))
-    # stop groove and entry notch, as in rotor()
+    depth = PX["magnet_l"] + 0.3                      # pocket depth from the skin
+    ax_r = (PX["axle_d"] + PX["axle_clear_rotor"]) / 2
+    xc = L / 2 - cap                                   # inner face of each end cap
+    # -x end cap as spokes: four windows between the bearing cone and the rim
+    rw0, rw1 = 3.0, Rin - 0.7
+    for q in range(4):
+        body = body.cut(arc_slot_x(-L / 2 + cap, (rw0 + rw1) / 2, rw1 - rw0, q * 90 + 20, q * 90 + 70, cap + 0.01))
+    # bearing cones (45 deg) on the inside of both caps
+    hub_l, hub_r0 = 1.4, 1.2 + 1.4
+    for s_ in (1, -1):
+        cone = cq.Solid.makeCone(hub_r0, 1.2, hub_l, pnt=cq.Vector(s_ * xc, 0, 0), dir=cq.Vector(-s_, 0, 0))
+        body = body.union(cq.Workplane("XY").add(cone))
+    # magnet pocket collars on the inside of each face skin
+    for s_ in (1, -1):
+        col = cq.Workplane("XY").center(mx, 0).circle(coll_r).extrude(depth).translate((0, 0, s_ * inner - (depth if s_ > 0 else 0)))
+        body = body.union(col)
+        body = body.cut(cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(depth + 0.01)
+                        .translate((0, 0, s_ * inner - (depth + 0.01 if s_ > 0 else 0))))
+    # pin blocks on the -x cap: a 45-degree wedge on each side of the axle, in both halves
+    py = PX.get("pin_y", 4.0)
+    bw, bd = 2.8, 2.6                                  # block width (y), depth at the cap (z)
+    for sz in (1, -1):
+        for sy in (1, -1):
+            wedge = (cq.Workplane("XZ").polyline([(-xc, 0), (-xc + bd, 0), (-xc, sz * bd)]).close()
+                     .extrude(bw / 2, both=True).translate((0, sy * py, 0)))
+            body = body.union(wedge)
+    # axle bore, stop groove and entry notch, as in rotor()
+    body = body.cut(cq.Workplane("YZ").circle(ax_r).extrude(L, both=True))
     st = PX["stop_angle_deg"]
     phib = -90.0
     half = math.degrees(math.asin((PX["stop_boss_d"] / 2) / PX["stop_radius"]))
@@ -171,9 +184,10 @@ def rotor_halves():
     on = body.intersect(_box(-big, big, -big, big, 0, big))
     off = body.intersect(_box(-big, big, -big, big, -big, 0))
     pd, ph, fit = PX.get("pin_d", 1.2), PX.get("pin_h", 1.2), PX.get("pin_fit", 0.15)
+    xp = -xc + 0.9                                     # pins near the cap, where the wedge is deepest
     for sy in (1, -1):
-        on = on.union(cq.Workplane("XY").center(-mx, sy * py).circle(pd / 2).extrude(-ph))
-        off = off.cut(cq.Workplane("XY").center(-mx, sy * py).circle((pd + fit) / 2).extrude(-(ph + 0.3))
+        on = on.union(cq.Workplane("XY").center(xp, sy * py).circle(pd / 2).extrude(-ph))
+        off = off.cut(cq.Workplane("XY").center(xp, sy * py).circle((pd + fit) / 2).extrude(-(ph + 0.3))
                       .translate((0, 0, 0.01)))
     return on, off
 

@@ -12,7 +12,7 @@ Stages 0-1; its fixes are folded into the tests below.
 | **0. Fit prints + loose-coil rig** | fit coupon, 3x3 frame, 9 rotors, coil base; 2 loose coils on a DRV8833 driver | **~$40** ([first order](first-order.md)) | 1-2 weekends | clearances, **does it flip**, coil value, gap, magnet size, axle, pulse width |
 | **1. First dots** | the 4x4 board, factory-assembled **with the coil Stage 0 picked** | ~$60-75 ([second order](first-order.md#second-order-stages-1-2-the-4x4-boards-about-60-75)) | 1 weekend | the circuit: drivers, diodes, limiter, supply dip; confirms Stage 0's numbers on a board |
 | **2. Density block** | the same 4x4 boards | $0 | 1 weekend | matrix drive, crosstalk in an array, firmware |
-| **3. First module** | one 16x16 4-layer board (factory SMT) + 4 rotor-half plates + frame | ~$109 (single-module order) | ~2 weekends incl. 22 h printing | everything at scale; a working panel |
+| **3. First module** | one 16x16 4-layer board (factory SMT) + 4 rotor-half plates + frame | ~$109 (single-module order) | ~2 weekends incl. 18 h printing | everything at scale; a working panel |
 | **4. Wall** | 14 more modules in batches of 5, joiners, hangers, 5 V 10 A supply | ~$63-69 per module | months, at your pace | - |
 
 Why the loose-coil rig first: the coil value is the design's biggest unknown (research §4). On
@@ -41,7 +41,7 @@ colours; magnets go in afterwards; see `../mechanical/README.md`).
 |---|---|---|
 | 0.1 axle in rotor | 1 mm rod through each sideways hole of the coupon's thick fin (they print like the rotor bore) | pick the hole where the rod falls through freely: `axle_clear_rotor` |
 | 0.2 axle in wall | same, thin fin (prints like the frame walls) | slides in with light friction: `axle_clear_wall` |
-| 0.3 magnet tube | drop a 3x1 disc down each half's tube (before gluing) | slides to the bottom and sits flat against the skin: `magnet_fit` |
+| 0.3 magnet pocket | drop a 3x1 disc into each half's pocket (before gluing) | sits flat against the skin without forcing: `magnet_fit` |
 | 0.4 halves fit | press an OFF half onto an ON half without glue | the pins go in with light pressure, the colour line is even all round, and the halves don't rock (`pin_fit`) |
 | 0.5 magnets | before the glue sets: a loose disc held marked face down over each half's split face; after gluing: the same disc at each rotor's ON face, then its OFF face | ON halves pull it, OFF halves push it; on every glued rotor one face attracts and the other repels, the same way round on all 9. A wrong one: pull the halves apart and turn the disc |
 | 0.6 free spin | thread rotors into the 3x3 frame on a rod, no coils; flick each one, then push it to the left (away from its stop wall) and flick again | every rotor swings stop to stop and settles at a stop, in both positions (the stop boss must stay in its groove) |

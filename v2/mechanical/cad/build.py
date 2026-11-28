@@ -92,7 +92,7 @@ def halves_plates(info, quick):
     """Two-piece rotor plates (decision 30): ON halves and OFF halves on
     separate plates, any colour each, no pauses."""
     info["rotor_halves"] = dict(
-        plates={}, magnets=("ON halves: a drop of CA glue in the tube, then the disc MARKED FACE DOWN. "
+        plates={}, magnets=("ON halves: a drop of CA glue in the pocket, then the disc MARKED FACE DOWN. "
                             "OFF halves: glue, then the disc MARKED FACE UP. Check: a loose disc held marked face "
                             "down over the split face is pulled by every ON half and pushed by every OFF half."))
     sets = [(3, 3, "3x3_test"), (4, 4, "4x4_block")] + ([] if quick else [(16, 8, "16x8_half_module")])

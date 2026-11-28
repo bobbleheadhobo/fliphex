@@ -33,32 +33,40 @@ circle. The dark column wall carries the axle and the stop boss.*
 ![the two rotor halves on the bench, magnets about to drop in](renders/rotor_halves.png)
 
 *The two-piece rotor, split faces up: the ON-face half (white, with the two pins)
-and the OFF-face half (black, with the two sockets). Each disc drops into its tube
-and sits against the face skin; then the halves are glued together on the pins.*
+and the OFF-face half (black, with the two sockets). Each disc drops into the
+shallow pocket on the inside of its face; then the halves are glued together on the
+pins.*
 
 - **Two halves** (decision 30): the rotor splits on the plane through the axle, along
   the side edge where the colour changes, so the seam hides in the colour line. Each
   half prints face-down in one colour (any colour: the two faces of the dot are just
   two plates). Both faces get the textured-plate finish, nothing pauses, and the
-  steel nozzle never passes over a magnet. Two 1.2 mm pins on the ON half, one each
-  side of the axle (so the rotor stays balanced), fit sockets in the OFF half; glue
-  holds them. The one-piece rotor with print pauses is still exported as a fallback.
+  steel nozzle never passes over a magnet. Two 1.2 mm pins on the ON half, on small
+  45° blocks at the -x end cap, one each side of the axle (so the rotor stays
+  balanced), fit sockets in the OFF half; glue holds them. The one-piece rotor with
+  print pauses is still exported as a fallback.
+- **Kept light** (decision 31): nothing runs from skin to skin. The -x end cap is
+  spokes, and 45° cones on the inside of both end caps give the axle 2.4 mm of bearing
+  per side. Every overhang is 45° or a short bridge, so the halves print without
+  supports.
 - Octagonal prism: 7.25 mm corner radius (swept circle), 13.4 mm flat-to-flat,
   13.8 mm long (0.2 mm to each wall), 0.45 mm skin, 1.0 mm end caps with four
   lightening windows.
 - **Magnets:** two Ø3 x 1 mm N35 discs, both magnetised the same way, at the centre of
   the front and back facets, 3 mm off-centre along the axle (the coil sits under them).
-  In the two-piece rotor each half has a vertical tube from its split face down to the
-  skin; the disc goes in after printing and sits against the skin, in the same place as
-  in the one-piece rotor, so the physics and the boards don't change.
+  In the two-piece rotor each half has a shallow pocket (a 1.3 mm collar) on the
+  inside of its face skin; the disc goes in after printing and sits against the skin,
+  in the same place as in the one-piece rotor, so the physics and the boards don't
+  change.
 - **Stop groove** in the +x end cap (0.6 mm deep): an arc that lets the rotor turn from
   10° to 170° around a 0.8 mm boss on the wall. Wherever the rotor sits in its 0.4 mm
   of end play, the boss is 0.4-0.6 mm into the groove (review fix: the first version
   could slip off its stop).
 - **Axle bore** Ø1.25 mm for a 1.0 mm rod, through both end caps and a 2 mm hub.
-- Mass 0.84 g plastic + 0.11 g magnets; inertia 2.5e-8 kg·m² [calc from the CAD] (the
-  one-piece rotor: 0.79 g, 2.3e-8; the pin posts add ~11 % inertia, ~5 % on the flip
-  time).
+- Mass 0.67 g plastic + 0.11 g magnets; inertia 2.4e-8 kg·m² with the magnets [calc
+  from the CAD]: 8 % less than the one-piece rotor (0.79 g, 2.6e-8), so the flip pulse
+  comes out ~4 % shorter. (The flip pulse scales with the square root of the inertia;
+  whether a dot flips at all depends on the coil's torque, not on the inertia.)
 
 ### Frame ("egg crate")
 
@@ -99,7 +107,7 @@ Settings that matter (Bambu Studio, 0.4 mm nozzle). Everything else is the defau
 1. Keep the discs as one long stack in a drinking straw so every disc faces the same
    way, and mark the top face of the stack.
 2. Lay the halves split face up. **ON halves:** a small drop of thin CA glue in the
-   tube, then a disc **marked face down**; push it to the bottom with a toothpick.
+   pocket, then a disc **marked face down**; press it flat with a toothpick.
    **OFF halves:** glue, then a disc **marked face up**. (The two halves face opposite
    ways on the bench, so this puts both discs the same way round in the rotor.)
 3. Check every half before the glue sets: a loose disc held marked face down over the
@@ -146,14 +154,13 @@ since Bambu Studio wasn't available; the P2S is typically ~3x faster.
 
 | plate | PrusaSlicer estimate | expected on P2S |
 |---|---|---|
-| 9 ON halves + 9 OFF halves (test) | 54 min + 1 h 9 min | ~40 min together |
-| 128 ON halves + 128 OFF halves (half module) | ~28 h (scaled from the test plates) | ~9 h, on 2 plates |
+| 9 ON halves + 9 OFF halves (test) | 47 min + 48 min | ~30-35 min together |
+| 128 ON halves + 128 OFF halves (half module) | ~22 h (scaled from the test plates) | ~7 h, on 2 plates |
 | 9 one-piece rotors (fallback) | 1 h 37 min | ~30-40 min |
 | 16 x 16 frame | 12 h 23 min | ~4 h |
 
-The halves take ~28 % longer to print than one-piece rotors (more top surfaces), but
-the plates run unattended. One module needs about 22 h of printing and ~260 g of
-filament.
+The halves print in about the same time as one-piece rotors, and the plates run
+unattended. One module needs about 18 h of printing and ~220 g of filament.
 
 ## Interference check
 
