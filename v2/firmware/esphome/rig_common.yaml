@@ -1,8 +1,12 @@
 # Stage 0 loose-coil rig: first pixels on the 3x3 test block, no PCB. Shared by every
 # controller; run rig_pixel.yaml (ESP32-S3) or rig_pixel_c6.yaml (ESP32-C6).
 #   ESP32 -> DRV8833 module -> centre coil (channel A) + one neighbour coil (B)
-#   DRV8833: VM = 5 V (USB-C breakout) or up to 10 V (PD trigger), VCC/SLP to 3.3 V.
-#   Supply monitor: 5 V -- 100k --+-- 47k -- GND, midpoint to the ADC pin.
+#   DRV8833 module: VCC (= VM, the coil supply) to the 5 V supply, NEVER to the ESP32.
+#   Only EEP (nSLEEP, the enable pin) goes to the ESP32's 3.3 V, and only if the module
+#   doesn't pull it up itself. 1000 uF across VCC-GND at the module.
+#   Supply monitor at the module: VCC -- 100k --+-- 47k -- GND, midpoint to the ADC pin.
+#   "Parallel channels" (for coils above ~1.5 A, e.g. 330 uH): wire OUT1+OUT3 to one coil
+#   lead and OUT2+OUT4 to the other, centre coil only (TI datasheet, parallel mode).
 # Everything is a button/number in Home Assistant or the web page (http://fliphex-rig.local).
 esphome:
   name: fliphex-rig
@@ -42,7 +46,7 @@ sensor:
     accuracy_decimals: 2
     update_interval: never
   - platform: template
-    name: Sweep successes (count them by eye)
+    name: Sweep pulses sent (count the flips by eye)
     id: sweep_n
     update_interval: never
 
@@ -69,23 +73,36 @@ number:
     initial_value: 20
     optimistic: true
 
+switch:
+  - platform: template
+    id: parallel_channels
+    name: Parallel channels (330 uH, centre coil only)
+    optimistic: true
+    restore_mode: ALWAYS_OFF
+
 script:
-  # one pulse: ch 0 = centre (A), 1 = neighbour (B); dir true = ON polarity
+  # one pulse: ch 0 = centre (A), 1 = neighbour (B), 2 = both at once;
+  # dir true = ON polarity. With "Parallel channels" on, A and B drive the
+  # centre coil together (both output pairs wired to it).
   - id: pulse
     parameters: { ch: int, dir: bool, ms: float }
     then:
       - lambda: |-
-          auto *p = ch == 0 ? id(ain1) : id(bin1);
-          auto *n = ch == 0 ? id(ain2) : id(bin2);
+          const bool par = id(parallel_channels).state;
+          if (par && ch != 0) { ESP_LOGW("rig", "parallel channels: only the centre coil is wired"); return; }
+          std::vector<output::BinaryOutput *> on;
+          if (ch == 0 || ch == 2 || par) on.push_back(dir ? (output::BinaryOutput *) id(ain1) : (output::BinaryOutput *) id(ain2));
+          if (ch == 1 || ch == 2 || par) on.push_back(dir ? (output::BinaryOutput *) id(bin1) : (output::BinaryOutput *) id(bin2));
           if (ms > 60) ms = 60;                     // never cook a coil
           float vm = 99;
-          (dir ? p : n)->turn_on();
+          for (auto *o : on) o->turn_on();
           const uint32_t t0 = micros();
           while (micros() - t0 < (uint32_t) (ms * 1000)) {
             float v = id(vsup).sample() * 3.128f;
             if (v < vm) vm = v;
           }
-          p->turn_off(); n->turn_off();             // coast: both low
+          id(ain1)->turn_off(); id(ain2)->turn_off(); // coast: all inputs low
+          id(bin1)->turn_off(); id(bin2)->turn_off();
           id(vmin).publish_state(vm);
   # alternate ON/OFF flips at the current width, 0.6 s apart: count misses by eye
   - id: sweep
@@ -112,6 +129,18 @@ script:
                 id(pulse).execute(1, (k++) % 2 == 0, id(pulse_ms).state);
             - delay: 300ms
 
+  # heating (test R11): 1200 centre flips at 4 per second (5 min), then read R again
+  - id: heat
+    mode: single
+    then:
+      - repeat:
+          count: 1200
+          then:
+            - lambda: |-
+                static int k = 0;
+                id(pulse).execute(0, (k++) % 2 == 0, id(pulse_ms).state);
+            - delay: !lambda 'return (uint32_t) std::max(50.0f, 250.0f - id(pulse_ms).state);'
+
 button:
   - { platform: template, name: Centre ON,  on_press: [ lambda: 'id(pulse).execute(0, true,  id(pulse_ms).state);' ] }
   - { platform: template, name: Centre OFF, on_press: [ lambda: 'id(pulse).execute(0, false, id(pulse_ms).state);' ] }
@@ -119,3 +148,6 @@ button:
   - { platform: template, name: Neighbour OFF, on_press: [ lambda: 'id(pulse).execute(1, false, id(pulse_ms).state);' ] }
   - { platform: template, name: Run sweep at this width, on_press: [ script.execute: sweep ] }
   - { platform: template, name: Crosstalk test (200 neighbour pulses), on_press: [ script.execute: crosstalk ] }
+  - { platform: template, name: Both coils ON,  on_press: [ lambda: 'id(pulse).execute(2, true,  id(pulse_ms).state);' ] }
+  - { platform: template, name: Both coils OFF, on_press: [ lambda: 'id(pulse).execute(2, false, id(pulse_ms).state);' ] }
+  - { platform: template, name: Heat test (5 min of flips), on_press: [ script.execute: heat ] }

@@ -79,6 +79,7 @@ void FliphexDisplay::setup() {
   cfg.max_parallel = max_parallel_;
   cfg.max_per_module = max_per_module_;
   cfg.supply_volts = supply_v_;
+  cfg.max_coil_amps = supply_a_ * 0.85f;   // headroom for the logic and the controller
   layout_.types[0].coil_ohms = coil_ohms_;
   cal_.base_us = (uint32_t) (pulse_ms_ * 1000.0f);
   engine_.reset(new ::fliphex::Engine(layout_, bus_, cal_, cfg));
@@ -142,7 +143,7 @@ void FliphexDisplay::loop() {
   }
 #endif
   const uint32_t now = millis();
-  if (scene_name_ != "lambda" && player_) {
+  if (scene_name_ != "lambda" && scene_name_ != "manual" && player_) {
     Lock l(mutex_);
     player_->update(now);
   }
@@ -178,10 +179,13 @@ void FliphexDisplay::publish_target() {
 
 // ------------------------------------------------------------------ API
 void FliphexDisplay::set_scene(const std::string &name) {
+  const bool was_manual = scene_name_ == "manual";
   scene_name_ = name;
-  if (name == "lambda") {
+  if (name == "lambda" || name == "manual") {
     Lock l(mutex_);
     player_->stop();
+    // manual: start from what the dots show now, then only set_pixel changes it
+    if (name == "manual" && !was_manual) draw_ = engine_->target();
     return;
   }
   auto s = ::fliphex::make_scene(name);
@@ -234,7 +238,9 @@ void FliphexDisplay::show_bitmap_base64(const std::string &b64, int w, int h) {
 }
 
 void FliphexDisplay::set_pixel(int x, int y, bool on) {
-  if (scene_name_ != "lambda") set_scene("lambda");
+  // "manual" keeps every dot set this way (the display lambda would redraw
+  // the whole buffer every update_interval)
+  if (scene_name_ != "manual") set_scene("manual");
   draw_.set(x, y, on);
   publish_target();
 }
@@ -303,9 +309,14 @@ void FliphexDisplay::flip_test_pixel(int x, int y, bool on, float ms) {
   const uint8_t trim = cal_.trim(a, on);
   cal_.set_trim(a, on, 100);
   cal_.base_us = (uint32_t) (ms * 1000);
-  if (scene_name_ != "lambda") { player_->stop(); scene_name_ = "lambda"; }
+  if (scene_name_ != "manual") {
+    player_->stop();
+    scene_name_ = "manual";
+    draw_ = engine_->target();
+  }
+  draw_.set(x, y, on);
   engine_->target().set(x, y, on);
-  engine_->resync();  // pulse it even if we believe it is already there
+  engine_->forget(x, y);  // pulse this dot even if it already shows that colour; no other dot
   // run this one pulse synchronously
   for (int i = 0; i < 2000 && !engine_->idle(); ++i) {
     uint32_t w = engine_->tick(now_us());
@@ -363,8 +374,8 @@ void FliphexDisplay::dump_config() {
   ESP_LOGCONFIG(TAG, "  Size: %dx%d (%u modules of %dx%d)", layout_.width(), layout_.height(),
                 (unsigned) layout_.modules.size(), rows_, cols_);
   ESP_LOGCONFIG(TAG, "  Chain bytes: %u", (unsigned) layout_.chain_bytes());
-  ESP_LOGCONFIG(TAG, "  Pulse: %.1f ms, max parallel %d (%d per module), supply %.1f V", pulse_ms_, max_parallel_,
-                max_per_module_, supply_v_);
+  ESP_LOGCONFIG(TAG, "  Pulse: %.1f ms, max parallel %d (%d per module), supply %.1f V %.1f A", pulse_ms_,
+                max_parallel_, max_per_module_, supply_v_, supply_a_);
   LOG_PIN("  Data: ", bus_.data);
   LOG_PIN("  Clock: ", bus_.clk);
   LOG_PIN("  Latch: ", bus_.latch_pin);

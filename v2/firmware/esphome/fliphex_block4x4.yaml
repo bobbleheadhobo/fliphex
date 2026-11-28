@@ -1,5 +1,6 @@
 # Fliphex v2 - the 4x4 board (first dots + density block) on an ESP32-S3 DevKitC-1.
-# Same firmware as the wall; one 4x4 module. Wiring as for the wall (electronics/README.md),
+# Same firmware as the wall; one 4x4 module. Wiring as for the wall (electronics/README.md):
+# 5 V supply into J3, ESP32 on its own USB cable, J1 pin 1 (+5V) NOT connected to the ESP32,
 # plus an optional supply monitor: 5 V -- 100k --+-- 47k -- GND, midpoint to GPIO4.
 #   esphome run fliphex_block4x4.yaml
 substitutions:
@@ -14,7 +15,8 @@ substitutions:
   module_cols: "4"
   max_parallel: "4"
   max_per_module: "4"
-  coil_ohms: "5.5"         # set to the coils you soldered on (measure one with the multimeter)
+  coil_ohms: "5.5"         # the board's coil (measure one across its pads, power off)
+  supply_amps: "10"        # 5 V 10 A barrel supply; "3" for a USB-C charger
 
 esp32:
   board: esp32-s3-devkitc-1

@@ -168,6 +168,55 @@ TEST(single_pixel_change_is_single_pulse) {
   CHECK(e.physical().get(20, 9));
 }
 
+TEST(supply_current_budget_caps_coils_per_pulse) {
+  // 330 uH coils (~2 Ohm, ~2.1 A each) on a 5 V 3 A supply: one coil per pulse
+  Layout l = two_modules();
+  for (auto& t : l.types) t.coil_ohms = 2.0f;
+  FakeBus bus(l);
+  Calibration cal;
+  EngineConfig cfg;
+  cfg.max_parallel = 8;
+  cfg.max_per_module = 4;
+  cfg.max_coil_amps = 3.0f * 0.85f;
+  Engine e(l, bus, cal, cfg);
+  uint32_t now = 1000;
+  e.resync();
+  run_engine(e, &now);
+  CHECK(e.idle());
+  CHECK(bus.errors.empty());
+  CHECK_EQ(bus.max_coils, size_t(1));
+  // a 10 A supply allows four of them
+  FakeBus bus2(l);
+  cfg.max_coil_amps = 10.0f * 0.85f;
+  Engine e2(l, bus2, cal, cfg);
+  e2.resync();
+  run_engine(e2, &now);
+  CHECK_EQ(bus2.max_coils, size_t(4));
+}
+
+TEST(forget_pulses_only_that_pixel) {
+  Layout l = two_modules();
+  FakeBus bus(l);
+  Calibration cal;
+  Engine e(l, bus, cal);
+  uint32_t now = 0;
+  e.resync();
+  run_engine(e, &now);
+  now += 1000000;
+  const int p0 = bus.pulses;
+  const auto f0 = e.stats().flips;
+  e.target().set(3, 2, true);
+  e.forget(3, 2);
+  run_engine(e, &now);
+  CHECK_EQ(bus.pulses - p0, 1);
+  CHECK_EQ(e.stats().flips - f0, uint64_t(1));
+  // forgetting a pixel that already shows its target still pulses it once
+  now += 1000000;
+  e.forget(3, 2);
+  run_engine(e, &now);
+  CHECK_EQ(bus.pulses - p0, 2);
+}
+
 TEST(staged_release_respects_per_pixel_widths) {
   Layout l = two_modules();
   FakeBus bus(l);

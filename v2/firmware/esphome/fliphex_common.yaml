@@ -4,16 +4,24 @@
 substitutions:
   module_rows: "16"
   module_cols: "16"
-  max_parallel: "4"       # coils per pulse; 4 x 0.8 A fits a 5 V 3 A USB-C supply
+  max_parallel: "4"       # coils per pulse (upper limit; supply_amps may allow fewer)
   max_per_module: "4"
   coil_ohms: "5.5"        # CD54 1 mH; 470 uH ~2.4, 330 uH ~2.0 (measure yours)
+  supply_amps: "10"       # your 5 V supply's rating (5 V 10 A barrel brick); the coils in one
+                          # pulse stay under 85 % of it. A USB-C charger: "3" (or what it says at 5 V)
 esphome:
   name: ${name}
   friendly_name: ${friendly}
   on_boot:
     priority: -100
     then:
-      - lambda: id(wall).set_order("auto");
+      # template numbers/switches restore their value but don't re-run their
+      # actions at boot: apply the restored settings here
+      - lambda: |-
+          id(wall).set_order("auto");
+          if (!std::isnan(id(pulse_width).state)) id(wall).set_runtime_pulse_ms(id(pulse_width).state);
+          if (!std::isnan(id(coils_per_pulse).state)) id(wall).set_runtime_parallel((int) id(coils_per_pulse).state);
+          if (id(quiet_mode).state) id(wall).set_quiet(true);
 
 external_components:
   - source:
@@ -91,12 +99,14 @@ display:
     max_parallel: ${max_parallel}
     max_per_module: ${max_per_module}
     supply_volts: 5.0
+    supply_amps: ${supply_amps}
     coil_ohms: ${coil_ohms}
     scene: clock
     update_interval: 1s
     # Used when scene = "lambda": draw anything ESPHome can draw, e.g. HA data.
     lambda: |-
-      it.printf(0, 0, id(font_small), "%.0f", id(outdoor_temp).state);
+      if (std::isnan(id(outdoor_temp).state)) it.print(0, 0, id(font_small), "--");
+      else it.printf(0, 0, id(font_small), "%.0f", id(outdoor_temp).state);
 
 font:
   - file: "gfonts://Silkscreen"
@@ -127,7 +137,7 @@ select:
   - platform: template
     name: Scene
     id: scene_select
-    options: [clock, life, waves, plasma, ripple, rain, text, bounce, lava, image, gauge, lambda, checker, all_on, all_off]
+    options: [clock, life, waves, plasma, ripple, rain, text, bounce, lava, image, gauge, lambda, manual, checker, all_on, all_off]
     initial_option: clock
     optimistic: true
     restore_value: true
@@ -155,6 +165,7 @@ text:
 
 number:
   - platform: template
+    id: pulse_width
     name: Pulse width
     unit_of_measurement: ms
     min_value: 4
@@ -166,6 +177,7 @@ number:
     set_action:
       - lambda: id(wall).set_runtime_pulse_ms(x);
   - platform: template
+    id: coils_per_pulse
     name: Coils per pulse
     min_value: 1
     max_value: 16
@@ -186,6 +198,7 @@ number:
 
 switch:
   - platform: template
+    id: quiet_mode
     name: Quiet mode
     optimistic: true
     restore_mode: RESTORE_DEFAULT_OFF
@@ -208,7 +221,7 @@ button:
     on_press:
       - lambda: id(wall).identify_modules();
   - platform: template
-    name: Limiter test (PULSE high 5 s)
+    name: Limiter test (PULSE high 2 s)
     entity_category: diagnostic
     on_press:
-      - lambda: id(wall).limiter_test(0, 0, 5000);
+      - lambda: id(wall).limiter_test(0, 0, 2000);

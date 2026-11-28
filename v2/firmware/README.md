@@ -22,7 +22,10 @@ tools/       sync_core.py (core -> component copy), check_bitmap.py (firmware ==
   (one row per module, same polarity) within a look-ahead window, so effects keep
   their shape at full speed.
 - **Hardware-safe pulses.** A pulse polarity selects one driver group. P-FET bits are
-  active low. A dot can't be re-pulsed for 150 ms while it is still swinging. An
+  active low. A dot can't be re-pulsed for 150 ms while it is still swinging. The
+  coil currents in one pulse add up to at most 85 % of `supply_amps` (the 5 V
+  supply's rating; each coil's current comes from `coil_ohms`), so a stronger coil
+  or a smaller supply means fewer coils per pulse, never an overloaded supply. An
   optional average-power budget limits supply draw. Widths are clamped to 1-60 ms
   (the hardware limiter stops at ~70 ms).
 - **Per-pixel calibration.** Width = base × supply factor × module trim × pixel trim,
@@ -35,8 +38,8 @@ tools/       sync_core.py (core -> component copy), check_bitmap.py (firmware ==
 - **Scenes:** `life` (toroidal Game of Life, reseeds when it stalls or loops),
   `waves`, `plasma`, `ripple`, `rain`, `lava`, `bounce`, `text` (scrolls),
   `clock`, `gauge` (an HA value), `image` (1-bit bitmap), `checker`
-  (calibration), `all_on`/`all_off`, and `lambda` (anything ESPHome can draw,
-  e.g. HA sensors in a font).
+  (calibration), `all_on`/`all_off`, `lambda` (anything ESPHome can draw,
+  e.g. HA sensors in a font) and `manual` (keeps the dots set with `set_pixel`).
 
 ## Home Assistant
 
@@ -46,11 +49,11 @@ tools/       sync_core.py (core -> component copy), check_bitmap.py (firmware ==
 |---|---|
 | select **Scene**, select **Flip effect** | switch content and transition |
 | text **Message** | scrolls text |
-| number **Pulse width**, **Coils per pulse**, **Gauge value** | live tuning |
+| number **Pulse width**, **Coils per pulse**, **Gauge value** | live tuning (Pulse width, Coils per pulse and Quiet mode are re-applied at boot) |
 | switch **Quiet mode** | one coil at a time and slow frames (night) |
-| buttons **Resync all dots**, **Save calibration** | |
+| buttons **Resync all dots**, **Save calibration**, **Identify modules**, **Limiter test (PULSE high 2 s)** | |
 | sensors **Flips per minute**, **Pending flips**, **Coil energy** | telemetry |
-| services `show_text`, `show_bitmap` (base64 1 bpp), `set_pixel`, `trim_pixel`, `test_pixel`, `save_calibration` | automations, calibration |
+| services `show_text`, `show_bitmap` (base64 1 bpp), `set_pixel`, `trim_pixel`, `test_pixel`, `save_calibration` | automations, calibration. `set_pixel` switches to the `manual` scene, where the dots you set stay set; `test_pixel` pulses only its own dot |
 | `time: homeassistant` | feeds the clock scene |
 
 Example automation: when the washer finishes, call `esphome.fliphex_show_text` with
@@ -89,8 +92,8 @@ esphome run fliphex_c6.yaml                  # or: ESP32-C6
 | `fliphex.yaml` / `fliphex_c6.yaml` | the wall on an ESP32-S3 / ESP32-C6: chip and pins only |
 | `fliphex_common.yaml` | everything else (scenes, Home Assistant entities, modules); edit this one. Module size, coils per pulse and `coil_ohms` are substitutions a board file can override |
 | `rig_pixel.yaml` / `rig_pixel_c6.yaml` | the Stage 0 loose-coil rig (coils in a printed base, DRV8833) on an S3 / C6 |
-| `fliphex_block4x4.yaml` | the 4x4 board (Stages 1-2) on an S3: one 4x4 module, plus a supply-dip sensor on GPIO4 |
-| `rig_common.yaml` | the Stage 0 loose-coil rig itself (buttons, sweep, supply monitor) |
+| `fliphex_block4x4.yaml` | the 4x4 board (Stages 1-2) on an S3: one 4x4 module, `supply_amps: "10"` for the 5 V 10 A barrel supply, plus a supply-dip sensor on GPIO4 |
+| `rig_common.yaml` | the Stage 0 loose-coil rig itself: pulse buttons (centre, neighbour, both at once), sweep, crosstalk test, 5-minute heat test, supply monitor, and a **Parallel channels** switch that drives the centre coil from both DRV8833 channels (for a 330 µH coil) |
 
 On dual-core chips (the S3) the component pins the flip engine to core 1, so Wi-Fi and
 the network stack on core 0 never delay a pulse edge. On the single-core C6 it shares
@@ -100,9 +103,11 @@ Verification status, all against **ESPHome 2026.11.1**:
 
 - `esphome config` passes for all five configs (the wall on S3 and C6, the 4x4 board, and the Stage 0 loose-coil rig on S3 and C6).
 - `esphome compile --only-generate` produces `main.cpp` with every component file
-  copied into the build tree, for the S3 and the C6.
+  copied into the build tree (rechecked for `rig_pixel.yaml` and `fliphex_block4x4.yaml`
+  after the review fixes).
 - The component and core compile with `-fsyntax-only` (C++20) against ESPHome's
-  headers on the host target.
+  headers on the host target; the 17 host tests pass (`firmware/tests`), including the
+  supply-current budget and the single-dot `test_pixel`.
 - The **ESP32-S3 / C6 compile and link were not run here**, because the Espressif
   toolchain download (dl.espressif.com) is blocked in this environment. Expect possible
   small fixes on your first `esphome run`.
@@ -114,7 +119,7 @@ Verification status, all against **ESPHome 2026.11.1**:
    width that flips 20 times out of 20 in both directions. Set **Pulse width** to
    about 1.5x that.
 2. **Hard case:** set the 8 neighbours of a dot to the target colour first
-   (`set_pixel`), then flip the dot. If it fails at 1.5x, the coil value is too
+   (`set_pixel`; they stay set in the `manual` scene), then flip the dot with `test_pixel`. If it fails at 1.5x, the coil value is too
    high (research/README.md §3.5).
 3. **Margin test:** scene `checker` flips every dot every 3 s. Lower **Pulse width**
    step by step. The dots that fail first are your weak dots. Give them

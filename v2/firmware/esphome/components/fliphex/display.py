@@ -24,6 +24,7 @@ CONF_MAX_PARALLEL = "max_parallel"
 CONF_MAX_PER_MODULE = "max_per_module"
 CONF_SUPPLY_VOLTS = "supply_volts"
 CONF_COIL_OHMS = "coil_ohms"
+CONF_SUPPLY_AMPS = "supply_amps"
 CONF_SCENE = "scene"
 CONF_INVERT = "invert"
 
@@ -49,6 +50,8 @@ CONFIG_SCHEMA = display.FULL_DISPLAY_SCHEMA.extend({
     cv.Optional(CONF_MAX_PER_MODULE, default=4): cv.int_range(min=1, max=16),
     cv.Optional(CONF_SUPPLY_VOLTS, default=5.0): cv.float_range(min=3.0, max=24.0),
     cv.Optional(CONF_COIL_OHMS, default=5.5): cv.float_range(min=0.5, max=100.0),
+    # the 5 V supply's rated current: the coils in one pulse stay under 85 % of it
+    cv.Optional(CONF_SUPPLY_AMPS, default=3.0): cv.float_range(min=0.5, max=100.0),
     cv.Optional(CONF_SCENE, default="clock"): cv.string,
     cv.Optional(CONF_INVERT, default=False): cv.boolean,
 }).extend(cv.polling_component_schema("1s"))
@@ -69,6 +72,7 @@ async def to_code(config):
     cg.add(var.set_max_parallel(config[CONF_MAX_PARALLEL]))
     cg.add(var.set_max_per_module(config[CONF_MAX_PER_MODULE]))
     cg.add(var.set_supply(config[CONF_SUPPLY_VOLTS], config[CONF_COIL_OHMS]))
+    cg.add(var.set_supply_amps(config[CONF_SUPPLY_AMPS]))
     cg.add(var.set_start_scene(config[CONF_SCENE]))
     cg.add(var.set_invert(config[CONF_INVERT]))
     if CONF_LAMBDA in config:

@@ -41,11 +41,13 @@ class FliphexDisplay : public display::DisplayBuffer {
   void set_max_parallel(int n) { max_parallel_ = n; }
   void set_max_per_module(int n) { max_per_module_ = n; }
   void set_supply(float v, float ohms) { supply_v_ = v; coil_ohms_ = ohms; }
+  void set_supply_amps(float a) { supply_a_ = a; }
   void set_start_scene(const std::string &s) { start_scene_ = s; }
   void set_invert(bool v) { invert_ = v; }
 
   // ---- runtime API (call from YAML lambdas / HA services)
-  void set_scene(const std::string &name);   // "lambda" = draw with the display lambda
+  void set_scene(const std::string &name);   // "lambda" = draw with the display lambda,
+                                             // "manual" = keep what set_pixel drew
   std::string get_scene() const { return scene_name_; }
   void set_order(const std::string &name);   // "auto" follows the scene
   void set_text(const std::string &text);
@@ -90,7 +92,7 @@ class FliphexDisplay : public display::DisplayBuffer {
   struct Placement { int x, y; bool rotated; };
   std::vector<Placement> placements_;
   int rows_{16}, cols_{16};
-  float pulse_ms_{16}, supply_v_{5}, coil_ohms_{5.5f};
+  float pulse_ms_{16}, supply_v_{5}, coil_ohms_{5.5f}, supply_a_{3.0f};
   int max_parallel_{8}, max_per_module_{4};
   bool invert_{false}, quiet_{false};
   std::string start_scene_{"clock"}, scene_name_;

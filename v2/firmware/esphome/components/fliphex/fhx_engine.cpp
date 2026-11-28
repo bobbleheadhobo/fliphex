@@ -103,6 +103,12 @@ void Engine::resync() {
   commit();
 }
 
+void Engine::forget(int x, int y) {
+  if (x < 0 || y < 0 || x >= int(layout_.width()) || y >= int(layout_.height())) return;
+  known_.set(x, y, false);
+  commit();
+}
+
 bool Engine::build_batch(uint32_t now) {
   batch_.clear();
   if (pending_.empty()) return false;
@@ -115,6 +121,7 @@ bool Engine::build_batch(uint32_t now) {
   int polarity = -1;
   std::vector<size_t> take;
   double energy = 0;
+  float amps = 0;
   for (size_t i = 0; i < window && batch_.size() < cfg_.max_parallel; ++i) {
     const Pending& p = pending_[i];
     const size_t idx = size_t(p.y) * layout_.width() + p.x;
@@ -125,6 +132,10 @@ bool Engine::build_batch(uint32_t now) {
     if (!layout_.locate(p.x, p.y, &a)) continue;
     if (mod_row[a.module] >= 0 && mod_row[a.module] != a.row) continue;
     if (mod_count[a.module] >= cfg_.max_per_module) continue;
+    // supply current budget (one coil always goes, so a weak supply is slow, not stuck)
+    const float ia = coil_amps(a.module);
+    if (cfg_.max_coil_amps > 0 && !batch_.empty() && amps + ia > cfg_.max_coil_amps) continue;
+    amps += ia;
     mod_row[a.module] = a.row;
     mod_count[a.module]++;
     const uint32_t w = cal_.pulse_us(a, p.to_on);

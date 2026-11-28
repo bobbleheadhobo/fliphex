@@ -40,6 +40,8 @@ struct EngineConfig {
   float series_ohms = 0.25f;           // FETs + wiring
   float diode_volts = 0.45f;           // Schottky per coil path
   float max_avg_watts = 0.0f;          // 0 = unlimited; else a token-bucket power limit
+  float max_coil_amps = 0.0f;          // 0 = unlimited; else the coil currents in one pulse add up to
+                                       // at most this (the supply's rating less headroom)
   uint32_t release_quantum_us = 500;   // staged-release resolution
 };
 
@@ -56,6 +58,9 @@ class Engine {
   // Call after the layout changes (modules added). Every pixel becomes
   // "unknown" and will be pulsed once toward the target.
   void layout_changed();
+
+  // Forget what one pixel shows, so the next commit() pulses it (and only it).
+  void forget(int x, int y);
 
   Bitmap& target() { return target_; }
   const Bitmap& physical() const { return physical_; }
