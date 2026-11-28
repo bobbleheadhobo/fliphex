@@ -87,9 +87,10 @@ esphome run fliphex_c6.yaml                  # or: ESP32-C6
 | file | for |
 |---|---|
 | `fliphex.yaml` / `fliphex_c6.yaml` | the wall on an ESP32-S3 / ESP32-C6: chip and pins only |
-| `fliphex_common.yaml` | everything else (scenes, Home Assistant entities, modules); edit this one |
-| `stage1_pixel.yaml` / `stage1_pixel_c6.yaml` | the Stage 1 test on an S3 / C6 |
-| `stage1_common.yaml` | the Stage 1 test itself |
+| `fliphex_common.yaml` | everything else (scenes, Home Assistant entities, modules); edit this one. Module size, coils per pulse and `coil_ohms` are substitutions a board file can override |
+| `stage1_pixel.yaml` / `stage1_pixel_c6.yaml` | the hand-wired Stage 1 rig (alternative) on an S3 / C6 |
+| `fliphex_block4x4.yaml` | the 4x4 board (Stages 1-2) on an S3: one 4x4 module, plus a supply-dip sensor on GPIO4 |
+| `stage1_common.yaml` | the hand-wired Stage 1 rig |
 
 On dual-core chips (the S3) the component pins the flip engine to core 1, so Wi-Fi and
 the network stack on core 0 never delay a pulse edge. On the single-core C6 it shares

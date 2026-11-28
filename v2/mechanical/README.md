@@ -16,11 +16,11 @@ circle. The dark column wall carries the axle and the stop boss.*
 
 | part | file(s) | print | per module |
 |---|---|---|---|
-| Rotor (two colours) | `plate_rotors_16x8_half_module.3mf` (128 rotors), `plate_rotors_3x3_test.3mf` (9), `plate_rotors_3x3_test_2x1mm.3mf` (9, pockets for 2x1 discs, Stage-1 test 1.10), `rotor_white_half.stl` + `rotor_black_half.stl`, `rotor.step` | PLA matte white + black, AMS | 256 |
+| Rotor (two colours) | `plate_rotors_16x8_half_module.3mf` (128 rotors), `plate_rotors_4x4_block.3mf` (16, Stages 1-2), `plate_rotors_4x4_block_2x1mm.3mf` (16, pockets for 2x1 discs, test 1.10), `plate_rotors_3x3_test.3mf` and `_2x1mm` (9 each, hand-wired rig), `rotor_white_half.stl` + `rotor_black_half.stl`, `rotor.step` | PLA matte white + black, AMS | 256 |
 | Module frame 16 x 16 | `frame_module_16x16.3mf` / `.stl` / `.step` | PLA or PETG black | 1 |
-| Density block frame 4 x 4 | `frame_density_block_4x4.*` | black | Stage 2 |
-| Test block frame 3 x 3 | `frame_test_block_3x3.*` | black | Stage 1 |
-| Coil base for the 3 x 3 test block | `coil_base_test_block_3x3.*` | any | Stage 1 |
+| Density block frame 4 x 4 | `frame_density_block_4x4.*` (design gap 0.6 mm), `frame_density_block_4x4_gap0.4.*` and `_gap0.8.*` (test 1.8: on a board the frame height sets the gap) | black | Stages 1-2 |
+| Test block frame 3 x 3 | `frame_test_block_3x3.*` | black | hand-wired rig |
+| Coil base for the 3 x 3 test block | `coil_base_test_block_3x3.*` | any | hand-wired rig |
 | Coil height shims | `shim_0.6mm.stl` ... `shim_1.4mm.stl` (1.0 mm = design height) | any | Stage 1 |
 | Fit coupon | `fit_coupon.*` | the filament you will use | once per filament |
 | Joiner plate | `joiner.*` (two M3 holes 30 mm apart) | PETG/PLA | ~2 per seam |
@@ -117,7 +117,7 @@ changing any clearance in `params.yaml`.
 3. **Axle (wall):** the rod should slide in with light friction. Use that for
    `pixel.axle_clear_wall`.
 4. **Magnet:** the disc should drop in and sit flat. Use that for `pixel.magnet_fit`.
-5. Rebuild (`python3 build.py`) and print the 3x3 test rotors.
+5. Rebuild (`python3 build.py`) and print the 4x4 test rotors.
 
 ## Assembly (one module)
 
@@ -153,6 +153,6 @@ changing any clearance in `params.yaml`.
 | | |
 |---|---|
 | ![test block](renders/test_block_3x3.png) | ![exploded pixel](renders/pixel_exploded.png) |
-| 3x3 test block (Stage 1) on its printed coil base | one pixel, exploded |
+| 3x3 test block (hand-wired rig) on its printed coil base | one pixel, exploded |
 | ![module](renders/module_iso.png) | ![wall](renders/wall_5x3_life.png) |
 | one 16x16 module | the 5x3 wall (80x48) showing Game of Life |

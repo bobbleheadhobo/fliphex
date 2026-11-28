@@ -13,7 +13,7 @@ from mf3 import write_3mf
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "export")
 os.makedirs(OUT, exist_ok=True)
-P, D, PX, MOD = F.P, F.D, F.PX, F.MOD
+P, D, PX, MOD, COIL = F.P, F.D, F.PX, F.MOD, F.COIL
 TOL, ATOL = 0.02, 0.1
 
 
@@ -76,6 +76,23 @@ def single(shape, name, extruder=1, rotate=None):
     stl(shape, name)
 
 
+def frame_gap_variants(info, gaps=(0.4, 0.8)):
+    """4x4 frames for other rotor-to-coil gaps (test 1.8 on the 4x4 board). On a
+    board the coils stand at a fixed height, so the frame's height sets the gap."""
+    g0, z0, p0 = COIL["gap"], D["coil_top_z"], D["pcb_front_z"]
+    info["frame_gap_variants"] = []
+    try:
+        for g in gaps:
+            COIL["gap"] = g
+            D["coil_top_z"] = -(PX["rotor_circumradius"] + g)
+            D["pcb_front_z"] = D["coil_top_z"] - COIL["body_h"]
+            name = f"frame_density_block_4x4_gap{g:.1f}"
+            single(F.frame(4, 4, "block"), name)
+            info["frame_gap_variants"].append(name)
+    finally:
+        COIL["gap"], D["coil_top_z"], D["pcb_front_z"] = g0, z0, p0
+
+
 def main(quick=False):
     info = {}
     # rotor ---------------------------------------------------------------
@@ -85,11 +102,15 @@ def main(quick=False):
     step(w.union(b), "rotor")
     fp, h = plate_of_rotors(3, 3, "plate_rotors_3x3_test")
     info["rotor_plate_3x3"] = dict(footprint_mm=fp, height_mm=h)
+    # 16 rotors for the 4x4 board (first dots and density block)
+    fp, h = plate_of_rotors(4, 4, "plate_rotors_4x4_block")
+    info["rotor_plate_4x4"] = dict(footprint_mm=fp, height_mm=h)
     # Stage-1 test 1.10: the same rotor with pockets for 2 x 1 mm discs
     if PX.get("magnet_style") == "discs" and PX["magnet_d"] != 2.0:
         d0, PX["magnet_d"] = PX["magnet_d"], 2.0
         try:
             plate_of_rotors(3, 3, "plate_rotors_3x3_test_2x1mm")
+            plate_of_rotors(4, 4, "plate_rotors_4x4_block_2x1mm")
         finally:
             PX["magnet_d"] = d0
     if not quick:
@@ -112,6 +133,7 @@ def main(quick=False):
     f4 = F.frame(4, 4, "block")
     single(f4, "frame_density_block_4x4")
     step(f4, "frame_density_block_4x4")
+    frame_gap_variants(info)
     if not quick:
         fm = F.frame()
         single(fm, "frame_module_16x16")

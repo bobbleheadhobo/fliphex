@@ -1,5 +1,12 @@
 # Fliphex v2 - the wall config shared by every controller board.
-# Do not run this file; run fliphex.yaml (ESP32-S3) or fliphex_c6.yaml (ESP32-C6).
+# Do not run this file; run fliphex.yaml (ESP32-S3), fliphex_c6.yaml (ESP32-C6) or
+# fliphex_block4x4.yaml (the 4x4 board). Those files may override these defaults.
+substitutions:
+  module_rows: "16"
+  module_cols: "16"
+  max_parallel: "4"       # coils per pulse; 4 x 0.8 A fits a 5 V 3 A USB-C supply
+  max_per_module: "4"
+  coil_ohms: "5.5"        # CD54 1 mH; 470 uH ~2.4, 330 uH ~2.0 (measure yours)
 esphome:
   name: ${name}
   friendly_name: ${friendly}
@@ -72,8 +79,8 @@ display:
     latch_pin: ${latch_pin}
     polarity_pin: ${polarity_pin}
     pulse_pin: ${pulse_pin}
-    module_rows: 16
-    module_cols: 16
+    module_rows: ${module_rows}
+    module_cols: ${module_cols}
     # modules in CHAIN order; x/y = position of the module's top-left pixel.
     # Start with one module; append a line for each module you add.
     modules:
@@ -81,10 +88,10 @@ display:
       # - { x: 16, y: 0 }
       # - { x: 32, y: 0 }
     pulse_ms: 16          # from simulation; calibrate (research/README.md)
-    max_parallel: 4       # coils per pulse; 4 x 0.8 A fits a 5 V 3 A USB-C supply
-    max_per_module: 4
+    max_parallel: ${max_parallel}
+    max_per_module: ${max_per_module}
     supply_volts: 5.0
-    coil_ohms: 5.5
+    coil_ohms: ${coil_ohms}
     scene: clock
     update_interval: 1s
     # Used when scene = "lambda": draw anything ESPHome can draw, e.g. HA data.

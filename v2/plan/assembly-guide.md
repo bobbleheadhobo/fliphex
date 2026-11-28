@@ -4,7 +4,34 @@ From parts to a working module, then to the wall. Mechanical details (print
 settings, fit tests) are in `../mechanical/README.md`. Electrical details are in
 `../electronics/README.md`.
 
-## A. The 3x3 test block (Stage 1)
+## A. The 4x4 board (Stages 1-2)
+
+**Parts:** 1 assembled 4x4 board (no coils), 16 coils of the value under test,
+2 headers, 1 screw terminal, 1 x 1000 µF, the 4x4 frame, 16 rotors, 4 brass rods,
+3 x M3 x 8 screws.
+
+1. Print the fit coupon and send the results (or set the clearances in `params.yaml`
+   and rebuild with `cd mechanical/cad && python3 build.py`).
+2. Print `frame_density_block_4x4` and `plate_rotors_4x4_block`, with the two magnet
+   pauses: same marked face up at both pauses.
+3. **Inspect the board.** Diode stripes all the same way within a row, no solder
+   bridges on the TSSOP chips. Multimeter: **+5V to GND > 1 kΩ**.
+4. **Solder the 16 coils** on the front (L0000-L0303): 2 pads each, no polarity. Tin one
+   pad, hold the coil square and centred, reflow that pad, then solder the other.
+5. **Solder the back parts:** J1 and J2 (2x4 headers), J3 (screw terminal) and C1
+   (1000 µF; the stripe is minus, to GND).
+6. **Power test:** 5 V into J3 through the multimeter on its 10 A range: idle current
+   < 20 mA. Wire the ESP32-S3 to J1 (`electronics/README.md`, with 10 k from PULSE to
+   GND), flash `fliphex_block4x4.yaml`, and check the log: "Size: 4x4".
+7. **Coil test without rotors:** scene `checker`. A loose disc magnet held over a coil
+   should jump when the coil fires.
+8. **Frame and rotors:** set the frame on the front, bosses on the board's holes. Drop
+   4 rotors into each row, white face forward, stop groove on the right, and push a rod
+   through from the side; each rotor should swing freely between its stops. Cut the rods
+   flush. Screw the board to the frame from the back (M3 x 8).
+9. Work through Stages 1 and 2 in `roadmap.md`.
+
+## Alternative: the 3x3 test block (hand-wired rig)
 
 1. Print the fit coupon, set the clearances in `params.yaml`, and rebuild the CAD
    (`cd mechanical/cad && python3 build.py`).

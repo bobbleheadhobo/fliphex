@@ -66,6 +66,20 @@ def main(path):
         w = csv.writer(f)
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
         w.writerows(sorted(cpl))
+    # the same order with the coil positions left empty, for when the coil value
+    # is still being chosen: you solder the coils yourself (2 joints each)
+    coil_refs = {r for r, k in kinds.items() if k == "coil"}
+    with open(os.path.join(out, f"{name}_bom_jlc_no_coils.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
+        for (desc, fpn, lc), refs in sorted(bom.items()):
+            keep = sorted(r for r in refs if r not in coil_refs)
+            if keep:
+                w.writerow([desc, ",".join(keep), fpn.split(":")[1], lc])
+    with open(os.path.join(out, f"{name}_cpl_jlc_no_coils.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+        w.writerows(sorted(r for r in cpl if r[0] not in coil_refs))
     with open(os.path.join(out, f"{name}_hand_solder.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Part", "Footprint", "Designators", "Qty"])

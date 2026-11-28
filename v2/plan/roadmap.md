@@ -5,9 +5,9 @@ Four stages. Each one looks like the final design and **feeds numbers back into
 
 | stage | what you build | money | time | decides |
 |---|---|---|---|---|
-| **0. Fit prints** | fit coupon, 9 test rotors, 3x3 frame, coil base | filament | 1 evening | bore/fit clearances, print profile |
-| **1. First pixel** | 3x3 test block on the printed coil base, 2 coils wired to a DRV8833 | **~$35** ([first order](first-order.md)) | 1-2 weekends | coil value, gap, magnet size, axle, pulse width |
-| **2. Density block** | 4x4 factory-assembled PCB + 4x4 frame: the real electronics | ~$25 + shipping | 1 weekend | matrix drive, crosstalk in an array, firmware |
+| **0. Fit prints** | fit coupon, 4x4 frame, 16 test rotors | filament | 1-2 evenings | bore/fit clearances, print profile |
+| **1. First dots** | the 4x4 board, factory-assembled **without coils**; you solder the coils | **~$85-100** ([first order](first-order.md)) | 1-2 weekends | coil value, gap, magnet size, axle, pulse width |
+| **2. Density block** | the same 4x4 boards, fully populated with the chosen coil | $0 (coils already bought) | 1 weekend | matrix drive, crosstalk in an array, firmware |
 | **3. First module** | one 16x16 4-layer board (factory SMT) + 2 rotor plates + frame | ~$105 (single-module order) | ~2 weekends incl. 18 h printing | everything at scale; a working panel on a USB-C charger |
 | **4. Wall** | 14 more modules in batches of 5, joiners, hangers, 5 V 10 A supply | ~$63-69 per module | months, at your pace | - |
 
@@ -21,53 +21,51 @@ itself, and coil heating is read as resistance change.
 
 ## Stage 0: fit prints (no electronics)
 
-Print `fit_coupon`, then `plate_rotors_3x3_test` (with both magnet pauses), then
-`frame_test_block_3x3` and `coil_base_test_block_3x3` (see `../mechanical/README.md`).
+Print `fit_coupon`, then `frame_density_block_4x4` and `plate_rotors_4x4_block` (with
+both magnet pauses) (see `../mechanical/README.md`).
 
 | test | how | pass |
 |---|---|---|
 | 0.1 axle in rotor | 1 mm rod through each coupon hole | pick the hole where the rod falls through freely: `axle_clear_rotor` |
 | 0.2 axle in wall | same, wall row | slides in with light friction: `axle_clear_wall` |
 | 0.3 magnet pocket | drop a 3x1 disc in each pocket | sits flat and doesn't fall out upside down: `magnet_fit` |
-| 0.4 colour split | look at the 9 rotors | the split runs along the side edge, no black on the white face |
-| 0.5 magnets | hold a loose disc near each rotor's white face | all 9 attract (or all repel) the same face: polarity is consistent |
-| 0.6 free spin | thread rotors into the 3x3 frame on a rod, no coils | every rotor swings stop to stop with a flick and settles at a stop |
+| 0.4 colour split | look at the 16 rotors | the split runs along the side edge, no black on the white face |
+| 0.5 magnets | hold a loose disc near each rotor's white face | all 16 attract (or all repel) the same face: polarity is consistent |
+| 0.6 free spin | thread rotors into the 4x4 frame on a rod, no board | every rotor swings stop to stop with a flick and settles at a stop |
 
-## Stage 1: first pixel (3x3 block, hand-wired)
+## Stage 1: first dots (4x4 board, coils soldered by you)
 
-Setup: solder two 10 cm leads to a CD54 (2 joints) and press it into the centre
-pocket of the coil base. Put one more coil in the pocket to the right (the neighbour)
-and plain unwired coils in the other 7. Add a 1.0 mm shim under each coil (the design
-height), then screw the frame on. Wire ESP32-S3 → DRV8833 → coils (pins in `first-order.md`), and power the
-DRV8833 VM from the USB-C breakout with a 1000 µF capacitor across it. Flash
-`firmware/esphome/stage1_pixel.yaml`.
+Setup (`first-order.md` §4): one assembled board with 16 **1 mH** coils, J1/J2/J3/C1
+soldered, the 4x4 frame at the design gap, 16 rotors on a brass rod. ESP32-S3 on J1,
+USB-C breakout on J3. Flash `firmware/esphome/fliphex_block4x4.yaml`. Every test runs
+from Home Assistant (**Developer tools → Actions**: `test_pixel`, `set_pixel`) or the
+device's web page.
 
 | test | how (multimeter / ESP32) | pass / record |
 |---|---|---|
-| 1.1 coil resistance | multimeter Ω across each coil's leads | 1 mH: 5.5 Ω ±10 %; 470 µH and 330 µH lower. Record R. Expected current = (V − 0.3) / R |
-| 1.2 supply sag | "Supply minimum during last pulse" after a 40 ms pulse | ≥ 4.5 V at the DRV8833. If lower, add capacitance or shorten the leads |
-| 1.3 first flip | press Centre ON / OFF at 30 ms | the rotor flips both ways and stops flat at its stop |
-| 1.4 free-flip width | "Run sweep" at 40, 30, 24, 20, 16, 12, 8 ms (20 flips each way) | record **w0** = shortest width with 40/40 flips. Sim: ~16 ms at 0.8 A |
-| 1.5 **hard flip** | turn all 8 neighbours by hand to the colour the centre will flip to; flip the centre 20x each way at 1.5 x w0 | 40/40. **If it fails, try the 2x1 rotors first (1.10), then swap the coil to 470 µH, then 330 µH**, and repeat 1.4-1.5. This sets `coil.part` (and maybe `pixel.magnet_d`). |
-| 1.6 holding | flip, tilt the block 90° each way, tap the table firmly 10x | no dot moves |
-| 1.7 crosstalk | centre ON, press "Crosstalk test" (200 neighbour pulses); repeat with centre OFF | centre never moves |
-| 1.8 gap | repeat 1.4/1.5 with 0.8 and 1.2 mm shims (gap 0.4 / 0.8 mm) | pick the largest gap that still passes 1.5 (more tolerance) → `coil.gap` |
-| 1.9 axle | repeat 1.4 with brass, 18 AWG copper, 1.75 mm filament | keep the cheapest that changes w0 by < 20 % → `pixel.axle_d` |
-| 1.10 magnet size | print `plate_rotors_3x3_test_2x1mm`, fill with 2x1 discs, rerun 1.4-1.7 | the sim says 2x1 passes 1.5 on the 1 mH coil at 5 V, with a quarter of the holding torque. Keep 2x1 if it passes **both** 1.5 and 1.6; it is the cheapest fix (no bigger supply). Then set `pixel.magnet_d: 2.0` |
-| 1.11 heating | coil R before and right after 100 flips at 2 flips/s | ΔT = (R_after/R_before − 1) / 0.0039. Pass < 30 K |
+| 1.1 coil resistance | multimeter Ω on 3 loose coils of each value before soldering | 1 mH: 5.5 Ω ±10 %; 470 µH and 330 µH lower. Record R; set `coil_ohms` in the YAML |
+| 1.2 power-up | before power: Ω between +5V and GND on J3; then multimeter (A) in series with 5 V, nothing flipping | > 1 kΩ; then < 20 mA idle |
+| 1.3 first flip | `test_pixel` on dot (1,1), ON then OFF, 30 ms | it flips both ways and stops flat at its stop |
+| 1.4 free-flip width | `test_pixel` on 4 dots at 40, 30, 24, 20, 16, 12, 8 ms, 10 flips each way | record **w0** = shortest width with every flip. Sim: ~16 ms at 0.8 A |
+| 1.5 **hard flip** | `set_pixel` the 8 neighbours of (1,1) to the colour it will flip to; flip (1,1) 20x each way at 1.5 x w0; repeat for (2,2) | 40/40 each. **If it fails:** the 2x1 rotors (1.10) first, then a second board with 470 µH, then 330 µH. This sets `coil.part` |
+| 1.6 holding | tilt the board 90° each way, tap the table firmly 10x | no dot moves |
+| 1.7 supply dip | "Supply minimum (1 s)" while the sweep runs with 4 coils per pulse | ≥ 4.5 V at the board. If lower, a bigger capacitor or shorter USB-C leads |
+| 1.8 gap | print `frame_density_block_4x4_gap0.4` and `_gap0.8`, move the rotors over, repeat 1.4/1.5 | pick the largest gap that still passes 1.5 → `coil.gap` |
+| 1.9 axle | one row each on brass, 18 AWG copper, 1.75 mm filament (reprint for the filament bore) | keep the cheapest that changes w0 by < 20 % → `pixel.axle_d` |
+| 1.10 magnet size | two rows of rotors from `plate_rotors_4x4_block_2x1mm` | compare holding (1.6) and the hard flip (1.5) |
+| 1.11 heating | coil R across its pads (power off) before and right after 100 flips at 2 flips/s | ΔT = (R_after/R_before − 1) / 0.0039. Pass < 30 K |
 
-Update `params.yaml` (coil, gap, axle, magnet, pulse) and rebuild the CAD and PCB.
+Send the numbers back: `params.yaml` (coil, gap, axle, magnet) and the BOM coil line
+change, and the CAD, boards and configs are regenerated.
 
-## Stage 2: density block (4x4 PCB)
+## Stage 2: density block (the same 4x4 boards)
 
-Order `electronics/pcb/block_4x4/fab/*` from JLCPCB (SMT top side, 5 boards).
-Solder J1, J2, J3 and C1. Print `frame_density_block_4x4` and 16 rotors. Flash
-`fliphex.yaml` with `module_rows: 4`, `module_cols: 4`, `max_parallel: 4`.
+No new order: use a board fully populated with the coil Stage 1 picked, the frame at
+the chosen gap and rotors with the chosen magnets. Keep `fliphex_block4x4.yaml`
+(`coil_ohms` set to the measured value).
 
 | test | how | pass |
 |---|---|---|
-| 2.1 idle current | multimeter (A) in series with 5 V, nothing flipping | < 20 mA |
-| 2.2 shorts | multimeter Ω between +5V and GND before first power-up | > 1 kΩ |
 | 2.3 every dot, both ways | scene `all_on`, then `all_off`, then `checker` | every dot follows, none twitches when not addressed |
 | 2.4 pulse limiter | press **Limiter test (PULSE high 5 s)**; read the multimeter (A, in the 5 V lead) during those 5 s | idle current within ~1 s; the 70 ms RC limiter cut the coil although PULSE stayed high |
 | 2.5 array crosstalk | scene `life` for 1 h, then **Resync all dots** | resync flips nothing visible (no dot was wrong) |
@@ -97,3 +95,35 @@ default stackup, 1.6 mm, SMT top side). Print the frame and two
 | 4.2 seams | gap at each seam matches the grid by eye; step between faces < 0.5 mm (feeler: a printed 0.5 mm shim) |
 | 4.3 power at the far end | multimeter on the last module's J3 during `checker` with `max_parallel: 8` | ≥ 4.6 V average |
 | 4.4 full-wall burn-in | 48 h scene rotation | as 3.3 |
+
+## Alternative Stage 1: hand-wired 3x3 rig (before any board)
+
+If you would rather check the physics for ~$35 before ordering boards
+(`first-order.md`, last section): the same questions, answered on loose coils with a
+DRV8833 driver. Then order the 4x4 boards fully assembled with the chosen coil.
+
+### Hand-wired rig: setup and tests
+
+Setup: solder two 10 cm leads to a CD54 (2 joints) and press it into the centre
+pocket of the coil base. Put one more coil in the pocket to the right (the neighbour)
+and plain unwired coils in the other 7. Add a 1.0 mm shim under each coil (the design
+height), then screw the frame on. Wire ESP32-S3 → DRV8833 → coils (pins in `first-order.md`), and power the
+DRV8833 VM from the USB-C breakout with a 1000 µF capacitor across it. Flash
+`firmware/esphome/stage1_pixel.yaml`.
+
+| test | how (multimeter / ESP32) | pass / record |
+|---|---|---|
+| 1.1 coil resistance | multimeter Ω across each coil's leads | 1 mH: 5.5 Ω ±10 %; 470 µH and 330 µH lower. Record R. Expected current = (V − 0.3) / R |
+| 1.2 supply sag | "Supply minimum during last pulse" after a 40 ms pulse | ≥ 4.5 V at the DRV8833. If lower, add capacitance or shorten the leads |
+| 1.3 first flip | press Centre ON / OFF at 30 ms | the rotor flips both ways and stops flat at its stop |
+| 1.4 free-flip width | "Run sweep" at 40, 30, 24, 20, 16, 12, 8 ms (20 flips each way) | record **w0** = shortest width with 40/40 flips. Sim: ~16 ms at 0.8 A |
+| 1.5 **hard flip** | turn all 8 neighbours by hand to the colour the centre will flip to; flip the centre 20x each way at 1.5 x w0 | 40/40. **If it fails, try the 2x1 rotors first (1.10), then swap the coil to 470 µH, then 330 µH**, and repeat 1.4-1.5. This sets `coil.part` (and maybe `pixel.magnet_d`). |
+| 1.6 holding | flip, tilt the block 90° each way, tap the table firmly 10x | no dot moves |
+| 1.7 crosstalk | centre ON, press "Crosstalk test" (200 neighbour pulses); repeat with centre OFF | centre never moves |
+| 1.8 gap | repeat 1.4/1.5 with 0.8 and 1.2 mm shims (gap 0.4 / 0.8 mm) | pick the largest gap that still passes 1.5 (more tolerance) → `coil.gap` |
+| 1.9 axle | repeat 1.4 with brass, 18 AWG copper, 1.75 mm filament | keep the cheapest that changes w0 by < 20 % → `pixel.axle_d` |
+| 1.10 magnet size | print `plate_rotors_3x3_test_2x1mm`, fill with 2x1 discs, rerun 1.4-1.7 | the sim says 2x1 passes 1.5 on the 1 mH coil at 5 V, with a quarter of the holding torque. Keep 2x1 if it passes **both** 1.5 and 1.6; it is the cheapest fix (no bigger supply). Then set `pixel.magnet_d: 2.0` |
+| 1.11 heating | coil R before and right after 100 flips at 2 flips/s | ΔT = (R_after/R_before − 1) / 0.0039. Pass < 30 K |
+
+Update `params.yaml` (coil, gap, axle, magnet, pulse) and rebuild the CAD and PCB.
+
