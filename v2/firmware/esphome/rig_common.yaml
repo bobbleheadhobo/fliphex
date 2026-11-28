@@ -1,12 +1,12 @@
-# Stage 1: first pixels on the 3x3 test block, no PCB. Shared by every board;
-# run stage1_pixel.yaml (ESP32-S3) or stage1_pixel_c6.yaml (ESP32-C6).
+# Stage 0 rig: first pixels on the hand-wired 3x3 test block, no PCB. Shared by every
+# controller; run rig_pixel.yaml (ESP32-S3) or rig_pixel_c6.yaml (ESP32-C6).
 #   ESP32 -> DRV8833 module -> centre coil (channel A) + one neighbour coil (B)
 #   DRV8833: VM = 5 V (USB-C breakout) or up to 10 V (PD trigger), VCC/SLP to 3.3 V.
 #   Supply monitor: 5 V -- 100k --+-- 47k -- GND, midpoint to the ADC pin.
-# Everything is a button/number in Home Assistant or the web page (http://stage1.local).
+# Everything is a button/number in Home Assistant or the web page (http://fliphex-rig.local).
 esphome:
-  name: stage1
-  friendly_name: Fliphex Stage 1
+  name: fliphex-rig
+  friendly_name: Fliphex rig
 
 logger:
 api:
