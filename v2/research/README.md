@@ -182,16 +182,17 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
 
 | Quantity | Value used | Status | How it gets measured |
 |---|---|---|---|
-| CD54 core geometry, turns | 268 turns, flange Ø5.2 | [assumed] | calipers on a sample; DCR with the multimeter |
+| CD54 core geometry, turns | 268 turns, flange Ø5.2 | [assumed] | calipers on a sample; DCR with the multimeter (Stage 0 R1). The review found the Sumida drawing gives the flange as Ø5.8 ±0.3; §3.5 shows a wider flange kicks weaker, so the hard-flip margin may be smaller than simulated. Re-run the study with the measured flange |
+| CD54 height on the board | 4.5 mm | [part, typ] | calipers (R1). Sumida gives 4.5 ±0.35, which moves the gap between 0.25 and 0.95 mm; the measured height goes into `coil.body_h` before frames are printed |
 | Detent holds the rotor | 67 µN·m (2x 3x1 discs, 0.6 mm gap) | [calc] | Stage 0 rig: tap and tilt test (R6) |
 | Free flip pulse at 0.8 A | 16 ms | [calc] | Stage 0 rig pulse sweep (R4); checked on the board in Stage 1 |
 | Flip against 8 neighbours | needs ~1.25 A × 268 turns | [calc] | Stage 0 rig: set the 8 neighbours by hand, flip the centre (R5) |
 | 2x1 discs hold and flip at 5 V / 1 mH | detent 17 µN·m; hard flip 20 ms at 0.8 A | [calc] | Stage 0 test R10: 2x1 test plate through tests R4-R7 |
 | Coil-to-neighbour crosstalk | < 10 µN·m | [calc] | Stage 2: 4x4 block, fire one coil 1,000 times |
-| Axle friction (µ, Ø) | µ 0.3, Ø1.0 mm | [assumed] | Stage 0 rig: brass vs copper vs filament axle (R9) |
+| Axle friction (µ, Ø) | µ 0.3, Ø1.0 mm | [assumed] | Stage 0 rig: brass vs copper axle (R9) |
 | Rotor mass / inertia | 0.64 g + 0.11 g discs | [calc] from CAD | kitchen scale (0.01 g) on 10 rotors |
 | Ferrite saturation | 0.32 T | [assumed] | indirect: flip-current curve flattens |
-| Print tolerances (bores, fits) | 0.15-0.25 mm | [assumed] | `fit_coupon` print |
+| Print tolerances (bores, fits) | 0.15-0.25 mm | [assumed] | `fit_coupon` print (its upright fins print the axle holes sideways, like the real parts) |
 
 ## 5. Files
 

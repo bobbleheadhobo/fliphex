@@ -21,7 +21,7 @@ parts:
   screws:      {price: 0.60, qty_per_module: 1, src: "~12 M3 screws/nuts + joiners/hanger plastic", status: estimate, origin: us}
 pcb:
   board_per_module: 10.0     # 240x240 4-layer (In1 GND, In2 +5V planes) 1.6 mm, qty 5-15; ~2x a 2-layer board (2-layer ~5.0). ESTIMATE - quote it
-  block_4x4_5pcs: 4.0        # 60x98 mm fits the "<=100x100" promo price, 5 pcs. ESTIMATE
+  block_4x4_5pcs: 8.0        # 60x98 mm, 4 layers (decision 27), 5 pcs; ~2x the 2-layer promo price. ESTIMATE - quote it
 pcba:                         # JLCPCB Economic PCBA (help page, late 2025)
   setup_per_order: 8.18
   stencil_per_order: 1.50
@@ -33,9 +33,9 @@ pcba:                         # JLCPCB Economic PCBA (help page, late 2025)
 hand_assembly:
   minutes_per_module: 420     # ~2150 SMD joints incl. 256 coils + 545 diodes, with a hot plate + stencil. ESTIMATE
 system:
-  psu_5v_10a: 18.0            # wall: 5 V 10 A brick (US Amazon class). ESTIMATE
-  usb_c_5v_3a: 0.0            # first module: any USB-C charger you own + $1 breakout
-  usb_c_breakout: 1.0
+  psu_5v_10a: 18.0            # wall: 5 V 10 A brick (US Amazon class); the owner already has one. ESTIMATE
+  usb_c_5v_3a: 0.0            # alternative for one module: a USB-C charger you own + $1 breakout
+  usb_c_breakout: 5.0         # first module: barrel-jack screw adapter + 5 A inline fuse for the owned 5 V 10 A supply (key name kept for cost_model.py)
   esp32_c6: 0.0               # owned
   wiring: 10.0                # 16 AWG power bus, Dupont/ribbon jumpers. ESTIMATE
 commercial_reference:

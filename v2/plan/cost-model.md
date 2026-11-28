@@ -30,8 +30,8 @@ figure) and **+30 %** on AliExpress items. Re-check both at checkout.
 
 | build | modules | per module $ | per pixel $ | electronics PCB+assembly per module $ | total $ |
 |---|---:|---:|---:|---:|---:|
-| first module, factory SMT | 1 | 104.42 | 0.408 | 62.82 | 105 |
-| first module, hand soldered | 1 | 75.09 | 0.293 | 33.50 | 76 |
+| first module, factory SMT | 1 | 104.42 | 0.408 | 62.82 | 109 |
+| first module, hand soldered | 1 | 75.09 | 0.293 | 33.50 | 80 |
 | full wall 5x3, factory SMT (one order) | 15 | 62.72 | 0.245 | 21.12 | 969 |
 | full wall 5x3, factory SMT (3 orders of 5) | 15 | 68.67 | 0.268 | 27.08 | 1058 |
 

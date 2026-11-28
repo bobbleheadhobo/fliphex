@@ -16,19 +16,20 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 > **Status: designed and simulated, not yet built.** Simulations, CAD, PCB, firmware
 > tests and the config checks are done. No hardware exists. Every number that only a
 > prototype can confirm is marked **[measure]** and listed in
-> [research §4](research/README.md#4-calculated-vs-must-measure). Stage 0, a ~$35
+> [research §4](research/README.md#4-calculated-vs-must-measure). Stage 0, a ~$40
 > loose-coil rig, exists to settle the physics ones before any board is ordered.
 
 ## Start here
 
-0. **Stage 0, the loose-coil rig (~$35):** buy the [first order](plan/first-order.md) (loose
-   coils in three values, magnets, brass rod, a DRV8833 driver), print the fit coupon,
+0. **Stage 0, the loose-coil rig (~$40):** buy the [first order](plan/first-order.md) (loose
+   coils in three values, magnets, brass rod, a DRV8833 driver, a barrel-jack adapter
+   and a 5 A fuse for your 5 V 10 A supply), print the fit coupon,
    a 3x3 frame and 9 rotors ([print settings](mechanical/README.md#printing-on-the-p2s)),
    and run tests R1-R12 of the [roadmap](plan/roadmap.md) with
    [`rig_pixel.yaml`](firmware/esphome/rig_pixel.yaml). It shows whether the rotor
    flips and picks the coil, gap, magnet and axle. Put the results into
    [`params.yaml`](params.yaml).
-1. **Stages 1-2, the boards (~$55-65):** order the
+1. **Stages 1-2, the boards (~$60-75):** order the 4-layer
    [4x4 boards](electronics/pcb/block_4x4/) from JLCPCB with the chosen coil placed
    (second order), print the 4x4 frame and 16 rotors, and test them with
    [`fliphex_block4x4.yaml`](firmware/esphome/fliphex_block4x4.yaml).
