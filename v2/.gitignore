@@ -9,10 +9,8 @@ electronics/pcb/*/*.kicad_prl
 electronics/pcb/*/fp-info-cache
 research/sim/study_*.log
 mechanical/export/frame_module_16x16.stl
-electronics/pcb/*/*_resume*
 electronics/pcb/*/*.drc.txt
 firmware/esphome/.esphome/
 firmware/esphome/secrets.yaml
 firmware/esphome/components/fliphex/__pycache__/
 electronics/pcb/*/fab/gerbers/
-electronics/pcb/*/*.dsn.log

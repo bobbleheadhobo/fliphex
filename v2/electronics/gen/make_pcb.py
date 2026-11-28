@@ -5,10 +5,11 @@
 
 Steps: place parts (pixel matrix on a fixed grid, drivers/IO packed into the
 free "left zone" of cells or into the bottom strip), pre-route and lock the
-matrix, export Specctra DSN, autoroute the rest with Freerouting, read the
-SES back, pour GND, save. DRC + fab outputs: see fab.sh.
+matrix, save <out>_placed.kicad_pcb; then pour GND and the inner planes and
+route the rest with finish_router.py into <out>.kicad_pcb. DRC + fab
+outputs: fab.py.
 """
-import argparse, math, os, re, subprocess, sys
+import argparse, math, os, re, shutil, subprocess, sys
 
 import pcbnew
 
@@ -21,7 +22,6 @@ P = PM.load()
 PX = P["pixel"]
 FP_ROOT = "/usr/share/kicad/footprints"
 LOCAL_LIB = os.path.join(HERE, "..", "lib", "fliphex.pretty")
-FREEROUTING = os.environ.get("FREEROUTING_JAR", "/tmp/claude-0/freerouting/freerouting-2.4.1-executable.jar")
 mm = pcbnew.FromMM
 
 # ------------------------------------------------------------- cell geometry
@@ -471,189 +471,6 @@ def build_board(rows, cols, strip, out):
     return b, parts
 
 
-# ------------------------------------------------------------- autoroute
-IGNORED_CLASS = "POUR_ONLY"
-
-
-def isolate_net(dsn, net="GND"):
-    """Move a net into its own Specctra class, which run_freerouting tells the
-    router to ignore (-inc). The net's pads and fixed vias stay in the design
-    as obstacles; the copper pours and stitching vias connect it instead."""
-    txt = open(dsn).read()
-    i = txt.find("(class kicad_default")
-    j = txt.find("(circuit", i)
-    head = re.sub(rf"\s{re.escape(net)}(?=[\s)])", "", txt[i:j])
-    depth, m = 0, i
-    while True:                          # end of the kicad_default class
-        if txt[m] == "(":
-            depth += 1
-        elif txt[m] == ")":
-            depth -= 1
-            if depth == 0:
-                break
-        m += 1
-    body = txt[j:m + 1]                  # "(circuit ...)(rule ...))"
-    extra = f"\n    (class {IGNORED_CLASS} {net}\n      " + body
-    open(dsn, "w").write(txt[:i] + head + body + extra + txt[m + 1:])
-
-
-def autoroute(board_path, passes=30, skip_gnd=None):
-    b = pcbnew.LoadBoard(board_path)
-    dsn = board_path.replace(".kicad_pcb", ".dsn")
-    ses = board_path.replace(".kicad_pcb", ".ses")
-    pcbnew.ExportSpecctraDSN(b, dsn)
-    if skip_gnd is None:
-        skip_gnd = len(b.GetFootprints()) > 400       # big boards: GND via pours
-    if skip_gnd:
-        isolate_net(dsn, "GND")
-    run_freerouting(dsn, ses, passes, ignore=[IGNORED_CLASS] if skip_gnd else None)
-    return ses
-
-
-def tokenize(s):
-    for m in re.finditer(r'\(|\)|"[^"]*"|[^\s()]+', s):
-        yield m.group(0)
-
-
-def parse_sexp(s):
-    stack = [[]]
-    for t in tokenize(s):
-        if t == "(":
-            stack.append([])
-        elif t == ")":
-            x = stack.pop()
-            stack[-1].append(x)
-        else:
-            stack[-1].append(t.strip('"'))
-    return stack[0][0]
-
-
-def import_ses(board_path, ses_path, out_path):
-    b = pcbnew.LoadBoard(board_path)
-    S = parse_sexp(open(ses_path).read())
-    def find(node, key):
-        return [x for x in node if isinstance(x, list) and x and x[0] == key]
-    routes = find(S, "routes")[0]
-    res = find(routes, "resolution")[0]
-    unit, scale = res[1], float(res[2])
-    to_mm = {"um": 1e-3, "mm": 1.0, "mil": 0.0254}[unit] / scale
-    nets = {n.GetNetname(): n for n in b.GetNetsByName().values()} if hasattr(b, "GetNetsByName") else {}
-    netmap = {}
-    for code, ni in b.GetNetInfo().NetsByNetcode().items():
-        netmap[ni.GetNetname()] = ni
-    layer_id = {"F.Cu": pcbnew.F_Cu, "B.Cu": pcbnew.B_Cu}
-    padstacks = {}
-    lib = find(routes, "library_out")
-    if lib:
-        for ps in find(lib[0], "padstack"):
-            name = ps[1]
-            dia = None
-            for sh in find(ps, "shape"):
-                for c in sh[1:]:
-                    if isinstance(c, list) and c[0] == "circle":
-                        dia = float(c[2]) * to_mm
-            padstacks[name] = dia
-    n_tr = n_via = 0
-    for netnode in find(find(routes, "network_out")[0], "net"):
-        name = netnode[1]
-        ni = netmap.get(name)
-        for w in find(netnode, "wire"):
-            path = find(w, "path")[0]
-            layer, width = path[1], float(path[2]) * to_mm
-            coords = [float(v) * to_mm for v in path[3:] if not isinstance(v, list)]
-            pts = [(coords[i], -coords[i + 1]) for i in range(0, len(coords) - 1, 2)]
-            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-                t = pcbnew.PCB_TRACK(b)
-                t.SetStart(pcbnew.VECTOR2I(mm(x0), mm(y0))); t.SetEnd(pcbnew.VECTOR2I(mm(x1), mm(y1)))
-                t.SetLayer(layer_id[layer]); t.SetWidth(mm(width))
-                if ni: t.SetNet(ni)
-                b.Add(t); n_tr += 1
-        for v in find(netnode, "via"):
-            x, y = float(v[2]) * to_mm, -float(v[3]) * to_mm
-            vv = pcbnew.PCB_VIA(b)
-            vv.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
-            d = padstacks.get(v[1]) or VIA_D
-            vv.SetWidth(mm(d)); vv.SetDrill(mm(VIA_DRILL))
-            if ni: vv.SetNet(ni)
-            b.Add(vv); n_via += 1
-    print(f"imported {n_tr} track segments, {n_via} vias")
-    add_ground(b)
-    b.Save(out_path)
-    return b
-
-
-def unconnected(path):
-    rep = path + ".drc.txt"
-    subprocess.run([sys.executable, "-c",
-                    "import pcbnew,sys; b=pcbnew.LoadBoard(sys.argv[1]); "
-                    "pcbnew.WriteDRCReport(b, sys.argv[2], pcbnew.EDA_UNITS_MILLIMETRES, True)", path, rep], check=True)
-    for line in open(rep):
-        if line.startswith("** Found") and "unconnected" in line:
-            return int(line.split()[2])
-    return -1
-
-
-def strip_zones_file(src, dst):
-    """Copy a .kicad_pcb without its (zone ...) blocks. Done on the text
-    because removing zones through pcbnew corrupts later SWIG calls."""
-    txt = open(src).read()
-    out, i = [], 0
-    while True:
-        j = txt.find("\n  (zone", i)
-        if j < 0:
-            out.append(txt[i:])
-            break
-        out.append(txt[i:j])
-        depth, k = 0, j + 1
-        while True:
-            c = txt[k]
-            if c == "(":
-                depth += 1
-            elif c == ")":
-                depth -= 1
-                if depth == 0:
-                    break
-            k += 1
-        i = k + 1
-    open(dst, "w").write("".join(out))
-
-
-def finish(placed, routed, passes, rounds=3):
-    """Resume Freerouting from the routed board until nothing is unconnected.
-    Every pcbnew step runs in a fresh interpreter (KiCad SWIG quirks)."""
-    for i in range(rounds):
-        n = unconnected(routed)
-        print(f"finish round {i}: {n} unconnected", flush=True)
-        if n == 0:
-            return
-        tmp = placed.replace("_placed.kicad_pcb", "_resume.kicad_pcb")
-        strip_zones_file(routed, tmp)
-        subprocess.run([sys.executable, __file__, "--stage", "dsn", "--board", tmp], check=True)
-        dsn, ses = tmp.replace(".kicad_pcb", ".dsn"), tmp.replace(".kicad_pcb", ".ses")
-        big = os.path.getsize(tmp) > 2_000_000
-        if big:
-            isolate_net(dsn, "GND")
-        run_freerouting(dsn, ses, passes, ignore=[IGNORED_CLASS] if big else None)
-        subprocess.run([sys.executable, __file__, "--stage", "import", "--ses", ses,
-                        "--out", routed.replace(".kicad_pcb", "")], check=True)
-    print(f"finish: {unconnected(routed)} unconnected after {rounds} rounds", flush=True)
-
-
-def run_freerouting(dsn, ses, passes, ignore=None):
-    """Run Freerouting with its log streamed to <dsn>.log (no time limit)."""
-    cmd = [os.environ.get("JAVA25", "/usr/lib/jvm/java-25-openjdk-amd64/bin/java"), "-jar", FREEROUTING,
-           "-de", dsn, "-do", ses, "-mp", str(passes), "-mt", "4", "--gui.enabled=false"]
-    if ignore:
-        cmd += ["-inc", ",".join(ignore)]
-    if os.path.getsize(dsn) > 250_000:
-        # Big boards: fanout re-rips ~600 pads per pass for up to 20 passes before
-        # routing starts (hours), and these short pad stubs don't need it.
-        cmd += ["--router.fanout.enabled=false"]
-    print(" ".join(cmd), flush=True)
-    with open(dsn + ".log", "w") as log:
-        subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=False)
-
-
 def add_ground(b):
     gnd = b.FindNet("GND")
     bb = b.GetBoardEdgesBoundingBox()
@@ -692,38 +509,18 @@ if __name__ == "__main__":
     ap.add_argument("--cols", type=int, default=16)
     ap.add_argument("--strip", type=float, default=0.0)
     ap.add_argument("--out", default=os.path.join(HERE, "..", "pcb", "module_16x16", "fliphex_module"))
-    ap.add_argument("--stage", default="all", choices=["place", "route", "import", "finish", "finish_only", "dsn", "all"])
-    ap.add_argument("--passes", type=int, default=30)
-    ap.add_argument("--ses", default=None)
-    ap.add_argument("--board", default=None)
-    ap.add_argument("--router", default="auto", choices=["auto", "freerouting", "astar"],
-                    help="auto: Freerouting for small boards, the A* router (finish_router.py) for large ones")
+    ap.add_argument("--stage", default="all", choices=["place", "all"],
+                    help="place: only <out>_placed.kicad_pcb; all: also pour, route and check <out>.kicad_pcb")
     a = ap.parse_args()
     placed = a.out + "_placed.kicad_pcb"
-    if a.stage in ("place", "all"):
-        build_board(a.rows, a.cols, a.strip, a.out + "_placed")
-    router = a.router if a.router != "auto" else ("astar" if copper_layers(a.rows, a.cols) >= 4 else "freerouting")
-    if a.stage == "all" and router == "astar":
-        # Freerouting needs ~50 min per pass on the 16x16 board and leaves most of it
-        # unrouted; the board's connections are short and local, which suits a
-        # windowed A* with rip-up. GND comes from the pours and stitching vias.
-        import shutil
+    build_board(a.rows, a.cols, a.strip, a.out + "_placed")
+    if a.stage == "all":
+        # The A* router (finish_router.py) routes the rest: Freerouting needed ~50 min per
+        # pass on the 16x16 board and left most of it unrouted (decision 19). Every pcbnew
+        # step runs in a fresh interpreter (KiCad SWIG quirks).
         shutil.copy(placed, a.out + ".kicad_pcb")
         subprocess.run([sys.executable, "-c",
                         "import sys; sys.path.insert(0, sys.argv[1]); import pcbnew; from make_pcb import add_ground; "
                         "b = pcbnew.LoadBoard(sys.argv[2]); add_ground(b); b.Save(sys.argv[2])",
                         HERE, a.out + ".kicad_pcb"], check=True)
         subprocess.run([sys.executable, os.path.join(HERE, "finish_router.py"), a.out + ".kicad_pcb", "14"], check=True)
-        sys.exit(0)
-    if a.stage in ("route", "all"):
-        autoroute(placed, a.passes)
-    if a.stage in ("import", "all"):
-        import_ses(placed, a.ses or placed.replace(".kicad_pcb", ".ses"), a.out + ".kicad_pcb")
-    if a.stage in ("finish", "all"):
-        subprocess.run([sys.executable, __file__, "--stage", "finish_only", "--out", a.out, "--passes", str(a.passes)], check=True) \
-            if a.stage == "all" else finish(placed, a.out + ".kicad_pcb", a.passes)
-    if a.stage == "finish_only":
-        finish(placed, a.out + ".kicad_pcb", a.passes)
-    if a.stage == "dsn":
-        b = pcbnew.LoadBoard(a.board)
-        pcbnew.ExportSpecctraDSN(b, a.board.replace(".kicad_pcb", ".dsn"))
