@@ -80,7 +80,7 @@ def main(which):
                                     items=it, shadowSize=50))
     if "pixel" in which:
         # one pixel, exploded: rotor, magnet, axle, walls, coil, pcb
-        f1 = stl(F.frame(1, 1, "block"), "frame_1x1")
+        f1 = stl(F.frame(1, 1), "frame_1x1")
         it = [dict(stl=f1, color=FRAME, opacity=0.35),
               dict(stl=a["rw"], color=WHITE, instances=rotor_instances(1, 1, lambda i, j: True, explode=14)),
               dict(stl=a["rb"], color=BLACK, instances=rotor_instances(1, 1, lambda i, j: True, explode=14)),
@@ -96,7 +96,7 @@ def main(which):
         rot = lambda s_: s_.rotate((0, 0, 0), (1, 0, 0), PX["stop_angle_deg"]).translate((7.5, 7.5, 0))
         rw = stl(rot(w).intersect(keep), "sec_rotor_w")
         rb = stl(rot(b).intersect(keep), "sec_rotor_b")
-        fr = stl(F.frame(1, 1, "block").intersect(keep), "sec_frame")
+        fr = stl(F.frame(1, 1).intersect(keep), "sec_frame")
         zf = D["rotor_flat_to_flat"] / 2 - PX["shell_t"]
         th = math.radians(PX["stop_angle_deg"])
         discs = []
@@ -120,7 +120,7 @@ def main(which):
               dict(stl=mag_cut, color="#9aa4ad", metal=0.6, rough=0.4, instances=discs)]
         render("pixel_section", dict(width=1400, height=1100, camera=dict(pos=[120, 7.5, -2], target=[mx, 7.5, -2.5], fov=13, up=[0, 1, 0]), items=it, light=[300, 300, 200], shadowSize=40))
     if "block" in which:
-        fb = stl(F.frame(3, 3, "block"), "frame_3x3")
+        fb = stl(F.frame(3, 3), "frame_3x3")
         base = stl(F.coil_base(3, 3), "coil_base_3x3")
         it = [dict(stl=fb, color=FRAME),
               dict(stl=base, color="#d8d4c8"),

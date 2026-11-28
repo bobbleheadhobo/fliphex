@@ -44,31 +44,57 @@ def arc_slot_x(x_face, r_mid, width, a0_deg, a1_deg, depth):
     return wp.extrude(-depth)
 
 
-def rotor():
-    """Returns (white, black) solids in rotor-local coordinates. Local +z is
-    the face that shows when the pixel is ON (white); the magnet lies along
-    local z. Rotating about +x by theta: state ON rests at theta=+stop, OFF at
-    180-stop (magnetic detents at 0/180, stops preload the rotor)."""
+def _hollow_rotor():
+    """Octagonal shell with its two end caps, in rotor-local coordinates."""
     Rc, L, n = PX["rotor_circumradius"], D["rotor_len"], PX["rotor_sides"]
-    t, cap = PX["shell_t"], PX["cap_t"]
-    body = octagon_prism(Rc, L, n)
-    Rin = Rc - t / math.cos(math.pi / n)
-    body = body.cut(octagon_prism(Rin, L - 2 * cap, n))
+    Rin = Rc - PX["shell_t"] / math.cos(math.pi / n)
+    return octagon_prism(Rc, L, n).cut(octagon_prism(Rin, L - 2 * PX["cap_t"], n))
+
+
+def _cut_axle_and_stop(body):
+    """Axle bore, then the stop groove on the +x end cap and its entry notch.
+    The frame's stop boss sits at world angle -90 deg (behind the axle); the
+    rotor turns between theta = +stop and 180 - stop. The notch lets the boss
+    slide in when the rotor is pushed straight back into the frame in its ON
+    orientation (theta = +stop, boss at local angle phib - stop)."""
+    Rc, L = PX["rotor_circumradius"], D["rotor_len"]
+    body = body.cut(cq.Workplane("YZ").circle((PX["axle_d"] + PX["axle_clear_rotor"]) / 2).extrude(L, both=True))
+    st = PX["stop_angle_deg"]
+    phib = -90.0
+    half = math.degrees(math.asin((PX["stop_boss_d"] / 2) / PX["stop_radius"]))
+    body = body.cut(arc_slot_x(L / 2, PX["stop_radius"], PX["stop_groove_w"],
+                               phib - (180 - st) - half, phib - st + half, PX["stop_groove_depth"]))
+    r0 = PX["stop_radius"] - PX["stop_groove_w"] / 2
+    notch_len = Rc + 0.5 - r0
+    return body.cut(cq.Workplane("YZ", origin=(L / 2, 0, 0)).transformed(rotate=(0, 0, phib - st))
+                    .center(r0 + notch_len / 2, 0).rect(notch_len, PX["stop_groove_w"]).extrude(-PX["stop_groove_depth"]))
+
+
+def _split(body):
+    """(local z > 0, local z < 0): the ON-face and OFF-face sides of a rotor."""
+    big = 4 * PX["rotor_circumradius"]
+    return (body.intersect(_box(-big, big, -big, big, 0, big)),
+            body.intersect(_box(-big, big, -big, big, -big, 0)))
+
+
+def rotor():
+    """One-piece rotor (the print-pause fallback). Returns (white, black)
+    solids in rotor-local coordinates. Local +z is the face that shows when
+    the pixel is ON (white); the magnets lie along local z. Rotating about +x
+    by theta: state ON rests at theta=+stop, OFF at 180-stop (magnetic
+    detents at 0/180, stops preload the rotor)."""
+    Rc, L, n = PX["rotor_circumradius"], D["rotor_len"], PX["rotor_sides"]
+    cap = PX["cap_t"]
+    body = _hollow_rotor()
     mx = PX["magnet_x"]
     bore_r = (PX["magnet_d"] + PX["magnet_fit"]) / 2
     tube_r = bore_r + PX["magnet_tube_wall"]
-    ff = D["rotor_flat_to_flat"]
-    inner = ff / 2 - t                      # inner face of the front/back facets
-    discs = PX.get("magnet_style", "rod") == "discs"
-    if discs:
-        # a solid post across the rotor (supports itself while printing) with a
-        # pocket at each end for a disc; each pocket is open at a print pause
-        # and the next layers close it
-        post = cq.Workplane("XY").center(mx, 0).circle(tube_r).extrude(inner, both=True)
-        body = body.union(post.intersect(octagon_prism(Rc, L, n)))
-    else:
-        tube = cq.Workplane("XY").center(mx, 0).circle(tube_r).extrude(ff / 2, both=True)
-        body = body.union(tube.intersect(octagon_prism(Rc, L, n)))
+    inner = D["rotor_flat_to_flat"] / 2 - PX["shell_t"]   # inner face of the front/back facets
+    # a solid post across the rotor (supports itself while printing) with a
+    # pocket at each end for a disc; each pocket is open at a print pause
+    # and the next layers close it
+    post = cq.Workplane("XY").center(mx, 0).circle(tube_r).extrude(inner, both=True)
+    body = body.union(post.intersect(octagon_prism(Rc, L, n)))
     # axle hub ring inside each end cap is the cap itself; add a thin hub tube
     # so the axle bore has 2 mm of bearing length per side
     hub_len = 2.0
@@ -86,37 +112,12 @@ def rotor():
                     continue        # keep the quadrant behind the stop groove solid
                 win = arc_slot_x(L / 2 if s > 0 else -L / 2 + cap, (rw0 + rw1) / 2, rw1 - rw0, a0, a1, cap + 0.01)
                 body = body.cut(win)
-    # bores
-    if discs:
-        for s in (1, -1):
-            pocket = (cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(-s * (PX["magnet_l"] + 0.1))
-                      .translate((0, 0, s * inner)))
-            body = body.cut(pocket)
-    else:
-        mag = cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(PX["magnet_l"] / 2 + 0.15, both=True)
-        body = body.cut(mag)
-    axle = cq.Workplane("YZ").circle((PX["axle_d"] + PX["axle_clear_rotor"]) / 2).extrude(L, both=True)
-    body = body.cut(axle)
-    # stop groove on the +x end cap. Boss sits at world angle -90 deg (behind
-    # the axle). Allowed rotor angles [stop, 180-stop] -> local angles below.
-    st = PX["stop_angle_deg"]
-    phib = -90.0
-    half = math.degrees(math.asin((PX["stop_boss_d"] / 2) / PX["stop_radius"]))
-    a0 = phib - (180 - st) - half
-    a1 = phib - st + half
-    body = body.cut(arc_slot_x(L / 2, PX["stop_radius"], PX["stop_groove_w"], a0, a1, PX["stop_groove_depth"]))
-    # entry notch: lets the boss slide in when the rotor is pushed straight back
-    # into the frame in its ON orientation (theta = +stop, boss at local phib - stop)
-    a_in = phib - st
-    r0 = PX["stop_radius"] - PX["stop_groove_w"] / 2
-    notch_len = Rc + 0.5 - r0
-    notch = (cq.Workplane("YZ", origin=(L / 2, 0, 0)).transformed(rotate=(0, 0, a_in))
-             .center(r0 + notch_len / 2, 0).rect(notch_len, PX["stop_groove_w"]).extrude(-PX["stop_groove_depth"]))
-    body = body.cut(notch)
-    big = 4 * Rc
-    white = body.intersect(_box(-big, big, -big, big, 0, big))
-    black = body.intersect(_box(-big, big, -big, big, -big, 0))
-    return white, black
+    # magnet pockets
+    for s in (1, -1):
+        pocket = (cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(-s * (PX["magnet_l"] + 0.1))
+                  .translate((0, 0, s * inner)))
+        body = body.cut(pocket)
+    return _split(_cut_axle_and_stop(body))
 
 
 def rotor_halves():
@@ -134,17 +135,15 @@ def rotor_halves():
     the inside of both end caps give the axle 2.4 mm of bearing per side.
     Every overhang is 45 degrees or a short bridge, so the halves print
     without supports. Returns (on_half, off_half) in rotor-local coordinates."""
-    Rc, L, n = PX["rotor_circumradius"], D["rotor_len"], PX["rotor_sides"]
+    L, n = D["rotor_len"], PX["rotor_sides"]
     t, cap = PX["shell_t"], PX["cap_t"]
-    shell = octagon_prism(Rc, L, n)
-    Rin = Rc - t / math.cos(math.pi / n)
-    body = shell.cut(octagon_prism(Rin, L - 2 * cap, n))
+    Rin = PX["rotor_circumradius"] - t / math.cos(math.pi / n)
+    body = _hollow_rotor()
     mx = PX["magnet_x"]
     bore_r = (PX["magnet_d"] + PX["magnet_fit"]) / 2
     coll_r = bore_r + PX["magnet_tube_wall"]
     inner = D["rotor_flat_to_flat"] / 2 - t
     depth = PX["magnet_l"] + 0.3                      # pocket depth from the skin
-    ax_r = (PX["axle_d"] + PX["axle_clear_rotor"]) / 2
     xc = L / 2 - cap                                   # inner face of each end cap
     # -x end cap as spokes: four windows between the bearing cone and the rim
     rw0, rw1 = 3.0, Rin - 0.7
@@ -162,7 +161,7 @@ def rotor_halves():
         body = body.cut(cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(depth + 0.01)
                         .translate((0, 0, s_ * inner - (depth + 0.01 if s_ > 0 else 0))))
     # pin blocks on the -x cap: a 45-degree wedge on each side of the axle, in both halves
-    py = PX.get("pin_y", 4.0)
+    py = PX["pin_y"]
     bw, bd = 2.8, 2.6                                  # block width (y), depth at the cap (z)
     for sz in (1, -1):
         for sy in (1, -1):
@@ -170,20 +169,8 @@ def rotor_halves():
                      .extrude(bw / 2, both=True).translate((0, sy * py, 0)))
             body = body.union(wedge)
     # axle bore, stop groove and entry notch, as in rotor()
-    body = body.cut(cq.Workplane("YZ").circle(ax_r).extrude(L, both=True))
-    st = PX["stop_angle_deg"]
-    phib = -90.0
-    half = math.degrees(math.asin((PX["stop_boss_d"] / 2) / PX["stop_radius"]))
-    body = body.cut(arc_slot_x(L / 2, PX["stop_radius"], PX["stop_groove_w"],
-                               phib - (180 - st) - half, phib - st + half, PX["stop_groove_depth"]))
-    r0 = PX["stop_radius"] - PX["stop_groove_w"] / 2
-    notch_len = Rc + 0.5 - r0
-    body = body.cut(cq.Workplane("YZ", origin=(L / 2, 0, 0)).transformed(rotate=(0, 0, phib - st))
-                    .center(r0 + notch_len / 2, 0).rect(notch_len, PX["stop_groove_w"]).extrude(-PX["stop_groove_depth"]))
-    big = 4 * Rc
-    on = body.intersect(_box(-big, big, -big, big, 0, big))
-    off = body.intersect(_box(-big, big, -big, big, -big, 0))
-    pd, ph, fit = PX.get("pin_d", 1.2), PX.get("pin_h", 1.2), PX.get("pin_fit", 0.15)
+    on, off = _split(_cut_axle_and_stop(body))
+    pd, ph, fit = PX["pin_d"], PX["pin_h"], PX["pin_fit"]
     xp = -xc + 0.9                                     # pins near the cap, where the wedge is deepest
     for sy in (1, -1):
         on = on.union(cq.Workplane("XY").center(xp, sy * py).circle(pd / 2).extrude(-ph))
@@ -193,7 +180,7 @@ def rotor_halves():
 
 
 # ------------------------------------------------------------------ frame
-def frame(rows=None, cols=None, bosses="module"):
+def frame(rows=None, cols=None):
     """Egg-crate frame that sits on the coil PCB. Column walls carry the axles
     and stop bosses; row ribs stay behind the swept circles. Edge walls/ribs
     are half thickness so two modules side by side look like one."""
@@ -207,8 +194,8 @@ def frame(rows=None, cols=None, bosses="module"):
     z_behind = -(PX["rotor_circumradius"] + 0.5)   # behind every swept circle
     # the edge stiffeners hang from the edge walls and ribs and stop short of
     # the PCB, so the row/column drivers and resistors along the edges are free
-    zs = z0 + MOD.get("stiffener_lift", 1.6)
-    sr = MOD.get("stiffener_r", 1.1)
+    zs = z0 + MOD["stiffener_lift"]
+    sr = MOD["stiffener_r"]
     parts = []
     for k in range(cols + 1):
         x = k * px
@@ -253,7 +240,7 @@ def frame(rows=None, cols=None, bosses="module"):
                   .circle((PX["axle_d"] + PX["axle_clear_wall"]) / 2).extrude(W + 2))
     # stop bosses on the -x face of walls 1..cols (behind the axle)
     for k in range(1, cols + 1):
-        xface = k * px - (wt / 2 if k < cols else wt / 2)
+        xface = k * px - wt / 2
         for j in range(rows):
             yc = (j + 0.5) * py
             b = (cq.Workplane("YZ", origin=(xface, 0, 0)).center(yc, -PX["stop_radius"])
@@ -262,7 +249,7 @@ def frame(rows=None, cols=None, bosses="module"):
     return f.clean()
 
 
-def boss_points(rows, cols, kind=None):
+def boss_points(rows, cols):
     """Screw points in CAD coordinates (y up). Same cells as the PCB holes:
     hole at (cell_x - 4.0, cell_y) in PCB coordinates (y down)."""
     px, py = PX["pitch_x"], PX["pitch_y"]
@@ -339,7 +326,7 @@ def _pad_slots(cx, cy, z_lo, z_hi):
             for s in (1, -1)]
 
 
-def coil_base(rows=3, cols=3, wired_all=True):
+def coil_base(rows=3, cols=3):
     """Stands in for the PCB in the 3x3 test block: a plate with a CD54 pocket
     under every cell. The coil stands on a shim in the pocket (1.0 mm shim =
     design height: coil bottom at the PCB plane) and a collar around the pocket
@@ -354,7 +341,7 @@ def coil_base(rows=3, cols=3, wired_all=True):
     b = _box(0, W, 0, H, z0 - t, z0)
     # pocket = nominal body + 0.45 mm: fits the CD54's +-0.3 mm size tolerance
     bx, by = COIL["body_x"] + 0.45, COIL["body_y"] + 0.45
-    xmax = W - MOD.get("stiffener_r", 1.1) - 0.3        # keep clear of the frame's right stiffener
+    xmax = W - MOD["stiffener_r"] - 0.3        # keep clear of the frame's right stiffener
     for i in range(cols):
         for j in range(rows):
             cx, cy = (i + 0.5) * px + PX["magnet_x"], (j + 0.5) * py
@@ -404,15 +391,13 @@ def fit_coupon():
     # two upright fins with HORIZONTAL holes, the way the real bores print:
     # fin A is as thick as the rotor hub (2.0 mm: rotor bore), fin B as thick
     # as a frame wall (0.8 mm: wall holes). Same sizes as row 1, same notches.
-    for (y0, th) in ((24.0, 2.0), (27.0, PX_WALL_T)):
+    wall_t = MOD["wall_t"]
+    for (y0, th) in ((24.0, 2.0), (27.0, wall_t)):
         fin = _box(0, 60, y0, y0 + th, 0, 10)
         for x, r in zip(xs, rod):
             fin = fin.cut(cq.Workplane("XZ").center(x, 7.0).circle(r / 2).extrude(th, both=True)
                           .translate((0, y0 + th / 2, 0)))
         c = c.union(fin)
     for x0 in (0, 58):          # end tabs tie the thin fin to the thick one
-        c = c.union(_box(x0, x0 + 2, 24.0, 27.0 + PX_WALL_T, 0, 10))
+        c = c.union(_box(x0, x0 + 2, 24.0, 27.0 + wall_t, 0, 10))
     return c
-
-
-PX_WALL_T = MOD["wall_t"]

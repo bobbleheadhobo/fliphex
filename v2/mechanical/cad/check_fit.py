@@ -3,7 +3,7 @@ Expect 0 between the stops (+stop .. 180-stop) and >0 beyond them (the stop
 boss hitting the groove end). Run after changing params.yaml."""
 import fliphex_cad as F
 
-fr = F.frame(1, 1, "block")
+fr = F.frame(1, 1)
 w, b = F.rotor_halves() if F.PX.get("rotor_style") == "halves" else F.rotor()
 rot = w.union(b)
 print("rotor:", F.PX.get("rotor_style", "one_piece"))

@@ -15,10 +15,10 @@ pixel:
   axle_d: 1.0            # axle rod diameter (brass or carbon rod)    [measure: friction]
   axle_clear_rotor: 0.25 # rotor bore = axle_d + this (free spin)     [measure]
   axle_clear_wall: 0.10  # wall hole = axle_d + this (snug)           [measure]
-  magnet_style: discs    # "discs": two thin discs at the front/back faces (chosen, low crosstalk)
-                         # "rod":   one long bar across the rotor (rejected: neighbours couple ~10x harder)
+  # magnets: two thin discs at the front/back faces (a single bar across the rotor was
+  # rejected: neighbours couple ~10x harder; decision 6)
   magnet_d: 3.0          # N35 disc diameter, magnetised through the thickness   [part]
-  magnet_l: 1.0          # disc thickness (rod style: rod length)               [sim: 3x1 pair]
+  magnet_l: 1.0          # disc thickness                                        [sim: 3x1 pair]
   magnet_x: 3.0          # magnet offset from rotor centre along the axle (coil sits under it)
   magnet_fit: 0.15       # pocket = magnet_d + this                             [measure: fit coupon]
   magnet_tube_wall: 0.5  # wall of the post that carries the two disc pockets

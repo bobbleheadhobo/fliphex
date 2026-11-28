@@ -21,11 +21,8 @@ def load(path=None):
     d["module_h"] = m["rows"] * px["pitch_y"]
     # magnet end to coil top (axial gap seen by the flux)
     inner_flat = d["rotor_flat_to_flat"] / 2 - px["shell_t"]
-    if px.get("magnet_style", "rod") == "discs":
-        d["magnet_face_z"] = inner_flat                       # outer face of each disc
-        d["magnet_to_coil"] = -d["coil_top_z"] - inner_flat
-    else:
-        d["magnet_to_coil"] = -d["coil_top_z"] - px["magnet_l"] / 2
+    d["magnet_face_z"] = inner_flat                       # outer face of each disc
+    d["magnet_to_coil"] = -d["coil_top_z"] - inner_flat
     P["derived"] = d
     return P
 
