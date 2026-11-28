@@ -39,7 +39,6 @@ struct EngineConfig {
   float supply_volts = 5.0f;           // for the energy/power estimate
   float series_ohms = 0.25f;           // FETs + wiring
   float diode_volts = 0.45f;           // Schottky per coil path
-  float max_avg_watts = 0.0f;          // 0 = unlimited; else a token-bucket power limit
   float max_coil_amps = 0.0f;          // 0 = unlimited; else the coil currents in one pulse add up to
                                        // at most this (the supply's rating less headroom)
   uint32_t release_quantum_us = 500;   // staged-release resolution
@@ -128,9 +127,6 @@ class Engine {
   State state_ = State::Idle;
   uint32_t t_pulse_start_ = 0, t_next_ = 0;
   uint32_t seed_ = 0x9E3779B9u;
-  double tokens_j_ = 0;
-  uint32_t t_tokens_ = 0;
-  bool tokens_init_ = false;
   EngineStats stats_;
   void (*obs_)(const PulseEvent&, void*) = nullptr;
   void* obs_ctx_ = nullptr;

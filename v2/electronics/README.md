@@ -67,7 +67,7 @@ to `max_parallel` across the wall.
 | Coil current | ~0.79 A per coil with CD54 1 mH (5.5 Ω) at 5 V [calc]; ~1.5 A (470 µH), ~2 A (330 µH) |
 | Pulse | 12-20 ms per flip [sim]; 50-150 mJ per flip |
 | Supply (decision 28) | the owner's **5 V 10 A barrel supply** through a **5 A inline fuse** into J3, from the 4x4 board on; `supply_amps: "10"`. The firmware keeps the coil currents of one pulse under 85 % of `supply_amps`. A 5 V 3 A USB-C charger also works (`supply_amps: "3"`, plus a USB-C breakout with 5.1 k CC resistors) |
-| Wall | the same kind of 5 V 10 A brick, 16 AWG pair along each module row into every J3; `max_parallel: 8-12`, `max_avg_watts` caps average power |
+| Wall | the same kind of 5 V 10 A brick, 16 AWG pair along each module row into every J3; `max_parallel: 8-12`, and the firmware keeps each pulse under 85 % of `supply_amps` |
 | Logic | the 595s, gate and buffers run from the same 5 V: 1000 µF per board and 10 µF at the buffer cluster. Every chip has its own 100 nF: within 2 mm of its VCC pin on the 4x4 board; on the 16x16 the buffers and gate within 2 mm and the shift registers' 7-9 mm away (turned that way, their outputs can escape the tighter cells), each tied to its pin through the +5V and GND planes |
 | Distribution | **every board is 4 layers: In1 = solid GND plane, In2 = solid +5V plane** (decisions 22 and 27); every GND and +5V pad has its own via, so coil pulses never run through thin tracks. (The first 4x4 board was 2 layers; its +5V tracks dropped ~1 V during a 4-coil pulse, enough to turn on an unselected row) |
 | Protection | none on the board against reversed 5 V: check the polarity before connecting, and keep the inline fuse in the lead. J3 is labelled +5V / GND on the back |

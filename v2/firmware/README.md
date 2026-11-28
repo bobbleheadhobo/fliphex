@@ -25,9 +25,8 @@ tools/       sync_core.py (core -> component copy), check_bitmap.py (firmware ==
   active low. A dot can't be re-pulsed for 150 ms while it is still swinging. The
   coil currents in one pulse add up to at most 85 % of `supply_amps` (the 5 V
   supply's rating; each coil's current comes from `coil_ohms`), so a stronger coil
-  or a smaller supply means fewer coils per pulse, never an overloaded supply. An
-  optional average-power budget limits supply draw. Widths are clamped to 1-60 ms
-  (the hardware limiter stops at ~70 ms).
+  or a smaller supply means fewer coils per pulse, never an overloaded supply.
+  Widths are clamped to 1-60 ms (the hardware limiter stops at ~70 ms).
 - **Per-pixel calibration.** Width = base × supply factor × module trim × pixel trim,
   separately for ON and OFF. It is stored in flash with a CRC. A module added later
   starts with defaults. With *staged release*, pixels with different widths still

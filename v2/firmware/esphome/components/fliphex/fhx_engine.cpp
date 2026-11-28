@@ -120,7 +120,6 @@ bool Engine::build_batch(uint32_t now) {
                                                         : std::min<size_t>(pending_.size(), cfg_.lookahead);
   int polarity = -1;
   std::vector<size_t> take;
-  double energy = 0;
   float amps = 0;
   for (size_t i = 0; i < window && batch_.size() < cfg_.max_parallel; ++i) {
     const Pending& p = pending_[i];
@@ -141,17 +140,8 @@ bool Engine::build_batch(uint32_t now) {
     const uint32_t w = cal_.pulse_us(a, p.to_on);
     batch_.push_back(InFlight{a, p.x, p.y, p.to_on, w, false});
     take.push_back(i);
-    energy += cfg_.supply_volts * coil_amps(a.module) * w * 1e-6;
   }
   if (batch_.empty()) return false;
-  // power limiter (token bucket, 1 s worth of burst)
-  if (cfg_.max_avg_watts > 0) {
-    if (!tokens_init_) { tokens_j_ = cfg_.max_avg_watts; t_tokens_ = now; tokens_init_ = true; }
-    tokens_j_ = std::min<double>(cfg_.max_avg_watts, tokens_j_ + cfg_.max_avg_watts * int32_t(now - t_tokens_) * 1e-6);
-    t_tokens_ = now;
-    if (tokens_j_ < energy) { batch_.clear(); return false; }
-    tokens_j_ -= energy;
-  }
   batch_set_ = polarity == 1;
   for (auto it = take.rbegin(); it != take.rend(); ++it) pending_.erase(pending_.begin() + long(*it));
   stats_.pending = uint32_t(pending_.size());
@@ -181,7 +171,7 @@ uint32_t Engine::tick(uint32_t now) {
     case State::Idle: {
       if (!build_batch(now)) {
         if (pending_.empty()) return 20000;   // nothing to do; poll at 50 Hz
-        return 2000;                          // waiting on cooldown / power budget
+        return 2000;                          // waiting on a dot's cooldown
       }
       encode_current(&frame_);
       bus_.set_pulse(false);
