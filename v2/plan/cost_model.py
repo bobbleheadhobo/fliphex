@@ -12,19 +12,21 @@ R, Cc = P["module"]["rows"], P["module"]["cols"]
 NPIX = R * Cc
 
 
-def module_parts(tariffed=True):
+def module_parts():
+    """Parts for one module, tariffs included: (rows, total)."""
     rows, tot = [], 0.0
     for k, p in C["parts"].items():
         q = p.get("qty_per_pixel", 0) * NPIX + p.get("qty_per_module", 0)
         cost = q * p["price"]
-        t = 1 + (C["tariff"][p["origin"]] if tariffed else 0)
+        t = 1 + C["tariff"][p["origin"]]
         rows.append((k, q, p["price"], cost * t, p["status"], p["src"]))
         tot += cost * t
     return rows, tot
 
 
 def module_total(n_modules, factory=True):
-    parts_rows, parts = module_parts()
+    """Cost of one module when n_modules are ordered together."""
+    _, parts = module_parts()
     t_e = 1 + C["tariff"]["china_electronics"]
     pcb = C["pcb"]["board_per_module"] * t_e
     if factory:
@@ -49,16 +51,13 @@ def table():
     out.append("| build | modules | per module $ | per pixel $ | electronics PCB+assembly per module $ | total $ |")
     out.append("|---|---:|---:|---:|---:|---:|")
     sysc = C["system"]
-    for label, n, factory, extra in [
-        ("first module, factory SMT", 1, True, sysc["usb_c_breakout"]),
-        ("first module, hand soldered", 1, False, sysc["usb_c_breakout"]),
-        ("full wall 5x3, factory SMT (one order)", 15, True, sysc["psu_5v_10a"] + sysc["wiring"]),
-        ("full wall 5x3, factory SMT (3 orders of 5)", 15, True, sysc["psu_5v_10a"] + sysc["wiring"]),
+    for label, n, per_order, factory, extra in [
+        ("first module, factory SMT", 1, 1, True, sysc["barrel_adapter_fuse"]),
+        ("first module, hand soldered", 1, 1, False, sysc["barrel_adapter_fuse"]),
+        ("full wall 5x3, factory SMT (one order)", 15, 15, True, sysc["psu_5v_10a"] + sysc["wiring"]),
+        ("full wall 5x3, factory SMT (3 orders of 5)", 15, 5, True, sysc["psu_5v_10a"] + sysc["wiring"]),
     ]:
-        if "3 orders" in label:
-            per, br = module_total(5, factory)
-        else:
-            per, br = module_total(n, factory)
+        per, br = module_total(per_order, factory)
         total = per * n + extra
         out.append(f"| {label} | {n} | {per:.2f} | {per / NPIX:.3f} | {br['pcb'] + br['assembly']:.2f} | {total:.0f} |")
     eur = C["commercial_reference"]["alfazeta_eur_per_dot"]

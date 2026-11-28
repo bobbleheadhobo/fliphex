@@ -35,7 +35,7 @@ hand_assembly:
 system:
   psu_5v_10a: 18.0            # wall: 5 V 10 A brick (US Amazon class); the owner already has one. ESTIMATE
   usb_c_5v_3a: 0.0            # alternative for one module: a USB-C charger you own + $1 breakout
-  usb_c_breakout: 5.0         # first module: barrel-jack screw adapter + 5 A inline fuse for the owned 5 V 10 A supply (key name kept for cost_model.py)
+  barrel_adapter_fuse: 5.0    # first module: barrel-jack screw adapter + 5 A inline fuse for the owned 5 V 10 A supply
   esp32_c6: 0.0               # owned
   wiring: 10.0                # 16 AWG power bus, Dupont/ribbon jumpers. ESTIMATE
 commercial_reference:
