@@ -16,23 +16,24 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 > **Status: designed and simulated, not yet built.** Simulations, CAD, PCB, firmware
 > tests and the config checks are done. No hardware exists. Every number that only a
 > prototype can confirm is marked **[measure]** and listed in
-> [research §4](research/README.md#4-calculated-vs-must-measure). Stage 1, on the
-> 4x4 board, exists to settle them.
+> [research §4](research/README.md#4-calculated-vs-must-measure). Stage 0, a ~$35
+> hand-wired rig, exists to settle the physics ones before any board is ordered.
 
 ## Start here
 
-1. **Order** the [first order](plan/first-order.md): 5 of the
-   [4x4 boards](electronics/pcb/block_4x4/) from JLCPCB, assembled without the coils,
-   plus loose coils in three values, magnets and brass rod. About $85-100.
-2. **Print** the fit coupon, the 4x4 frame and 16 test rotors
-   ([print settings](mechanical/README.md#printing-on-the-p2s)).
-3. **Test** Stages 1 and 2 of the [roadmap](plan/roadmap.md) on that board with
-   [`fliphex_block4x4.yaml`](firmware/esphome/fliphex_block4x4.yaml), and put the
-   results into [`params.yaml`](params.yaml).
-4. Order the first [16x16 module](electronics/pcb/module_16x16/), then grow the wall.
-
-A cheaper hand-wired rig that tests one coil before any board is ordered (~$35) is in
-the first order and the roadmap as an alternative.
+0. **Stage 0, the rig (~$35):** buy the [first order](plan/first-order.md) (loose
+   coils in three values, magnets, brass rod, a DRV8833 driver), print the fit coupon,
+   a 3x3 frame and 9 rotors ([print settings](mechanical/README.md#printing-on-the-p2s)),
+   and run tests R1-R12 of the [roadmap](plan/roadmap.md) with
+   [`rig_pixel.yaml`](firmware/esphome/rig_pixel.yaml). It shows whether the rotor
+   flips and picks the coil, gap, magnet and axle. Put the results into
+   [`params.yaml`](params.yaml).
+1. **Stages 1-2, the boards (~$55-65):** order the
+   [4x4 boards](electronics/pcb/block_4x4/) from JLCPCB with the chosen coil placed
+   (second order), print the 4x4 frame and 16 rotors, and test them with
+   [`fliphex_block4x4.yaml`](firmware/esphome/fliphex_block4x4.yaml).
+2. Order the first [16x16 module](electronics/pcb/module_16x16/) (Stage 3), then grow
+   the wall (Stage 4).
 
 ## How it works, in four lines
 

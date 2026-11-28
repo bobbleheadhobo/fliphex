@@ -158,7 +158,7 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
    instead of ~21, so the rotor coasts through. The cost is holding: the detent
    falls from 67 to 17 µN·m. That is still ~20x the gravity torque of a 0.1 mm
    centre-of-mass error (~0.9 µN·m) [calc], but whether it survives knocks can only
-   be measured (Stage 1 test 1.6).
+   be measured (Stage 0 test R6).
 
    **A bigger drum doesn't help.** At the same current, a CD75 1 mH kicks weaker than
    the CD54 (43 vs 59 µN·m at 0.8 A; 58 vs 76 at 1.25 A), because its wider flange
@@ -166,10 +166,10 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
    is equivalent to a CD54 at ~0.8 A. So the cheap fix stays a lower-inductance CD54.
 
    **Consequence:** a 5 V supply through the 1 mH / 5.5 Ω CD54 gives only ~0.8 A. The
-   design keeps the 5 V single-rail electronics and treats the **coil value as a Stage-1
-   decision**: CD54 470 µH (~1.5 A at 5 V) or 330 µH (~2 A at 5 V) use the same
+   design keeps the 5 V single-rail electronics and treats the **coil value as a Stage-0
+   decision** (the hand-wired rig): CD54 470 µH (~1.5 A at 5 V) or 330 µH (~2 A at 5 V) use the same
    footprint and supply the missing ampere-turns at about twice the energy per flip.
-   Two cheaper levers are tested in Stage 1 first: **Ø2x1 discs** (flip against 8
+   Two cheaper levers are tested in Stage 0 first: **Ø2x1 discs** (flip against 8
    neighbours at 0.8 A in the model, with a quarter of the holding torque and ~60 %
    of the energy of the 470 µH route) and a smaller coil gap (0.6 → 0.4 mm).
 
@@ -183,12 +183,12 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
 | Quantity | Value used | Status | How it gets measured |
 |---|---|---|---|
 | CD54 core geometry, turns | 268 turns, flange Ø5.2 | [assumed] | calipers on a sample; DCR with the multimeter |
-| Detent holds the rotor | 67 µN·m (2x 3x1 discs, 0.6 mm gap) | [calc] | Stage 1: tap test, 45° tilt test |
-| Free flip pulse at 0.8 A | 16 ms | [calc] | Stage 1 pulse sweep (firmware `test_pixel`) |
-| Flip against 8 neighbours | needs ~1.25 A × 268 turns | [calc] | Stage 1: set the 8 neighbours by hand, flip the centre |
-| 2x1 discs hold and flip at 5 V / 1 mH | detent 17 µN·m; hard flip 20 ms at 0.8 A | [calc] | Stage 1 test 1.10: 2x1 test plate through tests 1.5-1.7 |
+| Detent holds the rotor | 67 µN·m (2x 3x1 discs, 0.6 mm gap) | [calc] | Stage 0 rig: tap and tilt test (R6) |
+| Free flip pulse at 0.8 A | 16 ms | [calc] | Stage 0 rig pulse sweep (R4); checked on the board in Stage 1 |
+| Flip against 8 neighbours | needs ~1.25 A × 268 turns | [calc] | Stage 0 rig: set the 8 neighbours by hand, flip the centre (R5) |
+| 2x1 discs hold and flip at 5 V / 1 mH | detent 17 µN·m; hard flip 20 ms at 0.8 A | [calc] | Stage 0 test R10: 2x1 test plate through tests R4-R7 |
 | Coil-to-neighbour crosstalk | < 10 µN·m | [calc] | Stage 2: 4x4 block, fire one coil 1,000 times |
-| Axle friction (µ, Ø) | µ 0.3, Ø1.0 mm | [assumed] | Stage 1: brass vs copper vs filament axle |
+| Axle friction (µ, Ø) | µ 0.3, Ø1.0 mm | [assumed] | Stage 0 rig: brass vs copper vs filament axle (R9) |
 | Rotor mass / inertia | 0.64 g + 0.11 g discs | [calc] from CAD | kitchen scale (0.01 g) on 10 rotors |
 | Ferrite saturation | 0.32 T | [assumed] | indirect: flip-current curve flattens |
 | Print tolerances (bores, fits) | 0.15-0.25 mm | [assumed] | `fit_coupon` print |

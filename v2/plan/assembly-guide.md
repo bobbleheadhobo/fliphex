@@ -4,20 +4,39 @@ From parts to a working module, then to the wall. Mechanical details (print
 settings, fit tests) are in `../mechanical/README.md`. Electrical details are in
 `../electronics/README.md`.
 
+## 0. The 3x3 rig (Stage 0)
+
+1. Print the fit coupon, set the clearances in `params.yaml`, and rebuild the CAD
+   (`cd mechanical/cad && python3 build.py`), or send the results and it is done for you.
+2. Print 9 rotors with the two magnet pauses: same marked face up at both pauses.
+3. Solder two 10 cm leads to each coil you will drive (centre, plus one neighbour).
+   Use a hot iron, quickly: the pads are on the coil's base.
+4. Press a 1.0 mm shim, then a coil, into each pocket of the coil base. Put unwired
+   coils in the other 7 pockets so every rotor has its ferrite. Feed the leads out the
+   back holes.
+5. Put the frame on the base. Drop the 9 rotors in, white face forward, pushing each
+   straight back so the stop boss enters the notch in the end cap. Push a 1.0 mm rod
+   through each row from the side and cut it flush.
+6. Screw the base to the frame (M3 x 8, 3 places).
+7. Wire up as in `first-order.md`, flash `rig_pixel.yaml`, and work through Stage 0
+   (R1-R12) in `roadmap.md`. Swapping a coil: unscrew the base, pull the coil out of
+   its pocket, press the next one in.
+
 ## A. The 4x4 board (Stages 1-2)
 
-**Parts:** 1 assembled 4x4 board (no coils), 16 coils of the value under test,
-2 headers, 1 screw terminal, 1 x 1000 µF, the 4x4 frame, 16 rotors, 4 brass rods,
+**Parts:** 1 assembled 4x4 board (coils placed by JLCPCB), 2 headers, 1 screw
+terminal, 1 x 1000 µF, the 4x4 frame, 16 rotors, 4 rods of the chosen axle,
 3 x M3 x 8 screws.
 
-1. Print the fit coupon and send the results (or set the clearances in `params.yaml`
-   and rebuild with `cd mechanical/cad && python3 build.py`).
+1. Make sure Stage 0's results are in `params.yaml` and the prints are rebuilt
+   (`cd mechanical/cad && python3 build.py`).
 2. Print `frame_density_block_4x4` and `plate_rotors_4x4_block`, with the two magnet
    pauses: same marked face up at both pauses.
-3. **Inspect the board.** Diode stripes all the same way within a row, no solder
-   bridges on the TSSOP chips. Multimeter: **+5V to GND > 1 kΩ**.
-4. **Solder the 16 coils** on the front (L0000-L0303): 2 pads each, no polarity. Tin one
-   pad, hold the coil square and centred, reflow that pad, then solder the other.
+3. **Inspect the board.** Coils straight and flat, diode stripes all the same way
+   within a row, no solder bridges on the TSSOP chips. Multimeter: **+5V to GND > 1 kΩ**.
+4. **Only for a board ordered without coils:** solder the 16 coils on the front
+   (L0000-L0303): 2 pads each, no polarity. Tin one pad, hold the coil square and
+   centred, reflow that pad, then solder the other.
 5. **Solder the back parts:** J1 and J2 (2x4 headers), J3 (screw terminal) and C1
    (1000 µF; the stripe is minus, to GND).
 6. **Power test:** 5 V into J3 through the multimeter on its 10 A range: idle current
@@ -30,22 +49,6 @@ settings, fit tests) are in `../mechanical/README.md`. Electrical details are in
    through from the side; each rotor should swing freely between its stops. Cut the rods
    flush. Screw the board to the frame from the back (M3 x 8).
 9. Work through Stages 1 and 2 in `roadmap.md`.
-
-## Alternative: the 3x3 test block (hand-wired rig)
-
-1. Print the fit coupon, set the clearances in `params.yaml`, and rebuild the CAD
-   (`cd mechanical/cad && python3 build.py`).
-2. Print 9 rotors with the two magnet pauses: same marked face up at both pauses.
-3. Solder two 10 cm leads to each coil you will drive (centre, plus one neighbour).
-   Use a hot iron, quickly: the pads are on the coil's base.
-4. Press a 1.0 mm shim, then a coil, into each pocket of the coil base. Put unwired
-   coils in the other 7 pockets so every rotor has its ferrite. Feed the leads out the
-   back holes.
-5. Put the frame on the base. Drop the 9 rotors in, white face forward, pushing each
-   straight back so the stop boss enters the notch in the end cap. Push a 1.0 mm rod
-   through each row from the side and cut it flush.
-6. Screw the base to the frame (M3 x 8, 3 places).
-7. Wire up as in `first-order.md` and work through Stage 1 in `roadmap.md`.
 
 ## B. A 16x16 module
 

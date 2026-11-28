@@ -105,7 +105,7 @@ def main(quick=False):
     # 16 rotors for the 4x4 board (first dots and density block)
     fp, h = plate_of_rotors(4, 4, "plate_rotors_4x4_block")
     info["rotor_plate_4x4"] = dict(footprint_mm=fp, height_mm=h)
-    # Stage-1 test 1.10: the same rotor with pockets for 2 x 1 mm discs
+    # test R10 (rig) / 1.10 (board): the same rotor with pockets for 2 x 1 mm discs
     if PX.get("magnet_style") == "discs" and PX["magnet_d"] != 2.0:
         d0, PX["magnet_d"] = PX["magnet_d"], 2.0
         try:

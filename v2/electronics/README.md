@@ -75,14 +75,15 @@ to `max_parallel` across the wall.
 
 | board | size | purpose | status |
 |---|---|---|---|
-| `pcb/block_4x4/` | 60 x 98 mm (cells + 38 mm strip) | Stage 2 density block; fits the "≤100x100" price; same circuit as the module | generated, routed, DRC below |
+| `pcb/block_4x4/` | 60 x 98 mm (cells + 38 mm strip) | Stages 1-2 (first dots, density block); fits the "≤100x100" price; same circuit as the module | generated, routed, DRC below |
 | `pcb/module_16x16/` | 239.7 x 239.7 mm, **4 layers** | the wall module | generated, routed, DRC below |
 
 Each board folder has the KiCad files (`*.kicad_pcb`, open in KiCad 7+) and `fab/`:
 `*_gerbers.zip` (upload to JLCPCB), `*_bom_jlc.csv` + `*_cpl_jlc.csv` (SMT assembly),
 `*_hand_solder.csv` (the through-hole parts you solder), and front/back images. The 4x4
 board also has `*_bom_jlc_no_coils.csv` + `*_cpl_jlc_no_coils.csv`: the same order with the
-16 coil positions left empty, for Stage 1, where you solder the coil values under test.
+16 coil positions left empty, for when Stage 0 (the hand-wired rig) left two coil values
+too close to call and you solder one value per board.
 
 <!-- DRC -->
 **DRC results** (KiCad 7 `WriteDRCReport`, full text in `pcb/*/fab/drc_report.txt`):
@@ -127,7 +128,7 @@ re-check at order time.
 
 | part | qty | LCSC | ~unit $ | notes |
 |---|---:|---|---:|---|
-| CD54 drum inductor 1 mH (5.5 Ω), unshielded | 256 | C2826674 (DMBJ CD54-102M) | 0.03 | Stage 1 may switch to 470 µH / 330 µH, same footprint |
+| CD54 drum inductor 1 mH (5.5 Ω), unshielded | 256 | C2826674 (DMBJ CD54-102M) | 0.03 | Stage 0 may switch to 470 µH / 330 µH, same footprint |
 | B5819W Schottky 1 A 40 V, SOD-123 | 545 | C8598 | 0.013 | 512 matrix + 32 clamps + 1 limiter |
 | AO3400A N-MOSFET SOT-23 | 32 | C20917 | 0.045 | clones ~$0.012 |
 | AO3401A P-MOSFET SOT-23 | 32 | C15127 | ~0.045 | |
@@ -153,9 +154,10 @@ The 4x4 board uses the same parts: 16 coils, 41 Schottkys, 8 + 8 MOSFETs, 4 x 74
 | Risk | 545 diodes the right way round, times 15 modules | factory AOI |
 
 **Recommendation:** factory assembly for every coil board; it is about $5 per module
-when ordered in batches of five or more. Hand-solder only J1/J2/J3/C1. For **Stage 1**
-the 4x4 boards come without coils and you solder the 16 coils yourself (32 joints on
-large pads); the alternative hand-wired rig uses loose coils with leads soldered on.
+when ordered in batches of five or more. Hand-solder only J1/J2/J3/C1. Before any
+board, the Stage 0 rig uses loose coils with leads soldered on (4 joints). The 4x4
+boards are then ordered with the coil it picked; only if two values remain do they
+come without coils, and you solder 16 (32 joints on large pads).
 
 US landed cost: JLCPCB collects US duties at checkout (DDP). Its FAQ (Mar 2026) lists
 25 % Section 301 + 10 %, so the cost model uses **+35 %** on China-made
