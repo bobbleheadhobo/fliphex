@@ -120,7 +120,7 @@ def rotor():
     return _split(_cut_axle_and_stop(body))
 
 
-def rotor_halves():
+def rotor_halves(join=None):
     """Two-piece rotor (decisions 30-31): the ON half (local z > 0, the face
     that shows when the dot is on) and the OFF half (z < 0), split on the
     plane through the axle where the colour changes. Outside it is the same
@@ -134,7 +134,19 @@ def rotor_halves():
     sockets in the OFF half; the -x end cap is spokes; and 45-degree cones on
     the inside of both end caps give the axle 2.4 mm of bearing per side.
     Every overhang is 45 degrees or a short bridge, so the halves print
-    without supports. Returns (on_half, off_half) in rotor-local coordinates."""
+    without supports. Returns (on_half, off_half) in rotor-local coordinates.
+
+    join="axle" (decision 34, on trial against the glued pins): the axle holds
+    the halves together. Each half owns the middle of one end cap, around the
+    axle hole (the ON half at -x, the OFF half at +x), and a ring around the
+    axle just inside the other end cap, so with the axle threaded through,
+    each half is held at both ends; slide the axle out and they come apart.
+    The face skins and the end caps' rims still split along the colour line,
+    so neither face shows the other colour. The rings replace the bearing
+    cones; the pins stay, as a light fit that keeps the halves lined up while
+    the rotor goes into the frame."""
+    join = join or PX.get("rotor_join", "pins")
+    axle_lock = join == "axle"
     L, n = D["rotor_len"], PX["rotor_sides"]
     t, cap = PX["shell_t"], PX["cap_t"]
     Rin = PX["rotor_circumradius"] - t / math.cos(math.pi / n)
@@ -148,9 +160,10 @@ def rotor_halves():
     rw0, rw1 = 3.0, Rin - 0.7
     for q in range(4):
         body = body.cut(arc_slot_x(-L / 2 + cap, (rw0 + rw1) / 2, rw1 - rw0, q * 90 + 20, q * 90 + 70, cap + 0.01))
-    # bearing cones (45 deg) on the inside of both caps
+    # bearing cones (45 deg) on the inside of both caps (the axle-lock rings
+    # take their place)
     hub_l, hub_r0 = 1.4, 1.2 + 1.4
-    for s_ in (1, -1):
+    for s_ in (() if axle_lock else (1, -1)):
         cone = cq.Solid.makeCone(hub_r0, 1.2, hub_l, pnt=cq.Vector(s_ * xc, 0, 0), dir=cq.Vector(-s_, 0, 0))
         body = body.union(cq.Workplane("XY").add(cone))
     # magnet tunnels on the inside of each face skin (decision 33): the magnet
@@ -163,6 +176,7 @@ def rotor_halves():
     gap = PX["magnet_l"] + 0.1                         # slot height
     roof, entry = PX.get("tunnel_roof_t", 0.6), PX.get("tunnel_entry", 0.5)
     x_in = mx - bore_r - entry                         # open end
+    cavities = []
     for s_ in (1, -1):
         z_skin = s_ * inner
         zlo, zhi = sorted((z_skin, z_skin - s_ * (gap + roof)))
@@ -176,6 +190,7 @@ def rotor_halves():
             body_t = body_t.union(cq.Workplane("XY").center(mx, 0).circle(bore_r + wall).extrude(zhi - zlo).translate((0, 0, zlo)))
             cav = cav.union(cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(cav_hi - cav_lo).translate((0, 0, cav_lo)))
         body = body.union(body_t).cut(cav)
+        cavities.append(cav)
     # pin blocks on the -x cap: a 45-degree wedge on each side of the axle, in both halves
     py = PX["pin_y"]
     bw, bd = 2.8, 2.6                                  # block width (y), depth at the cap (z)
@@ -185,13 +200,49 @@ def rotor_halves():
                      .extrude(bw / 2, both=True).translate((0, sy * py, 0)))
             body = body.union(wedge)
     # axle bore, stop groove and entry notch, as in rotor()
-    on, off = _split(_cut_axle_and_stop(body))
+    body = _cut_axle_and_stop(body)
+    if axle_lock:
+        on, off = _axle_lock_split(body, xc, inner, cavities)
+    else:
+        on, off = _split(body)
     pd, ph, fit = PX["pin_d"], PX["pin_h"], PX["pin_fit"]
     xp = -xc + 0.9                                     # pins near the cap, where the wedge is deepest
     for sy in (1, -1):
         on = on.union(cq.Workplane("XY").center(xp, sy * py).circle(pd / 2).extrude(-ph))
         off = off.cut(cq.Workplane("XY").center(xp, sy * py).circle((pd + fit) / 2).extrude(-(ph + 0.3))
                       .translate((0, 0, 0.01)))
+    return on, off
+
+
+def _axle_lock_split(body, xc, inner, cavities, r_own=2.9, clr=0.15, ring_r=1.4, ring_l=1.4, gap=0.2, web=2.0):
+    """Split for join="axle": the ON half gets the middle (r < r_own, the
+    spoke hub) of the -x end cap and a ring around the axle just inside the +x
+    cap; the OFF half the reverse. The other half is cut back by clr around
+    each hub, and each ring stops gap short of the cap, so the halves still
+    close straight along z. Each ring stands on a web as wide as its 45 deg
+    tangents (it prints on the web without supports); the magnet tunnels are
+    cut again so no web blocks them."""
+    L = D["rotor_len"]
+    big = 4 * PX["rotor_circumradius"]
+    zpos, zneg = _box(-big, big, -big, big, 0, big), _box(-big, big, -big, big, -big, 0)
+
+    def hub(x0, r):
+        return cq.Workplane("YZ", origin=(x0 - 0.01, 0, 0)).circle(r).extrude(L / 2 - xc + 0.02)
+    on = body.intersect(zpos).cut(hub(xc, r_own + clr)).union(body.intersect(hub(-L / 2, r_own)))
+    off = body.intersect(zneg).cut(hub(-L / 2, r_own + clr)).union(body.intersect(hub(xc, r_own)))
+    ax_r = (PX["axle_d"] + PX["axle_clear_rotor"]) / 2
+    for half, s_, sz in ((0, 1, 1), (1, -1, -1)):      # ON: ring at +x, web up; OFF: ring at -x, web down
+        x0 = s_ * (xc - gap) - (ring_l if s_ > 0 else 0)
+        ring = cq.Workplane("YZ", origin=(x0, 0, 0)).circle(ring_r).extrude(ring_l)
+        zlo, zhi = sorted((sz * ring_r * 0.7, sz * inner))
+        ring = ring.union(_box(x0, x0 + ring_l, -web / 2, web / 2, zlo, zhi))
+        ring = ring.cut(cq.Workplane("YZ").circle(ax_r).extrude(L, both=True))
+        for cav in cavities:
+            ring = ring.cut(cav)
+        if half == 0:
+            on = on.union(ring)
+        else:
+            off = off.union(ring)
     return on, off
 
 

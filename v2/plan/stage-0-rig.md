@@ -47,10 +47,12 @@ halves: [mechanical/README.md](../mechanical/README.md#printing-on-the-p2s).
 2. `plate_halves_on_3x3_test.3mf` in your "on" colour (e.g. white) and
    `plate_halves_off_3x3_test.3mf` in your "off" colour (e.g. black). ~20 min each, no
    pauses. Then slide the magnets in and put the halves together.
-3. `plate_halves_on_3x3_test_2x1mm.3mf` and `plate_halves_off_3x3_test_2x1mm.3mf`: the
+3. `plate_halves_on_3x3_test_axlelock.3mf` and `plate_halves_off_3x3_test_axlelock.3mf`:
+   the same rotors with the other way of holding the halves together (test 0.4).
+4. `plate_halves_on_3x3_test_2x1mm.3mf` and `plate_halves_off_3x3_test_2x1mm.3mf`: the
    same rotors for the 2x1 discs (test R10).
-4. `frame_test_block_3x3.3mf` (black) and `coil_base_test_block_3x3.3mf`.
-5. `shim_1.0mm.stl` ×9 (the design height, gap 0.6 mm), `shim_1.2mm.stl` ×2 (gap 0.4) and
+5. `frame_test_block_3x3.3mf` (black) and `coil_base_test_block_3x3.3mf`.
+6. `shim_1.0mm.stl` ×9 (the design height, gap 0.6 mm), `shim_1.2mm.stl` ×2 (gap 0.4) and
    `shim_0.8mm.stl` ×2 (gap 0.8) for test R8.
 
 If the halves give trouble, `plate_rotors_3x3_test.3mf` is the older one-piece rotor,
@@ -63,7 +65,7 @@ with the magnets dropped in at two print pauses.
 | 0.1 axle in rotor | the coupon's two upright fins have sideways holes from +0.05 mm (1 notch) to +0.35 mm (7 notches), printed like the real bores. Push a 1 mm rod through each hole in the thick fin | pick the hole where the rod falls through freely → `axle_clear_rotor` |
 | 0.2 axle in wall | the same in the thin fin | slides in with light friction → `axle_clear_wall` |
 | 0.3 magnet tunnel | slide a 3x1 disc along a half's tunnel to its closed end, and drop one into the coupon's magnet row | slides without forcing, sits flat at the closed end, and can't be lifted out → `magnet_fit` |
-| 0.4 halves fit | press an OFF half onto an ON half without glue | the pins go in with light pressure, the colour line is even all round, and the halves don't rock → `pin_fit` |
+| 0.4 halves fit: pins or axle-lock | **pins:** press an OFF half onto an ON half without glue. **Axle-lock:** close the halves straight together (each hub tab drops into the other half's end cap), push a rod through, then try to pull them apart; slide the rod out again. Put 3 of each kind in the frame for 0.6 | **pins:** they go in with light pressure, the colour line is even all round, and the halves don't rock → `pin_fit`. **Axle-lock:** they close without forcing, can't be pulled apart while the rod is in, and come apart once it's out. Keep the one that closes cleanly and spins freely in 0.6 → `rotor_join` |
 | 0.5 magnets | a loose disc held marked face down over each half's split face; then, after assembly, the same disc at each rotor's ON face and its OFF face | ON halves pull it, OFF halves push it; every glued rotor has one face that attracts and one that repels, the same way round on all 9. A wrong one: pull the halves apart and turn the disc |
 | 0.6 free spin | thread the rotors into the 3x3 frame on a rod, no coils. Flick each one, then push it to the left (away from its stop wall) and flick again | every rotor swings stop to stop and settles at a stop in both positions (the stop boss stays in its groove) |
 
@@ -141,7 +143,7 @@ means a redesign.
 ## 7. Before Stage 1
 
 Send the numbers back: the coil part and its height, the gap, the axle, the magnet
-size and the pulse width. `params.yaml` and the board's coil line are updated, and
+size, the pulse width and which halves you kept (pins or axle-lock). `params.yaml` and the board's coil line are updated, and
 the CAD, board files and configs are regenerated. If two coil values were too close to
 call, Stage 1 orders the boards without coils.
 

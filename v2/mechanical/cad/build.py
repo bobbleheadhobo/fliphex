@@ -85,9 +85,9 @@ def half_print_orientation(on_half, off_half, which):
     return on_half.rotate((0, 0, 0), (1, 0, 0), 180) if which == "on" else off_half
 
 
-def plate_of_halves(nx, ny, name, which):
+def plate_of_halves(nx, ny, name, which, join=None):
     """A plate of one kind of rotor half (single colour: pick any filament)."""
-    on, off = F.rotor_halves()
+    on, off = F.rotor_halves(join)
     return plate(name, nx, ny, f"{which}_half", [(f"{which.upper()} face half", half_print_orientation(on, off, which), 1)])
 
 
@@ -95,14 +95,21 @@ def halves_plates(info, quick):
     """Two-piece rotor plates (decision 30): ON halves and OFF halves on
     separate plates, any colour each, no pauses."""
     info["rotor_halves"] = dict(
-        plates={}, magnets=("ON halves: a drop of CA glue in the pocket, then the disc MARKED FACE DOWN. "
-                            "OFF halves: glue, then the disc MARKED FACE UP. Check: a loose disc held marked face "
-                            "down over the split face is pulled by every ON half and pushed by every OFF half."))
+        plates={}, join=PX.get("rotor_join", "pins"),
+        magnets=("Slide each disc along its half's tunnel to the closed end: ON halves MARKED FACE DOWN, "
+                 "OFF halves MARKED FACE UP (glue optional). Check: a loose disc held marked face down over "
+                 "the split face is pulled by every ON half and pushed by every OFF half."),
+        axlelock=("The _axlelock plates (decision 34, on trial): the axle holds the halves together, so they "
+                  "need no glue. Close the halves straight together; they come apart once the axle is out."))
     sets = [(3, 3, "3x3_test"), (4, 4, "4x4_block")] + ([] if quick else [(16, 8, "16x8_half_module")])
     for nx, ny, tag in sets:
         for which in ("on", "off"):
             fp, h = plate_of_halves(nx, ny, f"plate_halves_{which}_{tag}", which)
             info["rotor_halves"]["plates"][f"{which}_{tag}"] = dict(footprint_mm=fp, height_mm=round(h, 2))
+    other = "axle" if PX.get("rotor_join", "pins") == "pins" else "pins"
+    for nx, ny, tag in sets[:2 if EXTRAS else 1]:  # the other join, for test 0.4 (decision 34)
+        for which in ("on", "off"):
+            plate_of_halves(nx, ny, f"plate_halves_{which}_{tag}_{'axlelock' if other == 'axle' else 'pins'}", which, other)
     if PX["magnet_d"] != 2.0:                     # test R10 (and 1.10 on the board: --extras)
         with magnet_d(2.0):
             for nx, ny, tag in sets[:2 if EXTRAS else 1]:

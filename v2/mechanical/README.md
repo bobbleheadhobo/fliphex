@@ -21,7 +21,7 @@ gap), 0.6 / 1.4 mm shims, and STL / STEP copies of the single parts.
 
 | part | file(s) | print | used in |
 |---|---|---|---|
-| **Rotor, two halves** (decisions 30-31) | `plate_halves_on_*.3mf` and `plate_halves_off_*.3mf`: `3x3_test` (9), `4x4_block` (16), `16x8_half_module` (128); `3x3_test_2x1mm` for the 2x1 discs; `rotor_half_on.stl` / `_off.stl` for your own plates; `rotor_halves_assembled.step` | one colour per plate, any colours | every stage (256 of each half per module) |
+| **Rotor, two halves** (decisions 30-31) | `plate_halves_on_*.3mf` and `plate_halves_off_*.3mf`: `3x3_test` (9), `4x4_block` (16), `16x8_half_module` (128); `3x3_test_axlelock` for the axle-lock halves (decision 34, on trial); `3x3_test_2x1mm` for the 2x1 discs; `rotor_half_on.stl` / `_off.stl` for your own plates; `rotor_halves_assembled.step` | one colour per plate, any colours | every stage (256 of each half per module) |
 | Rotor, one piece (fallback) | `plate_rotors_3x3_test.3mf`: magnets go in at two print pauses (more sizes with `--extras`) | white + black, AMS | Stage 0, only if the halves give trouble |
 | Frames | `frame_test_block_3x3.3mf`, `frame_density_block_4x4.3mf`, `frame_module_16x16.3mf` | PLA or PETG, black | Stages 0, 1, 2 |
 | Coil base for the 3x3 rig | `coil_base_test_block_3x3.3mf`: a 2 mm collar around each pocket holds the coil sideways; slots under the pad ends take soldered leads out the back | any | Stage 0 |
@@ -46,6 +46,24 @@ closed end; then the halves go together on the pins.*
   45° blocks at the -x end cap, one each side of the axle (so the rotor stays
   balanced), fit sockets in the OFF half; glue holds them. The one-piece rotor with
   print pauses is still exported as a fallback.
+- **Axle-lock halves** (decision 34, on trial against the pins in Stage 0 test 0.4):
+  the axle holds the halves together instead of glue. Each half owns the hub of one
+  end cap (the ON half at the pin end, the OFF half at the stop-groove end), a
+  half-disc tab that stands up from its split face, and a ring around the axle on a
+  web just inside the other end cap, like the knuckles of a door hinge. The halves
+  close straight together (0.15 mm around each tab, 0.2 mm beside each ring); once
+  the rod is through, each half is held at both ends, and sliding the rod out takes
+  them apart again. The pins stay, only to line the halves up while the rotor goes
+  into the frame. The rings take the place of the bearing cones. Checked in CAD: the
+  halves close without touching, lifting either half 0.3 mm meets the rod at both
+  ends, the magnets still slide in, the rotor still clears the frame from 10° to
+  170°, and it weighs 0.70 g with 2 % more inertia than the pin version. The only
+  new overhangs are the tops of the 1.2 mm axle holes in the tabs and rings.
+
+  ![the axle-lock halves, split faces up](renders/rotor_halves_axlelock.png)
+
+  *The axle-lock halves: the ON half (white) has its hub tab at the pin end and its
+  ring at the other end; the OFF half (black) the reverse.*
 - **Kept light** (decision 31): nothing runs from skin to skin. The -x end cap is
   spokes, and 45° cones on the inside of both end caps give the axle 2.4 mm of bearing
   per side. Every overhang is 45° or a short bridge, so the halves print without
@@ -119,7 +137,9 @@ Settings that matter (Bambu Studio, 0.4 mm nozzle). Everything else is the defau
    **pulled** by every ON half and **pushed** by every OFF half.
 4. A drop of glue on each socket, then press an OFF half onto an ON half (pins into
    sockets, the colour line even all round). The two magnets should pull the halves
-   together; if they push apart, one disc is the wrong way round.
+   together; if they push apart, one disc is the wrong way round. **Axle-lock
+   halves:** no glue. Close them straight together, each hub tab into the other
+   half's end cap; the rod you thread through the frame then holds them.
 
 **One-piece fallback** (`plate_rotors_3x3_test.3mf`, only if the halves give trouble):
 each rotor is one object with a white part (filament 1) and a black part (filament 2),

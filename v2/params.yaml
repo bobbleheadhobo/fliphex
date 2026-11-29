@@ -37,6 +37,9 @@ pixel:
   pin_fit: 0.15          # socket = pin_d + this (a glue fit)                    [measure: first print]
   pin_y: 3.2             # the two pins sit either side of the axle, so the rotor stays balanced
   pin_post_d: 2.8        # the posts that carry the pins / sockets
+  rotor_join: pins       # what holds the halves together: "pins" (the pins plus a drop of glue) or "axle" (on
+                         #   trial, decision 34: each half reaches round the axle at both ends, so the axle holds
+                         #   them; the pins only line them up). Stage 0 test 0.4 prints both
 
 coil:
   part: "CD54-102M (1 mH, 5.5 ohm, unshielded SMD drum)"   # LCSC C2826674 [part, re-check]

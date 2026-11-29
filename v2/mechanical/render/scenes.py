@@ -78,6 +78,15 @@ def main(which):
               dict(stl=a["mag"], color="#9aa0a6", metal=0.6, instances=[[-8.5 + mx - 4.2, 0, -6.25, 0, 0, 0], [8.5 + mx - 4.2, 0, -6.25, 0, 0, 0]])]
         render("rotor_halves", dict(width=1400, height=900, camera=dict(pos=[10, -48, 42], target=[0, 0, -2], fov=30),
                                     items=it, shadowSize=50))
+    if "axlelock" in which:
+        # the axle-lock halves (decision 34), split faces up: each owns the hub of one end cap and a ring
+        # around the axle inside the other, so the axle holds them together
+        on, off = F.rotor_halves("axle")
+        on_up = on.rotate((0, 0, 0), (1, 0, 0), 180)
+        h_on, h_off = stl(on_up, "half_on_up_axle1"), stl(off, "half_off_up_axle1")
+        it = [dict(stl=h_on, color=WHITE, pos=[-8.5, 0, 0]), dict(stl=h_off, color=BLACK, pos=[8.5, 0, 0])]
+        render("rotor_halves_axlelock", dict(width=1400, height=900, camera=dict(pos=[6, -30, 34], target=[0, 0, 1], fov=34),
+                                             items=it, shadowSize=50))
     if "pixel" in which:
         # one pixel, exploded: rotor, magnet, axle, walls, coil, pcb
         f1 = stl(F.frame(1, 1), "frame_1x1")
