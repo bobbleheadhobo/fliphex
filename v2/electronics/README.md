@@ -97,7 +97,7 @@ too close to call and you solder one value per board.
 | board | unconnected | copper clearance / shorts | other |
 |---|---:|---:|---|
 | 4x4 density block | **0** | **0** | 134 `lib_footprint_issues` (no library table in this headless setup), 2 silkscreen-at-edge (the screw terminal overhangs the edge), 6 `starved_thermal` (GND pads with fewer pour spokes; each also has its own via to the GND plane) |
-| 16x16 module | **0** | **0** | 199 `lib_footprint_issues` (as above), 8 `starved_thermal` (GND pads with fewer pour spokes; each also has its own via to the GND plane) |
+| 16x16 module | **0** | **0** | 199 `lib_footprint_issues` (as above), 11 `starved_thermal` (GND pads with fewer pour spokes; each also has its own via to the GND plane) |
 
 | 4x4 density block (4 layers), front copper | 16x16 module (4 layers), front copper |
 |---|---|
