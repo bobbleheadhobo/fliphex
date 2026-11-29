@@ -1,5 +1,5 @@
-Status: in progress
-Checked so far: frame bosses vs both PCBs' holes, frame vs every front-side part (sections at 0.05-4 mm above the board), THT tails, parts under the lifted stiffeners, Bambu Studio default wall settings (profile files) and a classic/no-thin-wall slice of the 3x3 frame, rig collars vs frame, screw engagements, Stage 3 hanging and joiners.
+Status: done
+Checked so far: frame bosses vs both PCBs' holes, frame vs every front-side part (sections at 0.05-4 mm above the board), THT tails, parts under the lifted stiffeners, Bambu Studio default wall settings (profile files) and a classic/no-thin-wall slice of the 3x3 frame, rig collars vs frame, screw engagements, Stage 3 hanging and joiners. Second run (from 609a281): coil-gap tolerance stack and axle height, rotor eccentricity vs ribs/bosses/coil (CAD), print orientation and stiffener overhangs, rig shims / coil retention / coil swap, rod ends at seams, PCB outline vs frame at seams, fit coupon coverage.
 
 # Review: frames, rig base and structure (commit afd3f60)
 
@@ -47,6 +47,34 @@ Checked so far: frame bosses vs both PCBs' holes, frame vs every front-side part
 - **Fix:** drop the arrow and the "points at the right/bottom module" sentence; say the holes are 30 mm apart across every seam.
 - **Cost:** delete 2 lines + 1 sentence.
 
+### 7. The 0.6 mm coil gap is set from nominal numbers; the rotor always runs off-centre toward the coil, and R8 picks the gap with no margin
+- **Severity:** minor (risk of a weak board or a rubbing dot after the frame height is fixed; cheap to fix in the procedure)
+- **Where:** `params.py` (`coil_top_z`, `pcb_front_z`), `stage-0-rig.md` R1 and R8, `check_fit.py` (centred rotor only).
+- **Evidence:** the coil-side magnet's pull on the ferrite (tens of mN; the 67 uN m detent over a ~6 mm lever alone is ~10 mN tangential) is several times the rotor's 8.4 mN weight, so the rotor sits on the coil side of its bore: 0.125 mm radial play (1.25 bore, 1.0 rod) plus 0.05 mm of rod in the 1.1 wall holes = up to 0.175 mm closer to the coil, every dot, always. Other terms (one direction each): coil height spread within a reel ~+/-0.1 (R1 measures 5), solder lift under the CD54 pads on the board +0.03-0.1 (none on the rig), rotor corner/skin print size +/-0.05, frame axle height +/-0.05 (printed PCB-face down; the hole's bottom edge, which carries the rod, prints true). Board bow can only open the gap (the walls stand on the board everywhere). Net: nominal 0.6 is really ~0.43-0.55, worst case ~0.25-0.3 close side; no rub at 0.6, and the rig sees the same eccentricity, so R4/R5 results are real. But: (a) R8 says "the largest gap that still passes R5 -> coil.gap", which leaves no margin for a board coil that ends up 0.1-0.2 mm farther (shorter coil, solder, rig vs board differences); (b) R8's nominal shim gaps assume a 4.5 mm coil, while R1 will measure the real one. CAD check (frame 3x3 vs rotor shifted, 10-170 deg in 4 deg steps): shifts of 0.175 mm down or 0.10/0.14 down+back give 0 mm3 against ribs and bosses; 0.175 straight back touches only the stop boss at 170 deg (0.002 mm3), 0.25 down touches the boss side of the groove (0.016 mm3): the groove's radial clearance (0.175) equals the play, so it is the first thing to touch.
+- **Fix:** R8: write the real gap as `6.10 - coil height - shim` (base top to axle 5.10 mm) and record it; set `coil.gap` one shim step (0.2 mm) below the largest passing gap; set `coil.body_h` from the tallest of the R1 coils, not the mean. Add one shifted case (0.175 mm toward the coil and down) to `check_fit.py`.
+- **Cost:** 3 doc lines, ~5 lines of check code.
+
+### 8. The seven unwired rig coils (and their shims) are not held down; the magnet lifts them
+- **Severity:** minor (a coil lifted 0.6 mm jams its rotor; R6 tilts the block)
+- **Where:** `stage-0-rig.md` Assemble step 3 ("each with a drop of glue under it"); `fliphex_cad.py` coil_base() / shim().
+- **Evidence:** the coil (~0.5 g, 5 mN) sits loose on a loose shim in a pocket with 0.225 mm side play; the magnet's pull on the core is many times its weight (finding 7). "A drop of glue under it" fixes the coil to the shim only, and the shim's centre hole and slots sit right over the base's through-holes, so glue there runs out the back instead of bonding the shim to the floor. The wired coils are fine (taped leads pull them down).
+- **Fix:** say "a drop of CA on the pocket floor beside the centre hole, press the shim in, a drop on the shim, then the coil". (Glue is acceptable here: these seven coils only supply ferrite and never come out.)
+- **Cost:** one sentence.
+
+### 9. The fit coupon tests nothing of the frame except the 0.8 mm wall hole
+- **Severity:** improvement (would catch finding 1 in a 15 min print instead of a 4 h frame)
+- **Where:** `fliphex_cad.py` fit_coupon(); `stage-0-rig.md` section 3.
+- **Evidence:** read the coupon: rod/filament/magnet holes, a 2.0 mm fin and a 0.8 mm fin with horizontal holes. No 0.4 mm edge wall, no stop boss, no M3 boss. The 0.4 mm wall is exactly what disappears with Bambu's classic generator (finding 1), and the rig's M3 x 6 engages only 2 mm (finding 4), so the 16x16 frame's 3.4 mm self-tapped boss is first tried on the 4 h frame.
+- **Fix:** add a third fin 0.4 mm thick (= wall_t/2) with one 1.1 mm hole and one stop boss, and one boss (5.6 / 2.6 hole, 3.85 deep) on the coupon's plate. Test lines: "the 0.4 fin shows in the slicer preview and prints" and "an M3 x 5 through a 1.6 mm scrap (or 2 layers of card) pulls tight, out and in 3 times".
+- **Cost:** ~10 lines CAD, 2 table rows.
+
+### 10. "Bend or cut the rod ends flush" (Stage 2): a bent end stops the modules butting on the wall
+- **Severity:** minor (doc)
+- **Where:** `stage-2-module.md` step 5; `stage-3-wall.md` "Modules butt edge to edge".
+- **Evidence:** the rod's end sits in the 0.4 mm edge wall at the module's edge; the neighbour's edge wall touches it at the seam with its holes on the same axis. A bent 1 mm rod end stands 1 mm+ proud of the edge and holds the modules apart (a visible 1 mm seam). Cut flush, the neighbours' rods butt end to end and keep each other from walking out, which is the only axial retention the rods have (friction in the 1.1 mm holes otherwise).
+- **Fix:** "Cut the rod ends flush and file off the burr (don't bend them: modules butt at the seams)."
+- **Cost:** one sentence.
+
 ## Checked and fine
 - Frame boss positions = PCB mounting holes on both boards (9 on the 16x16, 3 on the 4x4; 0.000 mm offset, read from the routed .kicad_pcb).
 - No front-side part touches the frame on either board (frame sectioned at 0.05/1.0/1.55/1.65/2.5/4.0 mm above the board vs every courtyard): closest 0.35-0.4 mm (TSSOP/SOT-23-5 near ribs), coils 1.2 mm from walls and 0.5 mm from the right stiffener (0.35 mm with a 6.1 mm max-size coil).
@@ -56,3 +84,10 @@ Checked so far: frame bosses vs both PCBs' holes, frame vs every front-side part
 - `check_print.py`: frames, coil base, fit coupon, joiner, hanger, cleat and shims all closed and without mid-air islands.
 - Cleat/hook geometry: matching 45 deg bevels, self-locking; the top cleat 12.5 mm below the display top as documented.
 - 240 mm frame on the 256 mm bed: fits with a 5 mm brim; clear of the front purge line.
+- Axle height is consistent through the chain: frame PCB face to axle 12.35 mm = 7.25 + 0.6 + 4.5 (params.py); on the rig, pocket floor 1.0 below the base top + 1.0 shim puts the coil's bottom at the PCB plane, so the 1.0 shim is the design gap and 0.8 / 1.2 give 0.8 / 0.4.
+- Frame print orientation (build.py `single`, PCB face on the bed): the bosses' blind ends are 2.6 mm bridges, the axle holes' load-bearing bottom edges print true; the edge stiffeners start 1.6 mm up as 13.8 mm bridges between ribs/walls tied to the edge strip (check_print passes); boss annulus 1.5 mm prints solid with 2+2 loops.
+- Rotor eccentricity vs frame (CAD, see finding 7): 0.175 mm down or down-and-back clears every rib and boss from 10 to 170 deg.
+- Coil base pockets 6.25 x 5.65 take nominal coils easily and max-size 6.1 x 5.5 with ~0.075 mm per side (R1 measures them first); shim and pocket slots line up; lead slots (2 mm wide, under the pads at +/-1.0-3.4 mm vs pads at +/-2.15) take Dupont-size leads.
+- Coil swap path (unscrew 3 screws, lift the frame with its rotors on the rods, swap, re-seat) works; the 0.175 mm collar clearance (finding 5) is the only snag.
+- Seams: boards are 239.7 mm (0.15 mm inside the frame outline, read from Edge.Cuts), so frames butt and boards don't; frame shrink (~0.1-0.2 % -> up to 0.5 mm over 240) is taken up by the 3.3 mm joiner holes; joiner plates make the board backs coplanar, so the front step is board thickness tolerance (+/-0.16) well under the 0.5 mm test limit.
+- Warping: an open 0.8-1.2 mm egg crate on textured PEI has little shrink stress; no concern for PLA or PETG.
