@@ -8,12 +8,17 @@ to edge into a 5 x 3 wall (1.20 x 0.72 m, 80 x 48 dots) and hung on a French cle
 - Modules butt edge to edge. The seams look like the rest of the grid because the edge
   walls and ribs are half thickness. The boards sit 0.15 mm inside each module outline.
 - **Joiners** (`joiner.3mf`) go across each seam on the back, screwed into the board
-  holes next to the seam with M3 x 8. Those holes are 11.5 mm from one edge and 18.5 mm
-  from the other, so the joiner's arrow points at the right or lower module.
-- **Hangers** (`hanger.3mf`) screw to the top row of modules and hook over a 45° French
-  cleat on the wall: wood cut at 45°, or the printed `cleat_240mm_printable.3mf`. Each
-  5-module row weighs ~2.7 kg (≈0.53 kg per module) [calc]. Lower rows hang from the
-  joiners; add a second cleat under the bottom row if the wall flexes.
+  holes next to the seam with M3 x 8. The two holes are 30 mm apart and the plate fits
+  either way round.
+- **Hangers** (`hanger.3mf`) screw to the top row of modules and hook over one 45°
+  French cleat on the wall: wood cut at 45°, or the printed `cleat_240mm_printable.3mf`.
+  The whole wall weighs ~8 kg (≈0.53 kg per module) [calc]; the lower rows hang from
+  the top row through the joiners.
+- **Standoffs** (`standoff.3mf`) screw into the bottom row's free joiner holes and rest
+  on the wall, so the bottom edge stands as far off the wall as the hooks hold the top
+  (without them the wall tilts until headers or C1 touch the wall).
+- Print the wall's frames, joiners, hangers and standoffs in **PETG**: PLA slowly
+  creeps under a constant load.
 - Leave ~22 mm behind the boards for the headers, the power wires and the ESP32.
 
 ## Adding a module
@@ -26,20 +31,23 @@ to edge into a 5 x 3 wall (1.20 x 0.72 m, 80 x 48 dots) and hung on a French cle
    at x = 16·n, y = 16·r); add `rotated: true` if you mounted it upside down. Then
    `esphome run fliphex.yaml` (over Wi-Fi).
 5. **Mechanics:** screw joiner plates across the seams to its neighbours. For the top
-   row, screw two hangers to the top joiner holes and hang them on the cleat.
+   row, screw two hangers to the top joiner holes and hang them on the cleat; for the
+   bottom row, a standoff into each free bottom joiner hole.
 6. **Check:** **Resync all dots**, then a `text` message that crosses the seam.
 
 ## Mounting
 
-1. Mark a level line. Screw one cleat per module row to studs or wall anchors, 240 mm
-   apart vertically, the top cleat about 12 mm below the display's top edge.
+1. Mark a level line. Screw one cleat to studs or wall anchors, about 12 mm below the
+   display's top edge.
 2. Hang the top row first, joined edge to edge, then add the lower rows from the
-   joiners. If a lower row sags, add a cleat under it.
+   joiners, and screw a standoff (M3 x 8) into each free joiner hole along the bottom
+   edge.
 3. Run the two power wires along the back of each row to the 5 V 10 A supply (through
    the fuse). Keep the ESP32 at module 0. It can run from J1 pin 1 once its USB cable
    is out for good; until then leave pin 1 unconnected.
-4. `supply_amps` is the supply's rating ("10"): the firmware caps the coils per pulse by
-   current (about 10 with 1 mH coils, 4 with 330 µH), under the Coils per pulse setting.
+4. `supply_amps` is the smaller of the supply's and the fuse's rating ("5"): the
+   firmware caps the coils per pulse by current (about 5 with 1 mH coils, 2 with
+   470 µH), under the Coils per pulse setting.
 
 ## Tests
 

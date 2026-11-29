@@ -5,7 +5,7 @@ import numpy as np
 from dynamics import TorqueModel, simulate
 
 MU, R_AXLE = 0.3, 0.5e-3          # PLA on brass, 1.0 mm axle   [assumed - measure]
-J_PLASTIC = 2.14e-8               # from the CAD mesh (mechanical/cad)  [calc]
+J_PLASTIC = 2.31e-8               # two-piece rotor, from the CAD (decisions 35, 37)  [calc]
 VSUP = 5.0
 STOP = np.radians(10)
 

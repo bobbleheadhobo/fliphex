@@ -29,7 +29,7 @@ buy, print, assemble and test, in build order:
    gap, magnet and axle before any board is bought.
 1. **[Stage 1, the 4x4 board](plan/stage-1-board.md) (~$60-75):** a factory-assembled
    16-dot board with the chosen coil: the circuit, the array and the firmware.
-2. **[Stage 2, the first module](plan/stage-2-module.md) (~$109):** 256 dots, the wall's
+2. **[Stage 2, the first module](plan/stage-2-module.md) (~$190 with a spare board):** 256 dots, the wall's
    building block.
 3. **[Stage 3, the wall](plan/stage-3-wall.md):** 14 more modules, joined and hung.
 
@@ -66,8 +66,8 @@ buy, print, assemble and test, in build order:
 | claim | evidence |
 |---|---|
 | The solver is sane | [`research/sim/validate.py`](research/sim/validate.py): within 3-5 % of the image method, within 9 % on an iron sphere |
-| Rotor + CD54 flips; disc magnets fix crosstalk; the hard case needs ~335 A·t | simulation only; see [research](research/README.md) |
-| Every coil is addressable both ways with no sneak paths or shoot-through | 17 host tests (`firmware/tests`), plus the electrical model on every simulated pulse |
+| Rotor + CD54 flips; disc magnets fix crosstalk; the hard case needs ~250-270 A·t (decision 39) | simulation only; see [research](research/README.md) |
+| Every coil is addressable both ways with no sneak paths or shoot-through | 21 host tests (`firmware/tests`), plus the electrical model on every simulated pulse |
 | PCB wiring matches firmware bit order | `firmware/tools/check_bitmap.py` |
 | Both PCBs are fully routed: 0 unconnected, 0 clearance/short/edge errors | KiCad DRC reports in `electronics/pcb/*/fab/` (the 16x16 module is 4 layers, decision 22) |
 | ESPHome config and code generation, ESP32-S3 and ESP32-C6 | `esphome config` + `compile --only-generate`, ESPHome 2026.11.1 |

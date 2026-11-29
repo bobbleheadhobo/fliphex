@@ -38,6 +38,24 @@ def module_total(n_modules, factory=True):
     return parts + pcb + asm, dict(parts=parts, pcb=pcb, assembly=asm)
 
 
+def first_module(factory=True):
+    """The first module on its own: JLCPCB's minimum order is 5 PCBs, of which at
+    least 2 are assembled, so you pay for 5 boards and two boards' SMD parts (and get
+    a spare). The barrel adapter and fuse come from Stage 0."""
+    _, parts = module_parts()
+    t_e = 1 + C["tariff"]["china_electronics"]
+    pcb = C["pcb"]["board_per_module"] * t_e * C["pcb"].get("min_boards", 1)
+    if not factory:
+        return parts + pcb + C["pcba"]["shipping_per_order"], dict(pcb=pcb, assembly=0.0)
+    a = C["pcba"]
+    n_asm = a.get("min_assembled", 1)
+    smd = sum(p["price"] * (p.get("qty_per_pixel", 0) * NPIX + p.get("qty_per_module", 0)) * t_e
+              for k, p in C["parts"].items() if p["origin"] == "china_electronics" and k != "connectors")
+    per_order = a["setup_per_order"] + a["stencil_per_order"] + a["extended_part_fee"] * a["extended_parts"] + a["shipping_per_order"]
+    asm = a["per_joint"] * a["joints_per_module"] * t_e * n_asm + per_order
+    return parts + smd * (n_asm - 1) + pcb + asm, dict(pcb=pcb, assembly=asm + smd * (n_asm - 1))
+
+
 def table():
     out = []
     rows, tot = module_parts()
@@ -52,12 +70,12 @@ def table():
     out.append("|---|---:|---:|---:|---:|---:|")
     sysc = C["system"]
     for label, n, per_order, factory, extra in [
-        ("first module, factory SMT", 1, 1, True, sysc["barrel_adapter_fuse"]),
-        ("first module, hand soldered", 1, 1, False, sysc["barrel_adapter_fuse"]),
+        ("first module, factory SMT (5 PCBs, 2 assembled: a spare)", 1, 0, True, 0.0),
+        ("first module, hand soldered (5 PCBs)", 1, 0, False, 0.0),
         ("full wall 5x3, factory SMT (one order)", 15, 15, True, sysc["psu_5v_10a"] + sysc["wiring"]),
         ("full wall 5x3, factory SMT (3 orders of 5)", 15, 5, True, sysc["psu_5v_10a"] + sysc["wiring"]),
     ]:
-        per, br = module_total(per_order, factory)
+        per, br = first_module(factory) if per_order == 0 else module_total(per_order, factory)
         total = per * n + extra
         out.append(f"| {label} | {n} | {per:.2f} | {per / NPIX:.3f} | {br['pcb'] + br['assembly']:.2f} | {total:.0f} |")
     eur = C["commercial_reference"]["alfazeta_eur_per_dot"]

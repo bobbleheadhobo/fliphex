@@ -9,7 +9,7 @@ assemble, test, in build order.
 |---|---|---|---|
 | **[0. Loose-coil rig](stage-0-rig.md)** | fit coupon, 3x3 frame, 9 rotors, coil base; 2 loose coils on a DRV8833 driver | $40, 1-2 weekends | the print clearances; **does it flip**; the coil, gap, magnet size, axle and pulse width |
 | **[1. 4x4 board](stage-1-board.md)** | a 16-dot board, factory-assembled with the coil Stage 0 picked | $60-75, 1-2 weekends | the circuit (drivers, diodes, limiter, supply), the array (crosstalk, many coils per pulse) and the firmware |
-| **[2. First module](stage-2-module.md)** | one 16x16 board + frame + 256 rotors | $109, ~2 weekends incl. 18 h printing | everything at full size; a working panel |
+| **[2. First module](stage-2-module.md)** | one 16x16 board + frame + 256 rotors | ~$190 incl. a spare assembled board (JLCPCB's minimum is 5 PCBs, 2 assembled), ~2 weekends incl. 18 h printing | everything at full size; a working panel |
 | **[3. Wall](stage-3-wall.md)** | 14 more modules in batches of 5, joiners, hangers, cleats | $63-69 per module, at your pace | - |
 
 **Why the rig first:** the coil value is the design's biggest unknown

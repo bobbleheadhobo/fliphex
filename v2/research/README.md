@@ -69,7 +69,7 @@ the other colour. The rotor sweeps only its own outline, so rows sit 0.5 mm apar
 | False stable states | none in simulation | 90° state found |
 | Neighbour coupling | small with disc magnets (below) | pins 2-3 mm from neighbours |
 | Look | octagonal "tile" with a flat front facet | flat disc (classic) |
-| Main risk | flipping **against** 8 neighbours needs ~1.25 A × 268 turns | detent too strong, crosstalk |
+| Main risk | flipping **against** 8 neighbours needs ~250-270 ampere-turns, more than the 1 mH coil gives at 5 V: Stage 0 tries 2x1 discs, then 470 µH | detent too strong, crosstalk |
 
 ### Shape, size and density
 
@@ -102,8 +102,8 @@ the other colour. The rotor sweeps only its own outline, so rows sit 0.5 mm apar
 
 Assumptions: [assumed] CD54 core geometry (flange Ø5.2, post Ø2.2, 268 turns,
 estimated from the 5.5 Ω DCR), [assumed] ferrite µi 500, Bsat 0.32 T, [part] N35
-magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
-1.24 g/cm³) plus discs.
+magnets (Br 1.2 T), [calc] rotor inertia 2.31e-8 kg·m² (the two-piece rotor's CAD,
+PLA 1.24 g/cm³; decisions 35 and 37) plus discs.
 
 ### Findings, in the order they changed the design
 
@@ -167,11 +167,15 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
 
    **Consequence:** a 5 V supply through the 1 mH / 5.5 Ω CD54 gives only ~0.8 A. The
    design keeps the 5 V single-rail electronics and treats the **coil value as a Stage-0
-   decision** (the loose-coil rig): CD54 470 µH (~1.5 A at 5 V) or 330 µH (~2 A at 5 V) use the same
-   footprint and supply the missing ampere-turns at about twice the energy per flip.
-   Two cheaper levers are tested in Stage 0 first: **Ø2x1 discs** (flip against 8
-   neighbours at 0.8 A in the model, with a quarter of the holding torque and ~60 %
-   of the energy of the 470 µH route) and a smaller coil gap (0.6 → 0.4 mm).
+   decision** (the loose-coil rig). **Corrected by the third review (decision 39):**
+   with friction and damping in the dynamic model, the hard flip needs ~250-270
+   ampere-turns, not ~335. The 1 mH coil gives ~212 on a board (0.79 A x 268 turns) and
+   ~225 on the rig, so 3x1 discs on 1 mH are expected to fail. CD54 470 µH (~1.7 A, ~184
+   turns) gives ~316 at 5 V and ~281 at 4.5 V, a 5-25 % margin. 330 µH gives no more
+   (~2.0 A x ~154 turns = ~311: turns go with the square root of the inductance), so it
+   was dropped. The cheaper lever comes first: **Ø2x1 discs** flip against 8
+   neighbours at 0.7-0.8 A in the model (21-23 ms), with a quarter of the holding
+   torque and less energy than the 470 µH route; then a smaller coil gap.
 
 6. **Energy and speed** [calc]: 50-150 mJ per flip at 5 V. With 8 coils per pulse
    the simulator flips ~430 dots/s (`firmware/sim`), averaging ~25 W. Game of
@@ -186,11 +190,11 @@ magnets (Br 1.2 T), [calc] rotor inertia 2.1e-8 kg·m² (from the CAD mesh, PLA
 | CD54 height on the board | 4.5 mm | [part, typ] | calipers (R1). Sumida gives 4.5 ±0.35, which moves the gap between 0.25 and 0.95 mm; the measured height goes into `coil.body_h` before frames are printed |
 | Detent holds the rotor | 67 µN·m (2x 3x1 discs, 0.6 mm gap) | [calc] | Stage 0 rig: tap and tilt test (R6) |
 | Free flip pulse at 0.8 A | 16 ms | [calc] | Stage 0 rig pulse sweep (R4); checked on the board in Stage 1 |
-| Flip against 8 neighbours | needs ~1.25 A × 268 turns | [calc] | Stage 0 rig: set the 8 neighbours by hand, flip the centre (R5) |
-| 2x1 discs hold and flip at 5 V / 1 mH | detent 17 µN·m; hard flip 20 ms at 0.8 A | [calc] | Stage 0 test R10: 2x1 test plate through tests R4-R7 |
-| Coil-to-neighbour crosstalk | < 10 µN·m | [calc] | Stage 0 rig (R7) and the 4x4 board in Stage 1 (1.11) |
+| Flip against 8 neighbours | needs ~250-270 ampere-turns (dynamic model with friction; decision 39) | [calc] | Stage 0 rig: set the 8 neighbours by hand, find the hard-flip width (R5) |
+| 2x1 discs hold and flip at 5 V / 1 mH | detent 17 µN·m; hard flip 21-23 ms at 0.7-0.8 A | [calc] | Stage 0 test R10: 2x1 test plate through tests R5-R7 |
+| Coil-to-neighbour crosstalk | ~1 µN·m with disc magnets | [calc] | Stage 0 rig (R7) and the 4x4 board in Stage 1 (1.11) |
 | Axle friction (µ, Ø) | µ 0.3, Ø1.0 mm | [assumed] | Stage 0 rig: brass vs copper axle (R9) |
-| Rotor mass / inertia | 0.64 g + 0.11 g discs | [calc] from CAD | kitchen scale (0.01 g) on 10 rotors |
+| Rotor mass / inertia | 0.78 g + 0.11 g discs; 2.67e-8 kg·m² with them | [calc] from CAD | kitchen scale (0.01 g) on 10 rotors |
 | Ferrite saturation | 0.32 T | [assumed] | indirect: flip-current curve flattens |
 | Print tolerances (bores, fits) | 0.15-0.25 mm | [assumed] | `fit_coupon` print (its upright fins print the axle holes sideways, like the real parts) |
 

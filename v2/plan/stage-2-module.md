@@ -1,18 +1,20 @@
-# Stage 2: the first 16x16 module (about $109)
+# Stage 2: the first 16x16 module (about $190, with a spare board)
 
 One full module: 256 dots on a 240 mm board, a printed frame and 256 rotors. It's the
 building block of the wall and works on its own.
 
 ## 1. Order
 
-- **Board:** `electronics/pcb/module_16x16/fab/` (1-5 boards) at JLCPCB, the same way as
-  the 4x4 board in Stage 1: **4 layers**, 1.6 mm, default stackup, economic assembly,
-  top side, with `fliphex_module_bom_jlc.csv` and `fliphex_module_cpl_jlc.csv`. Check
+- **Board:** `electronics/pcb/module_16x16/fab/` at JLCPCB, the same way as the 4x4
+  board in Stage 1: **4 layers**, 1.6 mm, default stackup, **5 boards, 2 assembled**
+  (JLCPCB's minimum; the second assembled board becomes the wall's second module),
+  economic assembly, top side, with `fliphex_module_bom_jlc.csv` and
+  `fliphex_module_cpl_jlc.csv`. Check
   coil stock first and run the same placement-preview checks. The 4-layer price is the
   least certain number in the cost model: get the quote before ordering.
 - **Hand parts:** two 2x4 headers, one 2-pin 5.08 mm screw terminal, one 1000 µF 10 V
-  (8 mm, 3.5 mm pitch), 9 M3 x 5 screws, 16 axle rods of 240 mm, 512 magnets (3x1 mm, or
-  2x1 mm if Stage 0 picked them).
+  (8 mm, 3.5 mm pitch), 9 M3 x 5 screws, 16 axle rods of 240 mm, 512 magnets of the size
+  Stage 0 picked (N35 or N38, not stronger).
 
 ## 2. Print
 
@@ -36,8 +38,10 @@ From `mechanical/export/` (about 18 h on the P2S in total):
    fires (every coil fires every 3 s).
 4. **Frame:** place it on the front so the 9 bosses sit on the 9 board holes.
 5. **Rotors, row by row from the top:** 16 rotors per row, white face forward, stop
-   groove on the right. Thread a 240 mm rod from the left through every wall and rotor.
-   Flick each rotor: it must swing stop to stop. Bend or cut the rod ends flush.
+   groove on the right. Thread a straightened 240 mm rod from the left through every
+   wall and rotor; if it stops at a rotor, lift that rotor's far end a little. Flick
+   each rotor: it must swing stop to stop. Cut the rod ends flush and file off the
+   burr. Don't bend them: a bent end holds the next module ~1 mm away at the seam.
 6. **Screws:** turn the module face down on a towel and drive M3 x 5 through the board
    holes into the bosses (M3 x 8 where a joiner or hanger plate goes on top later). Don't
    over-tighten (plastic thread).
@@ -53,8 +57,9 @@ From `mechanical/export/` (about 18 h on the P2S in total):
 |---|---|
 | 2.1 tests 1.9-1.11 on all 256 dots | as in Stage 1 |
 | 2.2 scenes: clock, text, life, waves, image (HA `show_bitmap`) | correct, and the right way up (row 0 at the top) |
-| 2.3 24 h of `life`, then **Resync all dots** | < 1 wrong dot per 10,000 flips (count from the HA flips sensor) |
+| 2.3 24 h of `life`, then **Resync all dots** | < 1 wrong dot per 10,000 flips (the HA **Flips total** sensor counts them) |
 | 2.4 an HA automation (e.g. a sensor value in the `lambda` scene) | updates within one update interval |
-| 2.5 a day on the 5 V supply through the fuse (`supply_amps: "10"`) | no brown-out resets (ESP32 uptime sensor) |
+| 2.5 a day on the 5 V supply through the fuse (`supply_amps: "5"`) | no brown-out resets (the **Uptime** sensor never drops back) |
+| 2.6 hard flip far from the drivers | the buses are 225 mm long, so the dots farthest from their drivers get the least current. Scene `all_on`, then `sweep_pixel` count 20 at your Pulse width on dots (15,7) and (7,0); scene `all_off` and the same | 20/20 hard flips each way on both. If not, see 1.5, or lower Coils per pulse |
 
 Next: [Stage 3, the wall](stage-3-wall.md).

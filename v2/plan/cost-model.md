@@ -15,7 +15,7 @@ figure) and **+30 %** on AliExpress items. Re-check both at checkout.
 | coil | 256 | 0.030 | 10.37 | listing | LCSC C2826674 DMBJ CD54-102M (snapshot $0.025-0.05) |
 | diode_pix | 512 | 0.013 | 8.99 | listing | LCSC C8598 B5819W SL (snapshot $0.013-0.016 at volume) |
 | magnet_disc | 512 | 0.018 | 11.98 | estimate | AliExpress 3x1 mm N35, ~200 for $3-5 (no exact listing verified) |
-| pla | 243.2 | 0.015 | 3.65 | estimate | PLA ~$15/kg; rotor 0.64 g + frame share + purge |
+| pla | 281.6 | 0.015 | 4.22 | estimate | PLA ~$15/kg; rotor 0.78 g + frame share + purge |
 | axle | 3.9 | 0.330 | 1.29 | estimate | 18 AWG solid bare copper ~$10/30 m (or 1 mm brass K&S 9861 $3-6 per 5x300 mm) |
 | fet | 64 | 0.020 | 1.73 | listing | AO3400A/AO3401A or clones (LCSC AO3400A $0.045 at 500; clones ~$0.012) |
 | diode_drv | 33 | 0.013 | 0.58 | listing | B5819W clamps + limiter |
@@ -24,16 +24,16 @@ figure) and **+30 %** on AliExpress items. Re-check both at checkout.
 | passives | 1 | 0.150 | 0.20 | estimate | ~90 resistors/caps 0603/0805 basic parts |
 | connectors | 1 | 0.600 | 0.81 | estimate | 2x 2x4 headers, screw terminal, 1000uF radial |
 | screws | 1 | 0.600 | 0.60 | estimate | ~12 M3 screws/nuts + joiners/hanger plastic |
-| **parts subtotal** | | | **41.59** | | |
+| **parts subtotal** | | | **42.17** | | |
 
 ### Module and wall totals
 
 | build | modules | per module $ | per pixel $ | electronics PCB+assembly per module $ | total $ |
 |---|---:|---:|---:|---:|---:|
-| first module, factory SMT | 1 | 104.42 | 0.408 | 62.82 | 109 |
-| first module, hand soldered | 1 | 75.09 | 0.293 | 33.50 | 80 |
-| full wall 5x3, factory SMT (one order) | 15 | 62.72 | 0.245 | 21.12 | 969 |
-| full wall 5x3, factory SMT (3 orders of 5) | 15 | 68.67 | 0.268 | 27.08 | 1058 |
+| first module, factory SMT (5 PCBs, 2 assembled: a spare) | 1 | 186.90 | 0.730 | 144.74 | 187 |
+| first module, hand soldered (5 PCBs) | 1 | 129.67 | 0.507 | 67.50 | 130 |
+| full wall 5x3, factory SMT (one order) | 15 | 63.29 | 0.247 | 21.12 | 977 |
+| full wall 5x3, factory SMT (3 orders of 5) | 15 | 69.25 | 0.271 | 27.08 | 1067 |
 
 Commercial reference (unverified forum figure): about EUR 1.12 per dot, i.e. ~EUR 4,301 for the same 3840 dots.
 
@@ -44,8 +44,12 @@ Hand soldering one module: ~7 h of SMD work (estimate) versus ~$29 of factory as
 
 - **Per dot, the wall lands at ~$0.25-0.27 with tariffs**, versus a commercial
   reference of about €1.1 per dot (an unverified forum figure for AlfaZeta-class panels).
-- The **first module costs ~$75-105** because one-off PCB and assembly fees dominate.
-  Order boards in batches of 5+ once Stage 2 (the first module) has passed.
+- The **first module costs ~$190** (~$130 hand-soldered): JLCPCB's minimum order is
+  5 PCBs with 2 assembled, so you pay for a spare assembled board (it becomes the wall's
+  second module) and three bare ones, plus the one-off order fees. Order the rest in
+  batches of 5+ once Stage 2 (the first module) has passed. Stage 0 (~$40) and Stage 1
+  (~$60-75) are itemised on their own pages; the barrel adapter and fuse are bought in
+  Stage 0.
 - **Where the money goes per module:** magnets (~$12), coils (~$10), diodes (~$9),
   PCB + assembly (~$21, of which ~$10 is the 4-layer board), plastic (~$4).
 

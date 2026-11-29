@@ -10,7 +10,7 @@ parts:
   coil:        {price: 0.030, qty_per_pixel: 1, src: "LCSC C2826674 DMBJ CD54-102M (snapshot $0.025-0.05)", status: listing, origin: china_electronics}
   diode_pix:   {price: 0.013, qty_per_pixel: 2, src: "LCSC C8598 B5819W SL (snapshot $0.013-0.016 at volume)", status: listing, origin: china_electronics}
   magnet_disc: {price: 0.018, qty_per_pixel: 2, src: "AliExpress 3x1 mm N35, ~200 for $3-5 (no exact listing verified)", status: estimate, origin: china_aliexpress}
-  pla:         {price: 0.015, qty_per_pixel: 0.95, unit: "g", src: "PLA ~$15/kg; rotor 0.64 g + frame share + purge", status: estimate, origin: us}
+  pla:         {price: 0.015, qty_per_pixel: 1.1, unit: "g", src: "PLA ~$15/kg; rotor 0.78 g + frame share + purge", status: estimate, origin: us}
   axle:        {price: 0.33, qty_per_module: 3.9, unit: "m", src: "18 AWG solid bare copper ~$10/30 m (or 1 mm brass K&S 9861 $3-6 per 5x300 mm)", status: estimate, origin: us}
   fet:         {price: 0.020, qty_per_module: 64, src: "AO3400A/AO3401A or clones (LCSC AO3400A $0.045 at 500; clones ~$0.012)", status: listing, origin: china_electronics}
   diode_drv:   {price: 0.013, qty_per_module: 33, src: "B5819W clamps + limiter", status: listing, origin: china_electronics}
@@ -21,13 +21,15 @@ parts:
   screws:      {price: 0.60, qty_per_module: 1, src: "~12 M3 screws/nuts + joiners/hanger plastic", status: estimate, origin: us}
 pcb:
   board_per_module: 10.0     # 240x240 4-layer (In1 GND, In2 +5V planes) 1.6 mm, qty 5-15; ~2x a 2-layer board (2-layer ~5.0). ESTIMATE - quote it
+  min_boards: 5              # JLCPCB's smallest PCB order (not re-checked live)
   block_4x4_5pcs: 8.0        # 60x98 mm, 4 layers (decision 27), 5 pcs; ~2x the 2-layer promo price. ESTIMATE - quote it
 pcba:                         # JLCPCB Economic PCBA (help page, late 2025)
+  min_assembled: 2            # JLCPCB assembles at least 2 boards of an order (not re-checked live)
   setup_per_order: 8.18
   stencil_per_order: 1.50
   per_joint: 0.0016
   extended_part_fee: 3.0      # per unique extended part per order (sources say $1.5-3)
-  extended_parts: 5           # coil, 595, 132, buffer + 1 spare (68k C23231 and 47R C23182 are basic)
+  extended_parts: 5           # coil, 595, 132, buffer + 1 spare (the 10k, 100k, 220R and 47R are basic)
   joints_per_module: 2150     # counted from the generated board
   shipping_per_order: 20.0    # DHL/FedEx to the US, ESTIMATE
 hand_assembly:
@@ -35,7 +37,7 @@ hand_assembly:
 system:
   psu_5v_10a: 18.0            # wall: 5 V 10 A brick (US Amazon class); the owner already has one. ESTIMATE
   usb_c_5v_3a: 0.0            # alternative for one module: a USB-C charger you own + $1 breakout
-  barrel_adapter_fuse: 5.0    # first module: barrel-jack screw adapter + 5 A inline fuse for the owned 5 V 10 A supply
+  barrel_adapter_fuse: 5.0    # bought in Stage 0 (2 adapters + fuses), so not counted again here
   esp32_c6: 0.0               # owned
   wiring: 10.0                # 16 AWG power bus, Dupont/ribbon jumpers. ESTIMATE
 commercial_reference:
