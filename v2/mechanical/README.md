@@ -171,9 +171,10 @@ travel. Current result: **0.000 mm³ from 10° to 170°**, and 0.31-0.41 mm³ at
 180°, where the stop boss meets the end of the groove (by design). Re-run it after
 changing any clearance in `params.yaml`.
 
-`python3 cad/check_print.py` slices every print file in `export/` at 0.15 mm layers
-and lists any region that starts in mid-air (Bambu Studio's "floating regions"
-warning). Current result: none. It needs `pip install trimesh shapely networkx rtree`.
+`python3 cad/check_print.py` checks every print file in `export/`: each part must be
+a closed surface (no open edges), and, sliced at 0.15 mm layers, no region may start
+in mid-air (Bambu Studio's "floating regions" warning). Current result: all pass. It
+needs `pip install trimesh shapely networkx rtree`.
 
 The frame is also checked against the parts on the boards: with the edge
 stiffeners lifted, no part on either board touches its frame (the first version sat

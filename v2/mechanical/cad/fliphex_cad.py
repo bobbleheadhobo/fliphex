@@ -428,7 +428,9 @@ def shim(t):
     """Coil-height shim for the test pockets (1.0 mm = design height), with the
     same lead slots under the pad ends as the base."""
     s = cq.Workplane("XY").box(COIL["body_x"], COIL["body_y"], t, centered=(True, True, False))
-    s = s.cut(cq.Workplane("XY").circle(1.0).extrude(t))
+    # centre hole r 1.2: it overlaps the slots' inner ends (at r 1.0 it only touched
+    # them, pinching the plate to zero thickness along a line)
+    s = s.cut(cq.Workplane("XY").circle(1.2).extrude(t))
     for sl in _pad_slots(0, 0, -0.1, t + 0.1):
         s = s.cut(sl)
     return s

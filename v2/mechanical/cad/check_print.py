@@ -1,7 +1,8 @@
-"""Floating-region check for the print files: slice every object as it sits on
-the plate (0.15 mm layers) and list islands that start in mid-air, i.e. don't
-overlap anything in the layer below. Bambu Studio warns about these as
-"floating regions". Needs: pip install trimesh shapely networkx rtree
+"""Print-file check: every object must be a closed surface (no open edges: a
+leaky mesh makes Bambu Studio report "floating regions" and "open edges"), and,
+sliced as it sits on the plate (0.15 mm layers), no island may start in
+mid-air, i.e. without overlapping anything in the layer below.
+Needs: pip install trimesh shapely networkx rtree
 
     python3 cad/check_print.py                 # every file in export/
     python3 cad/check_print.py export/x.3mf    # just these
@@ -37,6 +38,12 @@ def objects(path):
     return [trimesh.util.concatenate([meshes[i] for i in g]) for g in (groups or [[k] for k in meshes])]
 
 
+def open_edges(mesh):
+    """Edges used by one triangle only (holes) or by more than two (non-manifold)."""
+    _, n = np.unique(np.sort(mesh.edges, axis=1), axis=0, return_counts=True)
+    return int((n != 2).sum())
+
+
 def floating(mesh, lh=0.15):
     lo, hi = mesh.bounds
     found, prev = [], None
@@ -57,9 +64,14 @@ if __name__ == "__main__":
                                    + glob.glob(os.path.join(here, "..", "export", "*.stl")))
     bad = 0
     for f in files:
-        hits = [h for m in objects(f) for h in floating(m)]
-        bad += bool(hits)
-        print(f"{os.path.basename(f)}: {'ok' if not hits else f'{len(hits)} floating region(s)'}")
+        obs = objects(f)
+        if f.endswith(".stl"):          # STL is always a triangle soup; slicers weld it on load
+            obs = [trimesh.Trimesh(m.vertices, m.faces, process=True) for m in obs]
+        leaks = sum(open_edges(m) for m in obs)
+        hits = [h for m in obs for h in floating(m)]
+        bad += bool(hits or leaks)
+        problems = ([f"{leaks} open edges"] if leaks else []) + ([f"{len(hits)} floating region(s)"] if hits else [])
+        print(f"{os.path.basename(f)}: {'ok' if not problems else ', '.join(problems)}")
         for z, a, c in hits[:6]:
             print(f"    starts at layer z {z} mm, {a} mm2, at {c}")
     sys.exit(1 if bad else 0)

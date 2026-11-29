@@ -11,7 +11,21 @@ from xml.sax.saxutils import escape
 import numpy as np
 
 
+def weld(vertices, triangles, decimals=4):
+    """Merge vertices that are the same point (to the precision written to the
+    file) and drop triangles that collapse. CadQuery tessellates each face on
+    its own, so its meshes repeat every vertex on a face boundary: without this
+    the slicer sees thousands of open edges (Bambu Studio then reports
+    "floating regions" on parts that are sound)."""
+    v = np.round(np.asarray(vertices, dtype=float), decimals) + 0.0     # + 0.0: no -0.0
+    u, inv = np.unique(v, axis=0, return_inverse=True)
+    t = inv.reshape(-1)[np.asarray(triangles, dtype=int)]
+    keep = (t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])
+    return u, t[keep]
+
+
 def _mesh_xml(vertices, triangles):
+    vertices, triangles = weld(vertices, triangles)
     v = "".join(f'<vertex x="{x:.4f}" y="{y:.4f}" z="{z:.4f}"/>' for x, y, z in vertices)
     t = "".join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in triangles)
     return f"<mesh><vertices>{v}</vertices><triangles>{t}</triangles></mesh>"
