@@ -31,8 +31,9 @@ D_Y = 4.6                        # diodes above/below the coil
 VIA_COL = (-0.6, 0.0)            # coil pad1 -> column bus via
 N_X = COIL_X + PAD_DX + 1.25     # N net vertical on B.Cu
 BUS_COL_X = -1.2                 # column bus on B.Cu
-BUS_Y = 6.4                      # SET (-) / RST (+) buses on F.Cu
-W_BUS, W_LOC = 0.8, 0.5
+BUS_Y = 6.2                      # SET (-) / RST (+) buses on F.Cu (outer edge where the 0.8 mm bus had it)
+W_BUS, W_COLBUS, W_LOC = 1.2, 1.0, 0.5   # row buses (F.Cu), column buses (B.Cu), local links:
+                                         # 225 mm buses on the 16x16 board, so width is voltage
 VIA_D, VIA_DRILL = 0.6, 0.3
 
 
@@ -308,7 +309,8 @@ def add_labels(b, fps):
         for num, x, y in pads:
             side = -1 if x < cx else 1
             # clear of the header's silk outline (1.33 mm outside the pin)
-            text(names[num], x + side * (1.33 + 0.3 + width(names[num], 0.8) / 2), y)
+            name = "NC" if (ref, num) == ("J2", 1) else names[num]
+            text(name, x + side * (1.33 + 0.3 + width(name, 0.8) / 2), y)
         text(title, cx, top - 2.8, 1.0)
     # power terminal: labels beyond the ends of its pad row (outside its body)
     f = fps["J3"]
@@ -445,7 +447,7 @@ def build_board(rows, cols, strip, out):
         cx, _ = cell_center(c, 0)
         y0 = cell_center(c, 0)[1]
         y1 = cell_center(c, rows - 1)[1]
-        trk(cx + BUS_COL_X, y0, cx + BUS_COL_X, y1, Bc, 0.6, f"COL{c}")
+        trk(cx + BUS_COL_X, y0, cx + BUS_COL_X, y1, Bc, W_COLBUS, f"COL{c}")
     # label keepouts that cover a fixed matrix via protect nothing (that via
     # sits under the text anyway) and would flag the via in DRC: drop them
     fixed = [t.GetBoundingBox() for t in b.GetTracks() if t.GetClass() == "PCB_VIA"]

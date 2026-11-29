@@ -12,8 +12,11 @@ Electrical design (see electronics/README.md for the schematic):
       RESET group: COL_L[0..C-1], ROW_RST[0..R-1]
     P-FET gates are ACTIVE LOW (firmware encoder sets their bits to 1 when off).
   * /OE_SET = NAND(PULSE_LIM, POL), /OE_RST = NAND(PULSE_LIM, NOT POL)
-    in one 74HC132; PULSE_LIM is PULSE through a 1 uF / 68 k high-pass, so a
-    stuck PULSE line times out after ~70 ms (coil protection).
+    in one 74HC132; PULSE_LIM is PULSE through a 1 uF / 100 k high-pass, so a
+    stuck PULSE line times out after 55-190 ms (coil protection; the spread is
+    the 74HC132's threshold and the capacitor's tolerance and bias derating).
+    The firmware never asks for more than 40 ms, so the limiter only ever cuts
+    a stuck pulse.
   * Inputs buffered by 74AHCT1G125 (3.3 V in, 5 V out); DATA_OUT is buffered
     too, so every module re-drives the chain.
 Bit numbering MUST match firmware/esphome/components/fliphex/fhx_layout.cpp module_type_fliphex():
@@ -32,11 +35,10 @@ LCSC = {
     "buf": ("Package_TO_SOT_SMD:SOT-23-5", "C52140417", "74AHCT1G125GV SOT-23-5 buffer, TTL in (MDD; alt. Nexperia C12494)"),
     "r100k": ("Resistor_SMD:R_0603_1608Metric", "C25803", "100k 0603"),
     "r10k": ("Resistor_SMD:R_0603_1608Metric", "C25804", "10k 1% 0603 UNI-ROYAL 0603WAF1002T5E (JLC basic)"),
-    "r68k": ("Resistor_SMD:R_0603_1608Metric", "C23231", "68k 1% 0603 UNI-ROYAL 0603WAF6802T5E (JLC basic)"),
     "r47": ("Resistor_SMD:R_0603_1608Metric", "C23182", "47R 1% 0603 UNI-ROYAL 0603WAF470JT5E (JLC basic)"),
     "r220": ("Resistor_SMD:R_0603_1608Metric", "C22962", "220R 1% 0603 UNI-ROYAL 0603WAF2200T5E (JLC basic)"),
     "c100n": ("Capacitor_SMD:C_0603_1608Metric", "C14663", "100nF 0603 X7R"),
-    "c1u": ("Capacitor_SMD:C_0603_1608Metric", "C15849", "1uF 0603 X5R 25V (~30 % less at 5 V bias; test 2.2 measures the limiter time)"),
+    "c1u": ("Capacitor_SMD:C_0603_1608Metric", "C15849", "1uF 0603 X5R (the limiter's timing capacitor; up to ~35 % less at 5 V bias)"),
     "c10u": ("Capacitor_SMD:C_0805_2012Metric", "C15850", "10uF 0805 X5R"),
     "cbulk": ("Capacitor_THT:CP_Radial_D8.0mm_P3.50mm", "hand", "1000uF 10V radial 8mm (hand solder, back)"),
     "hdr": ("Connector_PinHeader_2.54mm:PinHeader_2x04_P2.54mm_Vertical", "hand", "2x4 pin header (hand solder, back)"),
@@ -138,8 +140,11 @@ def build(rows, cols):
         g = ("row", r)
         parts.append(Part(f"QS{r:02d}", "nfet", {1: f"G_RS{r}", 2: "GND", 3: f"SET{r}"}, group=g))
         parts.append(Part(f"QR{r:02d}", "pfet", {1: f"G_RR{r}", 2: "+5V", 3: f"RST{r}"}, group=g))
-        parts.append(Part(f"RS{r:02d}", "r100k", {1: f"G_RS{r}", 2: "GND"}, group=g))
-        parts.append(Part(f"RR{r:02d}", "r100k", {1: f"G_RR{r}", 2: "+5V"}, group=g))
+        # 10 k gate pulls: they hold a switch off while its 74HC595 output is
+        # disabled, and they must sink the Miller kick from the drain step when
+        # the other group switches (100 k let a floating gate rise above Vth)
+        parts.append(Part(f"RS{r:02d}", "r10k", {1: f"G_RS{r}", 2: "GND"}, group=g))
+        parts.append(Part(f"RR{r:02d}", "r10k", {1: f"G_RR{r}", 2: "+5V"}, group=g))
         parts.append(Part(f"KS{r:02d}", "schottky", {1: "+5V", 2: f"SET{r}"}, group=g))     # clamp SET -> +5V
         parts.append(Part(f"KR{r:02d}", "schottky", {1: f"RST{r}", 2: "GND"}, group=g))     # clamp GND -> RST
     # ---- column drivers
@@ -147,8 +152,8 @@ def build(rows, cols):
         g = ("col", c)
         parts.append(Part(f"QH{c:02d}", "pfet", {1: f"G_CH{c}", 2: "+5V", 3: f"COL{c}"}, group=g))
         parts.append(Part(f"QL{c:02d}", "nfet", {1: f"G_CL{c}", 2: "GND", 3: f"COL{c}"}, group=g))
-        parts.append(Part(f"RH{c:02d}", "r100k", {1: f"G_CH{c}", 2: "+5V"}, group=g))
-        parts.append(Part(f"RL{c:02d}", "r100k", {1: f"G_CL{c}", 2: "GND"}, group=g))
+        parts.append(Part(f"RH{c:02d}", "r10k", {1: f"G_CH{c}", 2: "+5V"}, group=g))
+        parts.append(Part(f"RL{c:02d}", "r10k", {1: f"G_CL{c}", 2: "GND"}, group=g))
     # ---- input buffers, gating, limiter
     sig = ["DATA", "CLK", "LATCH", "POL", "PULSE"]
     for i, s in enumerate(sig):
@@ -173,11 +178,15 @@ def build(rows, cols):
     # directly at every PULSE edge (~100 mA+)
     parts.append(Part("RLS1", "r220", {1: "PULSE_B", 2: "PULSE_C"}, group=("lim",)))
     parts.append(Part("CL1", "c1u", {1: "PULSE_C", 2: "PULSE_LIM"}, group=("lim",)))
-    parts.append(Part("RLIM1", "r68k", {1: "PULSE_LIM", 2: "GND"}, group=("lim",)))
+    parts.append(Part("RLIM1", "r100k", {1: "PULSE_LIM", 2: "GND"}, group=("lim",)))
     parts.append(Part("DLIM1", "schottky", {1: "PULSE_LIM", 2: "GND"}, group=("lim",)))
     # ---- connectors, bulk, decoupling
     hin = {p: n.format(DATA="DATA_IN", CLK="CLK_IN", LATCH="LATCH_IN", POL="POL_IN", PULSE="PULSE_IN") for p, n in HDR_PINS.items()}
     hout = {p: n.format(DATA="DATA_OUT", CLK="CLK_OUT", LATCH="LATCH_OUT", POL="POL_OUT", PULSE="PULSE_OUT") for p, n in HDR_PINS.items()}
+    # J2 pin 1 is not connected: +5V doesn't pass between boards (each has its own
+    # J3 feed), so a loose J3 lead can't pull a module's coil current through a
+    # ribbon wire. J1 pin 1 keeps +5V, to power the ESP32 from module 0 later.
+    hout[1] = "NC_J2_1"
     parts.append(Part("J1", "hdr", hin, side="B", group=("jin",)))
     parts.append(Part("J2", "hdr", hout, side="B", group=("jout",)))
     parts.append(Part("J3", "term", {1: "+5V", 2: "GND"}, side="B", group=("pwr",)))

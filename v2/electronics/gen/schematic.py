@@ -83,7 +83,7 @@ def drivers():
             d.add(elm.Line().at(q.gate).right(1.6))
             g = d.here
             d.add(elm.Label().label(gate_label, loc="right", fontsize=9))
-            d.add(elm.Resistor().at((g[0] - 0.6, g[1])).down(1.4).label("100k", loc="bottom", fontsize=8))
+            d.add(elm.Resistor().at((g[0] - 0.6, g[1])).down(1.4).label("10k", loc="bottom", fontsize=8))
             d.add(elm.Ground() if pull == "GND" else elm.Label().label("+5V", loc="bottom", fontsize=9))
             return q
 
@@ -102,7 +102,7 @@ def drivers():
         fet("N", 9.0, 3.6, "QLc\nAO3400A", "G_CLc\n(RESET group)", "COLc", "GND", "GND")
         d += elm.Label().at((0, -1.2)).label(
             "QHc drain and QLc drain both connect to the COLc bus.\n"
-            "Gate pull resistors (100 k) hold every switch OFF whenever the 74HC595 outputs are disabled (/OE high).\n"
+            "Gate pull resistors (10 k) hold every switch OFF whenever the 74HC595 outputs are disabled (/OE high).\n"
             "Clamp diodes return the coil's turn-off energy to the 5 V rail; MOSFET body diodes clamp the column ends.\n"
             "SET-group and RESET-group switches sit on different 595s with separate /OE, so QHc and QLc are never on together.",
             loc="right", fontsize=10)
@@ -147,10 +147,10 @@ def control():
         d += elm.Dot()
         d += elm.Line().right(0.8)
         d += elm.Label().label("PULSE_LIM", loc="right", fontsize=9)
-        d += elm.Resistor().at(lim).down(1.4).label("68 k", loc="bottom", fontsize=9)
+        d += elm.Resistor().at(lim).down(1.4).label("100 k", loc="bottom", fontsize=9)
         d += elm.Ground()
         d += elm.Label().at((9.5, 1.8)).label("PULSE stuck high -> PULSE_LIM decays below the Schmitt threshold\n"
-                                            "in ~70 ms and both /OE go high: coils cannot stay on (hardware limiter).\n"
+                                            "in 55-190 ms and both /OE go high: coils cannot stay on (hardware limiter).\n"
                                             "DLIM (Schottky) clamps PULSE_LIM at -0.3 V when PULSE falls.", loc="right", fontsize=9)
         # registers
         d += elm.Label().at((0, -0.6)).label(

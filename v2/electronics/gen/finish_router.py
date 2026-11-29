@@ -30,6 +30,15 @@ RIP_PENALTY = 30.0   # rip-up: extra cost per cell crossing a movable route (3 m
 HIST_INC = 8.0       # added to a cell's history each time a rip-up path fights over it
                      # (PathFinder-style: contested cells get dearer for every later route)
 NET_WIDTH = {"+5V": [0.6, 0.4, 0.3]}
+# coil-current nets: the link from each row/column driver through its clamp
+# diode to the pre-routed bus carries the whole pulse (up to ~3 A per row)
+COIL_NET = re.compile(r"(SET|RST|COL)\d+$")
+COIL_WIDTHS = [0.8, 0.6, 0.4, 0.3]
+
+
+def net_widths(net):
+    """Track widths to try for a net, widest first (W_TRACK is the last resort)."""
+    return COIL_WIDTHS if COIL_NET.match(net) else NET_WIDTH.get(net, [])
                      # power: widest that fits, W_TRACK as a last resort
 RIP_MARGINS = [6.0, 20.0]   # rip-up search windows (mm around the pair)
 mm = pcbnew.FromMM
@@ -467,7 +476,7 @@ def widen(blk, w):
 
 
 def route_pair(board, grid, net, a, b):
-    widths = NET_WIDTH.get(net, []) + [W_TRACK]
+    widths = net_widths(net) + [W_TRACK]
     for margin in (6.0, 20.0, 80.0):
         blk0, viabad, j0, i0 = grid.window(net, a[0], a[1], b[0], b[1], margin)
         for w in widths:

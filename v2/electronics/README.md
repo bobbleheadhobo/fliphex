@@ -33,7 +33,10 @@ to node `N`, Schottky `DS` from `N` to row line `SETr`, Schottky `DR` from row l
 
 **Line drivers** ([sheet 2](schematics/2_drivers.svg)): per row an N-FET (SET) and a
 P-FET (RESET) plus two clamp Schottkys. Per column a P/N half bridge. AO3400A /
-AO3401A in SOT-23, with 100 k gate pulls that hold everything off.
+AO3401A in SOT-23, with 10 k gate pulls that hold everything off. While one group
+pulses, the other group's 74HC595 outputs are disabled and its gates hang on these
+pulls; at 10 k they also sink the kick a switching drain couples into a gate (at
+100 k a gate rose past its threshold for tens of µs: decision 36).
 
 **Control** ([sheet 3](schematics/3_control.svg)):
 
@@ -49,8 +52,10 @@ AO3401A in SOT-23, with 100 k gate pulls that hold everything off.
 - **Shoot-through protection.** `/OE_SET = NAND(PULSE_LIM, POL)` and
   `/OE_RST = NAND(PULSE_LIM, NOT POL)` (one 74HC132), so the high and low switch of a
   column can never be on together.
-- **Pulse limiter.** PULSE reaches the gates through 1 µF / 68 kΩ. If the ESP32 hangs
-  with PULSE high, the gates time out in ~70 ms [calc] and no coil can cook.
+- **Pulse limiter.** PULSE reaches the gates through 1 µF / 100 kΩ. If the ESP32 hangs
+  with PULSE high, the gates time out after 55-190 ms [calc: the 74HC132's threshold
+  spread and the capacitor's tolerance and bias derating] and no coil can cook. The
+  firmware never asks for more than 40 ms, so the limiter never cuts a real pulse.
 - **Buffers.** Six 74AHCT1G125 accept 3.3 V inputs and re-drive 5 V outputs. DATA_OUT
   is buffered too, so the clock-to-data hold margin is the same at every module.
 
@@ -64,12 +69,12 @@ to `max_parallel` across the wall.
 
 | | |
 |---|---|
-| Coil current | ~0.79 A per coil with CD54 1 mH (5.5 Ω) at 5 V [calc]; ~1.5 A (470 µH), ~2 A (330 µH) |
+| Coil current | ~0.79 A per coil with CD54 1 mH (5.5 Ω) at 5 V [calc]; ~1.7 A with the 470 µH fallback |
 | Pulse | 12-20 ms per flip [sim]; 50-150 mJ per flip |
-| Supply (decision 28) | the owner's **5 V 10 A barrel supply** through a **5 A inline fuse** into J3, from the 4x4 board on; `supply_amps: "10"`. The firmware keeps the coil currents of one pulse under 85 % of `supply_amps`. A 5 V 3 A USB-C charger also works (`supply_amps: "3"`, plus a USB-C breakout with 5.1 k CC resistors) |
-| Wall | the same kind of 5 V 10 A brick, 16 AWG pair along each module row into every J3; `max_parallel: 8-12`, and the firmware keeps each pulse under 85 % of `supply_amps` |
+| Supply (decision 28) | the owner's **5 V 10 A barrel supply** through a **5 A inline fuse** into J3, from the 4x4 board on. `supply_amps` is the smaller of the supply's and the fuse's rating: **"5"** (decision 36; back-to-back pulses at "10" put 6-7 A through the 5 A fuse). The firmware keeps the coil currents of one pulse under 85 % of `supply_amps`: 5 coils of 1 mH, 2 of 470 µH. A 5 V 3 A USB-C charger also works (`supply_amps: "3"`, plus a USB-C breakout with 5.1 k CC resistors) |
+| Wall | the same 5 V 10 A brick and 5 A fuse, 16 AWG pair along each module row into every J3; the current budget, not Coils per pulse, sets the pace (~5 coils per pulse) |
 | Logic | the 595s, gate and buffers run from the same 5 V: 1000 µF per board and 10 µF at the buffer cluster. Every chip has its own 100 nF: within 2 mm of its VCC pin on the 4x4 board; on the 16x16 the buffers and gate within 2 mm and the shift registers' 7-9 mm away (turned that way, their outputs can escape the tighter cells), each tied to its pin through the +5V and GND planes |
-| Distribution | **every board is 4 layers: In1 = solid GND plane, In2 = solid +5V plane** (decisions 22 and 27); every GND and +5V pad has its own via, so coil pulses never run through thin tracks. (The first 4x4 board was 2 layers; its +5V tracks dropped ~1 V during a 4-coil pulse, enough to turn on an unselected row) |
+| Distribution | **every board is 4 layers: In1 = solid GND plane, In2 = solid +5V plane** (decisions 22 and 27); every GND and +5V pad has its own via, and each row and column driver reaches its bus through tracks of 0.3-0.8 mm (only the short stubs onto pads are 0.15 mm). The 225 mm buses of the 16x16 board are 1.2 mm (rows, F.Cu) and 1.0 mm (columns, B.Cu): ~0.4 V lost at the far corner with 4 coils of 1 mH in one pulse [calc] (decision 36). (The first 4x4 board was 2 layers; its +5V tracks dropped ~1 V during a 4-coil pulse, enough to turn on an unselected row) |
 | Protection | none on the board against reversed 5 V: check the polarity before connecting, and keep the inline fuse in the lead. J3 is labelled +5V / GND on the back |
 
 ## Boards and fabrication files
@@ -136,16 +141,17 @@ re-check at order time.
 
 | part | qty | LCSC | ~unit $ | notes |
 |---|---:|---|---:|---|
-| CD54 drum inductor 1 mH (5.5 Ω), unshielded | 256 | C2826674 (DMBJ CD54-102M) | 0.03 | Stage 0 may switch to 470 µH / 330 µH, same footprint |
+| CD54 drum inductor 1 mH (5.5 Ω), unshielded | 256 | C2826674 (DMBJ CD54-102M) | 0.03 | Stage 0 may switch to 470 µH, same footprint |
 | B5819W Schottky 1 A 40 V, SOD-123 | 545 | C8598 | 0.013 | 512 matrix + 32 clamps + 1 limiter |
 | AO3400A N-MOSFET SOT-23 | 32 | C20917 | 0.045 | clones ~$0.012 |
 | AO3401A P-MOSFET SOT-23 | 32 | C15127 | ~0.045 | |
 | 74HC595PW TSSOP-16 (Nexperia) | 8 | C5948 | ~0.08 | |
 | 74HC132PW TSSOP-14 | 1 | C8135 | ~0.10 | Schmitt NAND |
 | 74AHCT1G125GV SOT-23-5 | 6 | C52140417 (alt. C12494) | ~0.05-0.07 | TTL-threshold buffer |
-| 100 k 0603 | 69 | C25803 | 0.001 | |
+| 10 k 0603 | 65 | C25804 | 0.001 | 64 gate pulls + the PULSE pull-down |
+| 100 k 0603 | 5 | C25803 | 0.001 | the limiter's resistor + 4 input pull-downs |
 | 100 nF 0603 / 1 µF 0603 / 10 µF 0805 | 15 / 1 / 5 | C14663 / C15849 / C15850 | 0.002 | a 100 nF at every chip; the 1 µF (X5R) is the pulse limiter's timing capacitor |
-| 68 k / 220 Ω / 47 Ω 0603 | 1 / 1 / 5 | C23231 / C22962 / C23182 (basic) | 0.001 | the 220 Ω limits the buffer's current into the 1 µF |
+| 220 Ω / 47 Ω 0603 | 1 / 5 | C22962 / C23182 (basic) | 0.001 | the 220 Ω limits the buffer's current into the 1 µF |
 | 2x4 pin header 2.54 mm | 2 | hand | 0.05 | J1 in, J2 out |
 | screw terminal 2-pin 5.08 mm | 1 | hand | 0.06 | J3, 5 V in |
 | 1000 µF 10 V radial 8 mm | 1 | hand | 0.06 | C1 |
@@ -177,8 +183,9 @@ electronics. LCSC may instead bill duties on arrival. Re-check the live rate.
 The one place for these; the stage pages link here.
 
 - **Supply:** a 5 V supply through a **5 A inline fuse** into J3 (the owner's 5 V 10 A
-  barrel supply, with a barrel-jack screw adapter). Set `supply_amps` to its rating
-  ("10"); the firmware keeps each pulse's coil current under 85 % of it. A 5 V 3 A
+  barrel supply, with a barrel-jack screw adapter). Set `supply_amps` to the smaller of
+  the supply's and the fuse's rating ("5"); the firmware keeps each pulse's coil
+  current under 85 % of it. A 5 V 3 A
   USB-C charger also works (`supply_amps: "3"`, a USB-C breakout with 5.1 k CC
   resistors), more slowly.
 - **Polarity:** check the supply with the multimeter before connecting. The boards have
@@ -186,7 +193,9 @@ The one place for these; the stage pages link here.
 - **J1 IN, J2 OUT:** the ESP32 goes on J1 IN. J2 OUT goes to the next module. The ESP32
   on J2 would get the board's 5 V outputs on its 3.3 V pins.
 - **The ESP32 runs from its own USB cable**, and J1 pin 1 (+5V) stays unconnected while
-  USB is in (Espressif: USB power and the 5V pin must not both be used).
+  USB is in (Espressif: USB power and the 5V pin must not both be used). J2 pin 1 is not
+  connected on the board, so +5V never runs between modules through the ribbon cable:
+  every module takes its power from its own J3.
 - **The Stage 0 driver module (DRV8833):** its VCC pin is the coil supply. Never connect
   it to the ESP32's 3.3 V or 5 V pins.
 

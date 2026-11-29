@@ -1,5 +1,5 @@
 ** Drc report for ../pcb/block_4x4/fliphex_block.kicad_pcb **
-** Created on 2026-11-29 00:35:09 **
+** Created on 2026-11-29 17:44:01 **
 
 ** Found 142 DRC violations **
 [starved_thermal]: Thermal relief connection to zone incomplete (zone min spoke count 2; actual 1)
@@ -9,11 +9,7 @@
 [starved_thermal]: Thermal relief connection to zone incomplete (zone min spoke count 2; actual 1)
     Local override; Severity: error
     @(0.1000 mm, 0.1000 mm): Zone [GND] on F.Cu
-    @(16.6625 mm, 38.4000 mm): Pad 2 [GND] of QL01 on F.Cu
-[starved_thermal]: Thermal relief connection to zone incomplete (zone min spoke count 2; actual 1)
-    Local override; Severity: error
-    @(0.1000 mm, 0.1000 mm): Zone [GND] on F.Cu
-    @(28.6000 mm, 71.7250 mm): Pad 2 [GND] of CU4 on F.Cu
+    @(12.5500 mm, 68.2625 mm): Pad 13 [GND] of UG1 on F.Cu
 [starved_thermal]: Thermal relief connection to zone incomplete (zone min spoke count 2; actual 1)
     Local override; Severity: error
     @(0.1000 mm, 0.1000 mm): Zone [GND] on F.Cu
@@ -21,338 +17,183 @@
 [starved_thermal]: Thermal relief connection to zone incomplete (zone min spoke count 2; actual 1)
     Local override; Severity: error
     @(0.1000 mm, 0.1000 mm): Zone [GND] on F.Cu
-    @(12.5500 mm, 68.2625 mm): Pad 13 [GND] of UG1 on F.Cu
+    @(31.6625 mm, 53.4000 mm): Pad 2 [GND] of QL02 on F.Cu
+[starved_thermal]: Thermal relief connection to zone incomplete (zone min spoke count 2; actual 1)
+    Local override; Severity: error
+    @(0.1000 mm, 0.1000 mm): Zone [GND] on F.Cu
+    @(28.6000 mm, 71.7250 mm): Pad 2 [GND] of CU4 on F.Cu
 [starved_thermal]: Thermal relief connection to zone incomplete (zone min spoke count 2; actual 1)
     Local override; Severity: error
     @(0.1000 mm, 0.1000 mm): Zone [GND] on F.Cu
     @(35.0200 mm, 70.6100 mm): PTH pad 2 [GND] of J2
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(10.5000 mm, 12.1000 mm): Footprint DR0000
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(17.6000 mm, 52.4500 mm): Footprint QL00
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 6.3000 mm): Footprint RS00
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(32.6000 mm, 48.6500 mm): Footprint QH02
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(41.2500 mm, 71.5500 mm): Footprint CL2
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(33.2500 mm, 21.2000 mm): Footprint U2
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(48.5000 mm, 37.5000 mm): Footprint H3_2
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(10.5000 mm, 52.5000 mm): Footprint L0300
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(25.5000 mm, 42.1000 mm): Footprint DR0201
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(55.5000 mm, 27.1000 mm): Footprint DR0103
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 48.5500 mm): Footprint QS03
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(10.5000 mm, 37.5000 mm): Footprint L0200
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(41.2500 mm, 63.8000 mm): Footprint CL1
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(55.5000 mm, 47.9000 mm): Footprint DS0303
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(40.5000 mm, 7.5000 mm): Footprint L0002
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(33.7500 mm, 83.6000 mm): Footprint RO5
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 23.7000 mm): Footprint RR01
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 3.5500 mm): Footprint QS00
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 41.4500 mm): Footprint QR02
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(50.4500 mm, 52.4500 mm): Footprint RL03
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 21.3000 mm): Footprint RS01
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(20.4500 mm, 37.4500 mm): Footprint RL01
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(55.5000 mm, 42.1000 mm): Footprint DR0203
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(17.6000 mm, 37.4500 mm): Footprint QL01
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(5.7500 mm, 10.5000 mm): Footprint KR00
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(13.2000 mm, 75.4700 mm): Footprint CB5
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(35.4500 mm, 52.4500 mm): Footprint RL02
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(25.5000 mm, 52.5000 mm): Footprint L0301
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(55.5000 mm, 32.9000 mm): Footprint DS0203
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(10.5000 mm, 57.1000 mm): Footprint DR0300
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(35.8000 mm, 41.6500 mm): Footprint CU3
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(5.7500 mm, 40.5000 mm): Footprint KR02
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(40.5000 mm, 22.5000 mm): Footprint L0102
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(17.9000 mm, 81.0700 mm): Footprint UB2
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 11.4500 mm): Footprint QR00
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(20.8000 mm, 26.6500 mm): Footprint CU1
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(28.6000 mm, 70.9500 mm): Footprint CU4
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(32.6000 mm, 52.4500 mm): Footprint QL02
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(48.5000 mm, 7.5000 mm): Footprint H3_0
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 33.5500 mm): Footprint QS02
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
     @(35.8000 mm, 26.6500 mm): Footprint CU2
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(13.0000 mm, 70.8000 mm): Footprint CG1
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(40.5000 mm, 57.1000 mm): Footprint DR0302
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(20.4500 mm, 48.6500 mm): Footprint RH00
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(25.5000 mm, 32.9000 mm): Footprint DS0201
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(20.7000 mm, 75.4700 mm): Footprint CB1
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(55.5000 mm, 57.1000 mm): Footprint DR0303
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(17.6000 mm, 33.6500 mm): Footprint QH01
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(10.5000 mm, 32.9000 mm): Footprint DS0200
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(28.2000 mm, 75.4700 mm): Footprint CB3
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(20.7000 mm, 80.6700 mm): Footprint CB2
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(5.7500 mm, 19.5000 mm): Footprint KS01
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(17.9000 mm, 75.8700 mm): Footprint UB1
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 51.3000 mm): Footprint RS03
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(55.5000 mm, 37.5000 mm): Footprint L0203
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(20.4500 mm, 33.6500 mm): Footprint RH01
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(41.2500 mm, 66.3000 mm): Footprint RLIM1
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 38.7000 mm): Footprint RR02
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(33.7500 mm, 79.2000 mm): Footprint RO3
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(18.5000 mm, 7.5000 mm): Footprint H1_0
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(25.4500 mm, 83.5200 mm): Footprint RP4
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(10.5000 mm, 2.9000 mm): Footprint DS0000
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(10.5000 mm, 22.5000 mm): Footprint L0100
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(5.7500 mm, 49.5000 mm): Footprint KS03
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(33.7500 mm, 81.4000 mm): Footprint RO4
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 53.7000 mm): Footprint RR03
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(25.4000 mm, 75.8700 mm): Footprint UB3
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(25.5000 mm, 22.5000 mm): Footprint L0101
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(10.5000 mm, 47.9000 mm): Footprint DS0300
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(55.5000 mm, 7.5000 mm): Footprint L0003
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(47.6000 mm, 48.6500 mm): Footprint QH03
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(40.5000 mm, 52.5000 mm): Footprint L0302
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(17.9500 mm, 78.3200 mm): Footprint RP1
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(25.4000 mm, 81.0700 mm): Footprint UB4
+    @(5.7500 mm, 40.5000 mm): Footprint KR02
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(17.9500 mm, 83.5200 mm): Footprint RP2
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(55.5000 mm, 17.9000 mm): Footprint DS0103
+    @(10.5000 mm, 57.1000 mm): Footprint DR0300
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(40.5000 mm, 17.9000 mm): Footprint DS0102
+    @(33.2500 mm, 21.2000 mm): Footprint U2
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(10.4500 mm, 78.3200 mm): Footprint RP5
+    @(17.6000 mm, 37.4500 mm): Footprint QL01
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(2.5500 mm, 18.5500 mm): Footprint QS01
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(10.5000 mm, 27.1000 mm): Footprint DR0100
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(41.2500 mm, 61.9000 mm): Footprint RLS1
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(33.7500 mm, 74.8000 mm): Footprint RO1
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(55.5000 mm, 2.9000 mm): Footprint DS0003
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(33.7500 mm, 77.0000 mm): Footprint RO2
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(10.5000 mm, 17.9000 mm): Footprint DS0100
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 26.4500 mm): Footprint QR01
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(25.5000 mm, 57.1000 mm): Footprint DR0301
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 36.3000 mm): Footprint RS02
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(25.5000 mm, 37.5000 mm): Footprint L0201
+    @(33.7500 mm, 83.6000 mm): Footprint RO5
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(10.4000 mm, 75.8700 mm): Footprint UB5
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
+    @(17.9000 mm, 81.0700 mm): Footprint UB2
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(25.5000 mm, 37.5000 mm): Footprint L0201
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(55.5000 mm, 37.5000 mm): Footprint L0203
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(11.2500 mm, 65.4000 mm): Footprint UG1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
     @(17.6000 mm, 48.6500 mm): Footprint QH00
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(41.2500 mm, 69.4000 mm): Footprint DLIM1
+    @(33.2500 mm, 36.2000 mm): Footprint U3
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(2.5500 mm, 8.7000 mm): Footprint RR00
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(50.4500 mm, 48.6500 mm): Footprint RH03
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(20.4500 mm, 52.4500 mm): Footprint RL00
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(40.5000 mm, 27.1000 mm): Footprint DR0102
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(40.5000 mm, 12.1000 mm): Footprint DR0002
+    @(32.6000 mm, 48.6500 mm): Footprint QH02
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(25.5000 mm, 2.9000 mm): Footprint DS0001
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(28.2000 mm, 80.6700 mm): Footprint CB4
+    @(25.5000 mm, 57.1000 mm): Footprint DR0301
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(10.4000 mm, 81.0700 mm): Footprint UB6
+    @(5.7500 mm, 10.5000 mm): Footprint KR00
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(41.2500 mm, 63.8000 mm): Footprint CL1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(25.5000 mm, 17.9000 mm): Footprint DS0101
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(5.7500 mm, 49.5000 mm): Footprint KS03
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 8.7000 mm): Footprint RR00
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(55.5000 mm, 2.9000 mm): Footprint DS0003
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(10.5000 mm, 27.1000 mm): Footprint DR0100
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(55.5000 mm, 32.9000 mm): Footprint DS0203
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(25.4000 mm, 81.0700 mm): Footprint UB4
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(55.5000 mm, 57.1000 mm): Footprint DR0303
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 6.3000 mm): Footprint RS00
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(35.8000 mm, 41.6500 mm): Footprint CU3
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(40.5000 mm, 42.1000 mm): Footprint DR0202
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 33.5500 mm): Footprint QS02
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(41.2500 mm, 69.4000 mm): Footprint DLIM1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(17.6000 mm, 52.4500 mm): Footprint QL00
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(10.5000 mm, 37.5000 mm): Footprint L0200
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(10.5000 mm, 42.1000 mm): Footprint DR0200
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(26.0500 mm, 65.5000 mm): Footprint U4
+    @(17.6000 mm, 33.6500 mm): Footprint QH01
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(47.6000 mm, 48.6500 mm): Footprint QH03
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(25.5000 mm, 47.9000 mm): Footprint DS0301
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(13.2000 mm, 80.6700 mm): Footprint CB6
+    @(2.5500 mm, 3.5500 mm): Footprint QS00
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(25.5000 mm, 7.5000 mm): Footprint L0001
+    @(10.5000 mm, 22.5000 mm): Footprint L0100
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(5.7500 mm, 34.5000 mm): Footprint KS02
+    @(5.7500 mm, 4.5000 mm): Footprint KS00
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(41.2500 mm, 66.3000 mm): Footprint RLIM1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 48.5500 mm): Footprint QS03
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(20.4500 mm, 37.4500 mm): Footprint RL01
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(10.5000 mm, 7.5000 mm): Footprint L0000
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(55.5000 mm, 22.5000 mm): Footprint L0103
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(35.4500 mm, 48.6500 mm): Footprint RH02
+    @(55.5000 mm, 52.5000 mm): Footprint L0303
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(3.7500 mm, 79.2000 mm): Footprint C10
+    @(25.5000 mm, 42.1000 mm): Footprint DR0201
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(5.7500 mm, 25.5000 mm): Footprint KR01
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(10.5000 mm, 12.1000 mm): Footprint DR0000
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(40.5000 mm, 2.9000 mm): Footprint DS0002
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(33.7500 mm, 79.2000 mm): Footprint RO3
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(40.5000 mm, 37.5000 mm): Footprint L0202
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(10.5000 mm, 2.9000 mm): Footprint DS0000
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(10.4500 mm, 78.3200 mm): Footprint RP5
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(25.4500 mm, 78.3200 mm): Footprint RP3
@@ -361,67 +202,226 @@
     @(40.5000 mm, 47.9000 mm): Footprint DS0302
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(25.5000 mm, 17.9000 mm): Footprint DS0101
+    @(5.7500 mm, 34.5000 mm): Footprint KS02
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(55.5000 mm, 52.5000 mm): Footprint L0303
+    @(41.2500 mm, 61.9000 mm): Footprint RLS1
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(40.5000 mm, 2.9000 mm): Footprint DS0002
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(40.5000 mm, 42.1000 mm): Footprint DR0202
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(2.5500 mm, 56.4500 mm): Footprint QR03
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(11.2500 mm, 65.4000 mm): Footprint UG1
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(18.2500 mm, 21.2000 mm): Footprint U1
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(25.5000 mm, 12.1000 mm): Footprint DR0001
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(56.2500 mm, 66.8000 mm): Footprint C11
-[lib_footprint_issues]: The current configuration does not include the library ''.
-    Local override; Severity: warning
-    @(33.2500 mm, 36.2000 mm): Footprint U3
+    @(35.4500 mm, 48.6500 mm): Footprint RH02
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(55.5000 mm, 12.1000 mm): Footprint DR0003
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
+    @(40.5000 mm, 7.5000 mm): Footprint L0002
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
     @(25.5000 mm, 27.1000 mm): Footprint DR0101
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(5.7500 mm, 55.5000 mm): Footprint KR03
+    @(2.5500 mm, 36.3000 mm): Footprint RS02
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(40.5000 mm, 37.5000 mm): Footprint L0202
+    @(40.5000 mm, 12.1000 mm): Footprint DR0002
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(20.8000 mm, 26.6500 mm): Footprint CU1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(50.4500 mm, 52.4500 mm): Footprint RL03
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(40.5000 mm, 22.5000 mm): Footprint L0102
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(10.5000 mm, 17.9000 mm): Footprint DS0100
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(40.5000 mm, 32.9000 mm): Footprint DS0202
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(5.7500 mm, 4.5000 mm): Footprint KS00
+    @(55.5000 mm, 27.1000 mm): Footprint DR0103
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(10.5000 mm, 7.5000 mm): Footprint L0000
+    @(26.0500 mm, 65.5000 mm): Footprint U4
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 51.3000 mm): Footprint RS03
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(20.4500 mm, 52.4500 mm): Footprint RL00
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 26.4500 mm): Footprint QR01
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(33.7500 mm, 81.4000 mm): Footprint RO4
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(25.4000 mm, 75.8700 mm): Footprint UB3
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(47.6000 mm, 52.4500 mm): Footprint QL03
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(5.7500 mm, 25.5000 mm): Footprint KR01
+    @(13.2000 mm, 75.4700 mm): Footprint CB5
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
-    @(17.4800 mm, 70.6100 mm): Footprint J1
+    @(28.2000 mm, 80.6700 mm): Footprint CB4
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(13.2000 mm, 80.6700 mm): Footprint CB6
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(25.5000 mm, 7.5000 mm): Footprint L0001
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 21.3000 mm): Footprint RS01
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 41.4500 mm): Footprint QR02
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(25.5000 mm, 32.9000 mm): Footprint DS0201
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(10.5000 mm, 47.9000 mm): Footprint DS0300
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(40.5000 mm, 57.1000 mm): Footprint DR0302
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(17.9000 mm, 75.8700 mm): Footprint UB1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(40.5000 mm, 17.9000 mm): Footprint DS0102
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 38.7000 mm): Footprint RR02
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(20.4500 mm, 33.6500 mm): Footprint RH01
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(18.2500 mm, 21.2000 mm): Footprint U1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 18.5500 mm): Footprint QS01
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(56.2500 mm, 66.8000 mm): Footprint C11
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(32.6000 mm, 52.4500 mm): Footprint QL02
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 11.4500 mm): Footprint QR00
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(10.4000 mm, 81.0700 mm): Footprint UB6
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(18.5000 mm, 7.5000 mm): Footprint H1_0
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(40.5000 mm, 52.5000 mm): Footprint L0302
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(33.7500 mm, 74.8000 mm): Footprint RO1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(25.5000 mm, 52.5000 mm): Footprint L0301
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(20.4500 mm, 48.6500 mm): Footprint RH00
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(55.5000 mm, 17.9000 mm): Footprint DS0103
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 23.7000 mm): Footprint RR01
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(48.5000 mm, 7.5000 mm): Footprint H3_0
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(33.7500 mm, 77.0000 mm): Footprint RO2
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(35.4500 mm, 52.4500 mm): Footprint RL02
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(55.5000 mm, 7.5000 mm): Footprint L0003
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(50.4500 mm, 48.6500 mm): Footprint RH03
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(17.9500 mm, 78.3200 mm): Footprint RP1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(25.5000 mm, 22.5000 mm): Footprint L0101
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 53.7000 mm): Footprint RR03
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(5.7500 mm, 55.5000 mm): Footprint KR03
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(2.5500 mm, 56.4500 mm): Footprint QR03
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(10.5000 mm, 52.5000 mm): Footprint L0300
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(40.5000 mm, 27.1000 mm): Footprint DR0102
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(48.5000 mm, 37.5000 mm): Footprint H3_2
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(20.7000 mm, 80.6700 mm): Footprint CB2
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(28.2000 mm, 75.4700 mm): Footprint CB3
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(13.0000 mm, 70.8000 mm): Footprint CG1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(5.7500 mm, 19.5000 mm): Footprint KS01
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(41.2500 mm, 71.5500 mm): Footprint CL2
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(55.5000 mm, 47.9000 mm): Footprint DS0303
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(55.5000 mm, 42.1000 mm): Footprint DR0203
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(3.7500 mm, 79.2000 mm): Footprint C10
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(25.4500 mm, 83.5200 mm): Footprint RP4
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(28.6000 mm, 70.9500 mm): Footprint CU4
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(25.5000 mm, 12.1000 mm): Footprint DR0001
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(10.5000 mm, 32.9000 mm): Footprint DS0200
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(3.7500 mm, 64.2600 mm): Footprint J3
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(17.4800 mm, 70.6100 mm): Footprint J1
 [lib_footprint_issues]: The current configuration does not include the library ''.
     Local override; Severity: warning
     @(32.4800 mm, 70.6100 mm): Footprint J2
