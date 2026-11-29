@@ -57,20 +57,21 @@ closed end; then the halves go together on the pins.*
   into the frame. The rings take the place of the bearing cones. Checked in CAD: the
   halves close without touching, lifting either half 0.3 mm meets the rod at both
   ends, the magnets still slide in, the rotor still clears the frame from 10° to
-  170°, and it weighs 0.70 g with 2 % more inertia than the pin version. The only
+  170°, and it weighs 0.76 g with 1.5 % more inertia than the pin version. The only
   new overhangs are the tops of the 1.2 mm axle holes in the tabs and rings.
 
   ![the axle-lock halves, split faces up](renders/rotor_halves_axlelock.png)
 
   *The axle-lock halves: the ON half (white) has its hub tab at the pin end and its
   ring at the other end; the OFF half (black) the reverse.*
-- **Kept light** (decision 31): nothing runs from skin to skin. The -x end cap is
-  spokes, and 45° cones on the inside of both end caps give the axle 2.4 mm of bearing
-  per side. Every overhang is 45° or a short bridge, so the halves print without
-  supports.
+- **Kept light** (decision 31): nothing runs from skin to skin, and 45° cones on the
+  inside of both end caps give the axle 2.4 mm of bearing per side. Both end caps are
+  solid (decision 35): windows in the -x cap left the lowest edge of each pin block,
+  as printed, in mid-air, which Bambu Studio flags as floating regions. Every
+  overhang is 45° or a short bridge, so the halves print without supports.
 - Octagonal prism: 7.25 mm corner radius (swept circle), 13.4 mm flat-to-flat,
-  13.8 mm long (0.2 mm to each wall), 0.45 mm skin, 1.0 mm end caps with four
-  lightening windows.
+  13.8 mm long (0.2 mm to each wall), 0.45 mm skin, 1.0 mm end caps (the one-piece
+  rotor's have four lightening windows).
 - **Magnets:** two Ø3 x 1 mm N35 discs, both magnetised the same way, at the centre of
   the front and back facets, 3 mm off-centre along the axle (the coil sits under them).
   In the two-piece rotor each sits at the closed end of a low tunnel on the inside of
@@ -83,9 +84,9 @@ closed end; then the halves go together on the pins.*
   of end play, the boss is 0.4-0.6 mm into the groove (the first version
   could slip off its stop).
 - **Axle bore** Ø1.25 mm for a 1.0 mm rod, through both end caps and a 2 mm hub.
-- Mass 0.67 g plastic + 0.11 g magnets; inertia 2.4e-8 kg·m² with the magnets [calc
-  from the CAD]: 8 % less than the one-piece rotor (0.79 g, 2.6e-8), so the flip pulse
-  comes out ~4 % shorter. (The flip pulse scales with the square root of the inertia;
+- Mass 0.75 g plastic + 0.11 g magnets; inertia 2.61e-8 kg·m² with the magnets [calc
+  from the CAD]: 1 % less than the one-piece rotor (0.79 g, 2.63e-8), so the flip pulse
+  is about the same. (The flip pulse scales with the square root of the inertia;
   whether a dot flips at all depends on the coil's torque, not on the inertia.)
 
 ### Frame ("egg crate")
@@ -169,6 +170,10 @@ unattended. One module needs about 18 h of printing and ~220 g of filament.
 travel. Current result: **0.000 mm³ from 10° to 170°**, and 0.31-0.41 mm³ at 0° and
 180°, where the stop boss meets the end of the groove (by design). Re-run it after
 changing any clearance in `params.yaml`.
+
+`python3 cad/check_print.py` slices every print file in `export/` at 0.15 mm layers
+and lists any region that starts in mid-air (Bambu Studio's "floating regions"
+warning). Current result: none. It needs `pip install trimesh shapely networkx rtree`.
 
 The frame is also checked against the parts on the boards: with the edge
 stiffeners lifted, no part on either board touches its frame (the first version sat

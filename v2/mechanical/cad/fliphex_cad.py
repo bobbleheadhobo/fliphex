@@ -125,14 +125,16 @@ def rotor_halves(join=None):
     that shows when the dot is on) and the OFF half (z < 0), split on the
     plane through the axle where the colour changes. Outside it is the same
     rotor as rotor(). Each half prints face-down in any colour, with no pause,
-    and the disc goes into a shallow pocket on the inside of the face skin
-    after printing (a drop of CA glue first), exactly where rotor() puts it.
+    and the disc slides into a low tunnel on the inside of the face skin
+    after printing, exactly where rotor() puts it.
 
     Kept light (inertia sets the pulse width): no posts from skin to skin.
-    The pocket is a short collar on the skin; two pins on small blocks at the
-    -x end cap (one each side of the axle, so the rotor stays balanced) fit
-    sockets in the OFF half; the -x end cap is spokes; and 45-degree cones on
-    the inside of both end caps give the axle 2.4 mm of bearing per side.
+    Two pins on small blocks at the -x end cap (one each side of the axle, so
+    the rotor stays balanced) fit sockets in the OFF half, and 45-degree cones
+    on the inside of both end caps give the axle 2.4 mm of bearing per side.
+    Both end caps are solid: windows in the -x cap would leave the pin
+    blocks' lowest edges, as printed, in mid-air (the slicer's "floating
+    regions").
     Every overhang is 45 degrees or a short bridge, so the halves print
     without supports. Returns (on_half, off_half) in rotor-local coordinates.
 
@@ -149,17 +151,12 @@ def rotor_halves(join=None):
     axle_lock = join == "axle"
     L, n = D["rotor_len"], PX["rotor_sides"]
     t, cap = PX["shell_t"], PX["cap_t"]
-    Rin = PX["rotor_circumradius"] - t / math.cos(math.pi / n)
     body = _hollow_rotor()
     mx = PX["magnet_x"]
     bore_r = (PX["magnet_d"] + PX["magnet_fit"]) / 2
     wall = PX["magnet_tube_wall"]
     inner = D["rotor_flat_to_flat"] / 2 - t
     xc = L / 2 - cap                                   # inner face of each end cap
-    # -x end cap as spokes: four windows between the bearing cone and the rim
-    rw0, rw1 = 3.0, Rin - 0.7
-    for q in range(4):
-        body = body.cut(arc_slot_x(-L / 2 + cap, (rw0 + rw1) / 2, rw1 - rw0, q * 90 + 20, q * 90 + 70, cap + 0.01))
     # bearing cones (45 deg) on the inside of both caps (the axle-lock rings
     # take their place)
     hub_l, hub_r0 = 1.4, 1.2 + 1.4
@@ -215,8 +212,8 @@ def rotor_halves(join=None):
 
 
 def _axle_lock_split(body, xc, inner, cavities, r_own=2.9, clr=0.15, ring_r=1.4, ring_l=1.4, gap=0.2, web=2.0):
-    """Split for join="axle": the ON half gets the middle (r < r_own, the
-    spoke hub) of the -x end cap and a ring around the axle just inside the +x
+    """Split for join="axle": the ON half gets the middle (r < r_own) of
+    the -x end cap and a ring around the axle just inside the +x
     cap; the OFF half the reverse. The other half is cut back by clr around
     each hub, and each ring stops gap short of the cap, so the halves still
     close straight along z. Each ring stands on a web as wide as its 45 deg
@@ -226,10 +223,11 @@ def _axle_lock_split(body, xc, inner, cavities, r_own=2.9, clr=0.15, ring_r=1.4,
     big = 4 * PX["rotor_circumradius"]
     zpos, zneg = _box(-big, big, -big, big, 0, big), _box(-big, big, -big, big, -big, 0)
 
-    def hub(x0, r):
-        return cq.Workplane("YZ", origin=(x0 - 0.01, 0, 0)).circle(r).extrude(L / 2 - xc + 0.02)
+    def hub(x0, r, extra=0.0):
+        return cq.Workplane("YZ", origin=(x0 - 0.01, 0, 0)).circle(r).extrude(L / 2 - xc + 0.02 + extra)
     on = body.intersect(zpos).cut(hub(xc, r_own + clr)).union(body.intersect(hub(-L / 2, r_own)))
-    off = body.intersect(zneg).cut(hub(-L / 2, r_own + clr)).union(body.intersect(hub(xc, r_own)))
+    # the OFF half's pin blocks stand right beside the ON hub: cut them back by gap
+    off = body.intersect(zneg).cut(hub(-L / 2, r_own + clr, gap)).union(body.intersect(hub(xc, r_own)))
     ax_r = (PX["axle_d"] + PX["axle_clear_rotor"]) / 2
     for half, s_, sz in ((0, 1, 1), (1, -1, -1)):      # ON: ring at +x, web up; OFF: ring at -x, web down
         x0 = s_ * (xc - gap) - (ring_l if s_ > 0 else 0)
