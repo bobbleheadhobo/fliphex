@@ -13,6 +13,12 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 | ![pixel section](mechanical/renders/pixel_section.png) | ![module](mechanical/renders/module_iso.png) |
 | **One pixel:** a two-colour octagonal rotor with a 3x1 mm disc magnet in each face, flipped by a $0.03 SMD drum inductor standing on the PCB behind it | **One module:** 256 rotors in a printed egg-crate frame on a factory-assembled coil board |
 
+> **The pixel is being re-chosen ([decision 40](docs/decision-log.md)).** The demo showed the
+> octagon rotor rocks after every flip, with no physical on/off state. Two replacements,
+> a hinged flap and a seated rotor, are ready to print and test in
+> [prototypes/](prototypes/README.md). Don't order the Stage 0 parts until one is picked;
+> the rotor pages below describe the octagon.
+
 > **Status: designed and simulated, not yet built.** Simulations, CAD, PCB, firmware
 > tests and the config checks are done. No hardware exists. Every number that only a
 > prototype can confirm is marked **[measure]** and listed in
@@ -20,6 +26,8 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 > loose-coil rig, exists to settle the physics ones before any board is ordered.
 
 ## Start here
+
+**Now:** print and test the two [prototypes](prototypes/README.md) (parts on hand, no order).
 
 The [roadmap](plan/roadmap.md) is one screen; each stage has one page with what to
 buy, print, assemble and test, in build order:

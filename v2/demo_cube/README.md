@@ -1,5 +1,8 @@
 # Demo: flip a dot with parts on hand
 
+> **Result:** the hand test flipped the rotor, but it rocks after every flip with no physical
+> on/off state. The two designs that replace it are in [../prototypes](../prototypes/README.md).
+
 A one-off demo, separate from the [stage plan](../plan/roadmap.md): it shows the
 principle with what was already on the bench. It uses **5 mm cube magnets**, a
 **5 V relay's coil** (SRD-05VDC-SL-C, opened) as the electromagnet, and **0.7 mm

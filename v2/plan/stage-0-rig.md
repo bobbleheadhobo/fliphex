@@ -1,5 +1,9 @@
 # Stage 0: the loose-coil rig (about $40)
 
+> **On hold ([decision 40](../docs/decision-log.md)):** the pixel is being re-chosen with the
+> [prototypes](../prototypes/README.md). Don't buy or print for Stage 0 yet; this page will be updated
+> for the design that wins.
+
 The first pixels, before any board is bought. Nine rotors sit in a printed 3x3 frame
 over nine CD54 coils in a printed base. Two of the coils have wires soldered to them
 and are driven by a DRV8833 driver module. "Loose-coil" means the coils aren't on a

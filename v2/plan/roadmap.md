@@ -1,5 +1,9 @@
 # Roadmap
 
+> **On hold ([decision 40](../docs/decision-log.md)):** the pixel is being re-chosen with the
+> [prototypes](../prototypes/README.md). Don't buy or print for Stage 0 yet; this page will be updated
+> for the design that wins.
+
 Four stages. Each looks like the final design, and its results go back into
 [`params.yaml`](../params.yaml) before the next one is ordered or printed (the CAD,
 boards and configs regenerate from it). Each stage has one page: buy, print,
