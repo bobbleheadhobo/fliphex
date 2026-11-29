@@ -1,7 +1,7 @@
-Status: in progress
-Checked so far: netlist vs circuit.py on both boards (0 mismatches), DRC re-run on both boards, plane fills, track widths of the coil-current nets, connector pinouts and back labels, firmware bit map (check_bitmap.py passes, 17 host tests pass), LCSC numbers (web search; lcsc.com/jlcpcb.com not reachable directly), pulse-limiter timing, matrix sneak paths and flyback paths, gate-hold impedance, supply/fuse budget.
+Status: done
+Checked so far (run 2 added: CPL rotations and centroids, basic/extended classes, mounting-hole copper, part ratings at 1 mH / 470 / 330 µH, via current, decoupling and bulk, chain timing, diode leakage, hand-soldered coil orientation): netlist vs circuit.py on both boards (0 mismatches), DRC re-run on both boards, plane fills, track widths of the coil-current nets, connector pinouts and back labels, firmware bit map (check_bitmap.py passes, 17 host tests pass), LCSC numbers (web search; lcsc.com/jlcpcb.com not reachable directly), pulse-limiter timing, matrix sneak paths and flyback paths, gate-hold impedance, supply/fuse budget.
 
-# Electronics review (commit afd3f60)
+# Electronics review (commit afd3f60; electronics unchanged at 609a281)
 
 ## Findings (ranked)
 
@@ -47,6 +47,20 @@ Checked so far: netlist vs circuit.py on both boards (0 mismatches), DRC re-run 
 - **Fix:** make pin 1 NC on both headers (`HDR_PINS[1] = "NC_..."`). The "leave J1 pin 1 unconnected" wiring rule then goes away, and a straight 8-way cable is safe.
 - **Cost:** $0; 16x16 THT pads only lose their plane connection, so the router barely changes.
 
+### 7. The 74HC595 is an extended part, but JLC has the SOIC-16 version as a basic part
+- **Severity:** improvement (cost)
+- **Where:** `circuit.py` LCSC["595"] = C5948 (74HC595PW,118 TSSOP-16, extended).
+- **Evidence:** JLCPCB's parts library tags C5947 (Nexperia 74HC595D,118, SOIC-16) as Basic (jlcpcb.com/partdetail/C5947 and its shift-register category page, web search; not checked live). Each extended line costs ~$3 per order, and there are ~5 per order today (coil, 595, 132, buffer).
+- **Fix:** switch the 4x4 to C5947 / `Package_SO:SOIC-16_3.9x9.9mm_P1.27mm` if the 595s still fit (they sit in the cell area at ~15 mm pitch; SOIC is 9.9 x 6 mm vs 5 x 6.4 mm). On the 16x16, only if the re-route for finding 1/2 happens anyway. Re-check the class at order time (JLC moves parts between classes).
+- **Cost:** saves ~$3 per order (~$3-10 over the project); costs a re-layout, so take it only alongside finding 1. Confidence: medium (class from search results).
+
+### 8. Hand-soldered coils (`_no_coils` path) have no way to set their polarity
+- **Severity:** minor
+- **Where:** `plan/stage-1-board.md` §3 step 2 ("all turned the same way (match any marking on the coils)"); README check 2.
+- **Evidence:** A drum coil's field direction depends on which terminal is the winding start. CD54 parts are symmetric two-terminal parts that usually carry no polarity mark, so a coil soldered 180° round gives a dot that SET turns OFF. The factory places from tape and keeps them consistent; by hand it's a coin toss for each of the 16. The firmware has only a display-wide `invert`, no per-dot one. Test 1.9 would show it only after rotors are fitted, and the fix is a re-solder under the frame.
+- **Fix:** add a step before fitting the frame: keep the coils in their tape orientation while placing (the tape pocket orientation is the reference), then power up and `test_pixel` ON each dot with a marked loose disc magnet on the coil; any coil that pushes the magnet the other way gets turned round. 
+- **Cost:** $0, 10 min. Confidence: medium (depends on whether the DMBJ part is marked).
+
 ## Checked and fine
 - Netlist on both PCBs matches `circuit.build()` pad for pad (0 mismatches; only the M3 holes are extra).
 - KiCad DRC (pcbnew WriteDRCReport, KiCad 7.0.11): 0 unconnected, 0 clearance. 4x4: 134 lib_footprint_issues, 6 starved_thermal, 2 silk_edge. 16x16: 199 + 8. Same as the README; all benign (each starved pad also has its own plane via).
@@ -60,3 +74,11 @@ Checked so far: netlist vs circuit.py on both boards (0 mismatches), DRC re-run 
 - J1/J2 pin order matches README and `fliphex.yaml` (GPIO11 DATA, 12 CLK, 10 LATCH, 13 POL, 14 PULSE); back labels per pin, J3 +5V/GND labels and C1's + mark present.
 - LCSC numbers: C2826674 = DMBJ CD54-102M 1 mH 5.5 Ω (rated 150 mA), C8598 B5819W, C20917 AO3400A, C15127 AO3401A, C5948 74HC595PW,118 (extended), C8135 74HC132PW,118, C52140417 MDD 74AHCT1G125GV (alt. C12494 Nexperia), C15849 1 µF 50 V X5R, C23231 68 k, C23182 47 Ω, C22962 220 Ω (0603WAF2200T5E). Extended lines: coil, 595, 132, buffer (4 x $3 fee).
 - `_no_coils` BOM/CPL differ from the full set only by the 16 coil lines.
+- CPL: centroids are footprint origins (L_CD54 origin is the body centre); `fab.py` adds 180 to SOT-23 / SOT-23-5 and 270 to TSSOP, nothing to SOD-123. Published correction tables disagree for SOT-23 (Bouni's kicad-jlcpcb-tools +180, matthewlai's JLCKicadTools -90), so README check 2 (inspect every package in JLC's preview) is the right safeguard; no change. DS at 0 and DR at 180 match their netlist pin order.
+- Basic parts: AO3400A, AO3401A, B5819W, all 0603/0805 passives. Extended: coil, 595 (see 7), 132 (no basic 74HC132 found), buffer. C12494 is the Nexperia 74AHCT1G125GV,125 in SOT-753 (= SOT-23-5), a valid alternative.
+- Mounting holes (4x4: 3, 16x16: 9; 3.2 mm NPTH): the nearest copper is 2.5 mm from centre on B.Cu, so an M3 head (r 2.75 mm) sits on mask over one column bus. Each hole sees one net on the back, and the screw goes into plastic, so even scratched mask can't short two nets.
+- Part ratings at 1 mH (row FET 3.2 A, AO3401A ~55 mΩ: 0.18 V, 0.6 W for 16 ms; IDM 30 A) are comfortable; at 330 µH (8 A, ~3.6 W per pulse) still within IDM and SOT-23 transient limits but adds ~0.3 V to finding 2. B5819W: 0.8-2 A pulses against IFSM 25 A.
+- One 0.3 mm via per FET source: barrel ~0.019 mm² copper, 13x a 0.15 mm track: ~0.2 K/A² per 16 ms pulse (+2 K at 3.2 A, +14 K at 8 A).
+- Decoupling: 100 nF at every chip, 10 µF x2-5 plus CL2 at the logic, 1000 µF 10 V bulk on 5 V: adequate with the supply carrying the pulse.
+- Chain timing: DATA reaches the next 595 ~20 ns (typ) after the CLK edge it's sampled on (Q7S tpd + 2 buffers vs 1 buffer); HC595 hold 3 ns. Each module re-times, so no accumulation over 15 modules.
+- Reverse leakage of the B5819W (tens of µA at 5 V, 25 °C) into unselected coils is far below any flip current.
