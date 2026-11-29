@@ -31,7 +31,7 @@ snapshots; the totals are in [cost-model.md](cost-model.md).
 | 10 | **Inline fuse holder + 5 A fuses** (blade or 5 x 20 mm) | 1 + 5 | auto parts store / Amazon | 3 | a 10 A supply keeps pushing current into a short; the fuse stops it |
 | 11 | 1000 µF 10-16 V electrolytic | 2 | any | 1 | across the driver's supply |
 | 12 | resistors 100 k + 47 k | 1 each | any kit | - | the ESP32's supply monitor |
-| 13 | thin CA glue (super glue) | 1 | any | 3 | magnets, rotor halves, the unwired coils |
+| 13 | thin CA glue (super glue) | 1 | any | 3 | the unwired coils (and optionally the magnets and rotor halves) |
 | | Dupont jumpers, **M3 x 6 screws** (3), digital calipers | | probably owned (calipers ~$15) | | the coil's height sets the frame height later (R1) |
 
 LCSC charges ~$8-20 shipping, and US duties may be billed on arrival. The same coils
@@ -46,7 +46,7 @@ halves: [mechanical/README.md](../mechanical/README.md#printing-on-the-p2s).
 1. `fit_coupon.3mf` (15 min), for tests 0.1-0.3 below.
 2. `plate_halves_on_3x3_test.3mf` in your "on" colour (e.g. white) and
    `plate_halves_off_3x3_test.3mf` in your "off" colour (e.g. black). ~20 min each, no
-   pauses. Then put the magnets in and glue the halves together.
+   pauses. Then slide the magnets in and put the halves together.
 3. `plate_halves_on_3x3_test_2x1mm.3mf` and `plate_halves_off_3x3_test_2x1mm.3mf`: the
    same rotors for the 2x1 discs (test R10).
 4. `frame_test_block_3x3.3mf` (black) and `coil_base_test_block_3x3.3mf`.
@@ -62,9 +62,9 @@ with the magnets dropped in at two print pauses.
 |---|---|---|
 | 0.1 axle in rotor | the coupon's two upright fins have sideways holes from +0.05 mm (1 notch) to +0.35 mm (7 notches), printed like the real bores. Push a 1 mm rod through each hole in the thick fin | pick the hole where the rod falls through freely → `axle_clear_rotor` |
 | 0.2 axle in wall | the same in the thin fin | slides in with light friction → `axle_clear_wall` |
-| 0.3 magnet pocket | drop a 3x1 disc into a half's pocket (before gluing) and into the coupon's magnet row | sits flat against the skin without forcing → `magnet_fit` |
+| 0.3 magnet tunnel | slide a 3x1 disc along a half's tunnel to its closed end, and drop one into the coupon's magnet row | slides without forcing, sits flat at the closed end, and can't be lifted out → `magnet_fit` |
 | 0.4 halves fit | press an OFF half onto an ON half without glue | the pins go in with light pressure, the colour line is even all round, and the halves don't rock → `pin_fit` |
-| 0.5 magnets | before the glue sets: a loose disc held marked face down over each half's split face. After gluing: the same disc at each rotor's ON face, then its OFF face | ON halves pull it, OFF halves push it; every glued rotor has one face that attracts and one that repels, the same way round on all 9. A wrong one: pull the halves apart and turn the disc |
+| 0.5 magnets | a loose disc held marked face down over each half's split face; then, after assembly, the same disc at each rotor's ON face and its OFF face | ON halves pull it, OFF halves push it; every glued rotor has one face that attracts and one that repels, the same way round on all 9. A wrong one: pull the halves apart and turn the disc |
 | 0.6 free spin | thread the rotors into the 3x3 frame on a rod, no coils. Flick each one, then push it to the left (away from its stop wall) and flick again | every rotor swings stop to stop and settles at a stop in both positions (the stop boss stays in its groove) |
 
 If 0.1-0.3 change a clearance, send the numbers: the rotors and frame are regenerated

@@ -21,7 +21,7 @@ From `mechanical/export/` (about 18 h on the P2S in total):
 - `frame_module_16x16.3mf` (black, ~4 h).
 - `plate_halves_on_16x8_half_module.3mf` ×2 in the "on" colour and
   `plate_halves_off_16x8_half_module.3mf` ×2 in the "off" colour (~3.5 h each). Then the
-  magnets and glue ([mechanical/README.md](../mechanical/README.md#printing-on-the-p2s)).
+  magnets and halves ([mechanical/README.md](../mechanical/README.md#printing-on-the-p2s)).
 
 ## 3. Assemble
 

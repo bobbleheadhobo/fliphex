@@ -56,8 +56,10 @@ def write_3mf(path, objects, plate_center=(128.0, 128.0), title="fliphex"):
             '<Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>'
             '</Relationships>')
     settings = '<?xml version="1.0" encoding="UTF-8"?>\n<config>' + "".join(cfg) + "</config>"
+    # a fixed timestamp inside the zip: an unchanged part writes an identical file
+    def entry(name):
+        return zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("[Content_Types].xml", ct)
-        z.writestr("_rels/.rels", rels)
-        z.writestr("3D/3dmodel.model", model)
-        z.writestr("Metadata/model_settings.config", settings)
+        for name, data in (("[Content_Types].xml", ct), ("_rels/.rels", rels),
+                           ("3D/3dmodel.model", model), ("Metadata/model_settings.config", settings)):
+            z.writestr(entry(name), data, compress_type=zipfile.ZIP_DEFLATED)

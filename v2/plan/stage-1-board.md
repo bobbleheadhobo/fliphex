@@ -53,7 +53,7 @@ From `mechanical/export/`, regenerated with Stage 0's numbers:
 
 1. `frame_density_block_4x4.3mf` (black).
 2. `plate_halves_on_4x4_block.3mf` and `plate_halves_off_4x4_block.3mf`, then magnets and
-   glue as for the rig.
+   halves as for the rig.
 
 If Stage 0 left the gap or the magnet size open, `python3 mechanical/cad/build.py
 --extras` also makes 4x4 frames at gaps 0.4 and 0.8 mm and 4x4 plates for the 2x1

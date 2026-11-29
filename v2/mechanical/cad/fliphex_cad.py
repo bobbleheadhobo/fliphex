@@ -141,9 +141,8 @@ def rotor_halves():
     body = _hollow_rotor()
     mx = PX["magnet_x"]
     bore_r = (PX["magnet_d"] + PX["magnet_fit"]) / 2
-    coll_r = bore_r + PX["magnet_tube_wall"]
+    wall = PX["magnet_tube_wall"]
     inner = D["rotor_flat_to_flat"] / 2 - t
-    depth = PX["magnet_l"] + 0.3                      # pocket depth from the skin
     xc = L / 2 - cap                                   # inner face of each end cap
     # -x end cap as spokes: four windows between the bearing cone and the rim
     rw0, rw1 = 3.0, Rin - 0.7
@@ -154,12 +153,29 @@ def rotor_halves():
     for s_ in (1, -1):
         cone = cq.Solid.makeCone(hub_r0, 1.2, hub_l, pnt=cq.Vector(s_ * xc, 0, 0), dir=cq.Vector(-s_, 0, 0))
         body = body.union(cq.Workplane("XY").add(cone))
-    # magnet pocket collars on the inside of each face skin
+    # magnet tunnels on the inside of each face skin (decision 33): the magnet
+    # slides in along the axle from the open end (toward the rotor's middle)
+    # to the closed end, right over the coil. The roof holds it against the
+    # skin and the walls hold it sideways, so it needs no glue; on the coil
+    # side the core's pull keeps it centred.
+    cube = PX.get("magnet_shape", "disc") == "cube"
+    hw = bore_r                                        # half-width of the slot
+    gap = PX["magnet_l"] + 0.1                         # slot height
+    roof, entry = PX.get("tunnel_roof_t", 0.6), PX.get("tunnel_entry", 0.5)
+    x_in = mx - bore_r - entry                         # open end
     for s_ in (1, -1):
-        col = cq.Workplane("XY").center(mx, 0).circle(coll_r).extrude(depth).translate((0, 0, s_ * inner - (depth if s_ > 0 else 0)))
-        body = body.union(col)
-        body = body.cut(cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(depth + 0.01)
-                        .translate((0, 0, s_ * inner - (depth + 0.01 if s_ > 0 else 0))))
+        z_skin = s_ * inner
+        zlo, zhi = sorted((z_skin, z_skin - s_ * (gap + roof)))
+        body_t = _box(x_in, mx, -hw - wall, hw + wall, zlo, zhi)
+        cav_lo, cav_hi = sorted((z_skin, z_skin - s_ * gap))
+        cav = _box(x_in - 0.01, mx, -hw, hw, cav_lo, cav_hi)
+        if cube:                                       # square closed end
+            body_t = body_t.union(_box(mx, mx + bore_r + wall, -hw - wall, hw + wall, zlo, zhi))
+            cav = cav.union(_box(mx, mx + bore_r, -hw, hw, cav_lo, cav_hi))
+        else:                                          # round closed end, like the disc
+            body_t = body_t.union(cq.Workplane("XY").center(mx, 0).circle(bore_r + wall).extrude(zhi - zlo).translate((0, 0, zlo)))
+            cav = cav.union(cq.Workplane("XY").center(mx, 0).circle(bore_r).extrude(cav_hi - cav_lo).translate((0, 0, cav_lo)))
+        body = body.union(body_t).cut(cav)
     # pin blocks on the -x cap: a 45-degree wedge on each side of the axle, in both halves
     py = PX["pin_y"]
     bw, bd = 2.8, 2.6                                  # block width (y), depth at the cap (z)

@@ -9,7 +9,7 @@ the pictures in `renders/`.
 
 *Section through one pixel at the magnet plane. The octagonal rotor (white = ON
 face, front at left) sits at its 10° rest angle, with a 3x1 mm disc magnet in a
-pocket at each face. The CD54 coil stands on the PCB 0.6 mm behind the rotor's swept
+pocket at each face (a slide-in tunnel in the two-piece rotor). The CD54 coil stands on the PCB 0.6 mm behind the rotor's swept
 circle. The dark column wall carries the axle and the stop boss.*
 
 ## The parts
@@ -31,12 +31,12 @@ gap), 0.6 / 1.4 mm shims, and STL / STEP copies of the single parts.
 
 ### Rotor
 
-![the two rotor halves on the bench, magnets about to drop in](renders/rotor_halves.png)
+![the two rotor halves on the bench, each magnet at its tunnel entrance](renders/rotor_halves.png)
 
 *The two-piece rotor, split faces up: the ON-face half (white, with the two pins)
-and the OFF-face half (black, with the two sockets). Each disc drops into the
-shallow pocket on the inside of its face; then the halves are glued together on the
-pins.*
+and the OFF-face half (black, with the two sockets). Each disc lies at the open end
+of the low tunnel on the inside of its face and slides in under the roof to the
+closed end; then the halves go together on the pins.*
 
 - **Two halves** (decision 30): the rotor splits on the plane through the axle, along
   the side edge where the colour changes, so the seam hides in the colour line. Each
@@ -55,10 +55,11 @@ pins.*
   lightening windows.
 - **Magnets:** two Ø3 x 1 mm N35 discs, both magnetised the same way, at the centre of
   the front and back facets, 3 mm off-centre along the axle (the coil sits under them).
-  In the two-piece rotor each half has a shallow pocket (a 1.3 mm collar) on the
-  inside of its face skin; the disc goes in after printing and sits against the skin,
-  in the same place as in the one-piece rotor, so the physics and the boards don't
-  change.
+  In the two-piece rotor each sits at the closed end of a low tunnel on the inside of
+  its face skin (decision 33): it slides in after printing, the roof (0.6 mm) holds it
+  against the skin and the walls hold it sideways, so it needs no glue, in the same
+  place as in the one-piece rotor (the physics and the boards don't change). On the
+  coil side the core's pull also keeps it centred at the closed end.
 - **Stop groove** in the +x end cap (0.6 mm deep): an arc that lets the rotor turn from
   10° to 170° around a 0.8 mm boss on the wall. Wherever the rotor sits in its 0.4 mm
   of end play, the boss is 0.4-0.6 mm into the groove (the first version
@@ -107,15 +108,18 @@ Settings that matter (Bambu Studio, 0.4 mm nozzle). Everything else is the defau
 
 1. Keep the discs as one long stack in a drinking straw so every disc faces the same
    way, and mark the top face of the stack.
-2. Lay the halves split face up. **ON halves:** a small drop of thin CA glue in the
-   pocket, then a disc **marked face down**; press it flat with a toothpick.
-   **OFF halves:** glue, then a disc **marked face up**. (The two halves face opposite
-   ways on the bench, so this puts both discs the same way round in the rotor.)
-3. Check every half before the glue sets: a loose disc held marked face down over the
-   split face is **pulled** by every ON half and **pushed** by every OFF half.
-4. A drop of glue on each socket, press an OFF half onto an ON half (pins into
-   sockets, the colour line even all round), and let it set. A dry-fitted rotor can
-   also run without glue for the first tests.
+2. Lay the halves split face up. Each has a low tunnel on the inside of its face,
+   open toward the middle of the rotor. **ON halves:** lay a disc **marked face down**
+   at the open end and push it with a toothpick along the tunnel until it stops at
+   the closed end. **OFF halves:** the same with the disc **marked face up**. (The two
+   halves face opposite ways on the bench, so this puts both discs the same way round
+   in the rotor.) The roof holds the disc against the face and the walls hold it
+   sideways, so it needs no glue; a drop of thin CA glue first is optional.
+3. Check every half: a loose disc held marked face down over the split face is
+   **pulled** by every ON half and **pushed** by every OFF half.
+4. A drop of glue on each socket, then press an OFF half onto an ON half (pins into
+   sockets, the colour line even all round). The two magnets should pull the halves
+   together; if they push apart, one disc is the wrong way round.
 
 **One-piece fallback** (`plate_rotors_3x3_test.3mf`, only if the halves give trouble):
 each rotor is one object with a white part (filament 1) and a black part (filament 2),

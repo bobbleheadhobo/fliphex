@@ -68,14 +68,14 @@ GLYPH = {"F": ["11111", "10000", "11110", "10000", "10000"], "X": ["10001", "010
 def main(which):
     a = assets()
     if "halves" in which:
-        # the two-piece rotor on the bench, split faces up, magnets about to drop in
+        # the two-piece rotor on the bench, split faces up, each magnet lying at its tunnel entrance
         on, off = F.rotor_halves()
         on_up = on.rotate((0, 0, 0), (1, 0, 0), 180)
-        h_on, h_off = stl(on_up, "half_on_up_v2"), stl(off, "half_off_up_v2")
+        h_on, h_off = stl(on_up, "half_on_up_v3"), stl(off, "half_off_up_v3")
         mx = PX["magnet_x"]
         it = [dict(stl=h_on, color=WHITE, pos=[-8.5, 0, 0]),
               dict(stl=h_off, color=BLACK, pos=[8.5, 0, 0]),
-              dict(stl=a["mag"], color="#9aa0a6", metal=0.6, instances=[[-8.5 + mx, 0, -3.6, 0, 0, 0], [8.5 + mx, 0, -3.6, 0, 0, 0]])]
+              dict(stl=a["mag"], color="#9aa0a6", metal=0.6, instances=[[-8.5 + mx - 4.2, 0, -6.25, 0, 0, 0], [8.5 + mx - 4.2, 0, -6.25, 0, 0, 0]])]
         render("rotor_halves", dict(width=1400, height=900, camera=dict(pos=[10, -48, 42], target=[0, 0, -2], fov=30),
                                     items=it, shadowSize=50))
     if "pixel" in which:
