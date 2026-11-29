@@ -14,7 +14,7 @@ circle. The dark column wall carries the axle and the stop boss.*
 
 ## The parts
 
-`python3 cad/build.py` writes what a build needs (24 files). `--extras` adds the
+`python3 cad/build.py` writes what a build needs (26 files). `--extras` adds the
 variants a test result may call for: one-piece rotors at every size, 4x4 plates for
 the 2x1 discs, 4x4 frames at gaps 0.4 / 0.8 mm (on a board the frame's height sets the
 gap), 0.6 / 1.4 mm shims, and STL / STEP copies of the single parts.
