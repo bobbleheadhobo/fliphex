@@ -10,6 +10,7 @@ STLs and an assembled rotor STEP).
 import json
 import math
 import os
+import re
 import sys
 from contextlib import contextmanager
 
@@ -37,7 +38,11 @@ def stl(shape, name):
 
 
 def step(shape, name):
-    cq.exporters.export(shape, os.path.join(OUT, name + ".step"))
+    p = os.path.join(OUT, name + ".step")
+    cq.exporters.export(shape, p)
+    # a fixed header time, so an unchanged part rebuilds to an identical file (as the 3MFs)
+    txt = re.sub(r"(FILE_NAME\('[^']*',)'[^']*'", r"\1'2026-01-01T00:00:00'", open(p).read(), count=1)
+    open(p, "w").write(txt)
 
 
 def to_bed(v):
