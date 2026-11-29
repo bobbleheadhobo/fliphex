@@ -1,5 +1,5 @@
-Status: in progress
-Checked so far: host unit tests (ASan/UBSan), check_bitmap.py, `esphome config` on all 5 top-level YAMLs, a host-platform ESPHome build and run of fliphex_common.yaml + the component (4x4 layout) with the GPIO trace decoded back into coils, engine/encoder/calibration/display code paths, rig YAML, pins vs docs, stage pages vs entity names. ESP32 compile not possible here (dl.espressif.com blocked by the proxy).
+Status: done
+Checked so far (second reviewer continued from here; see the end of this line): host unit tests (ASan/UBSan), check_bitmap.py, `esphome config` on all 5 top-level YAMLs, a host-platform ESPHome build and run of fliphex_common.yaml + the component (4x4 layout) with the GPIO trace decoded back into coils, engine/encoder/calibration/display code paths, rig YAML, pins vs docs, stage pages vs entity names. ESP32 compile not possible here (dl.espressif.com blocked by the proxy, re-checked: still 403). Second reviewer: re-ran host tests (17/17), engine-task timing on ESP32 (1 kHz tick, vTaskDelay/busy-wait split, mutex hold times), scenes on 4x4 and 16x16 (rendered on the host), per-coil flip rates of the Stage 1 heating test (host sim), Quiet mode vs Coils per pulse, rig scripts (heat, sweep, crosstalk), crash/reset mid-pulse, preferences size, stage 1-3 test tables vs the firmware.
 
 # Firmware review (commit afd3f60)
 
@@ -56,14 +56,14 @@ Ranked, most serious first.
 
 ## 8. Coil duty cycle is bounded only by a fixed 150 ms cooldown
 - **Severity:** minor
-- **Where:** `fhx_engine.h:36`, `fhx_engine.cpp:260`
+- **Where:** `fhx_engine.h:36`, `fhx_engine.cpp:125`
 - **Evidence:** a dot can be re-pulsed every 150 ms, so the worst duty is w/(w+150 ms): 9.6 % at 16 ms, 21 % at 40 ms (the Pulse width maximum), 29 % at 60 ms (test_pixel maximum). The heat tests run at 6.4 % (R11, 4 flips/s) and scene `life` (600 ms frames, 1.8). An HA automation toggling `set_pixel`/`test_pixel` can hold a coil at 2-4x the tested heating; with 330 µH (8 W while on) that is the case R11 is meant to rule out.
 - **Fix:** cooldown = max(150 ms, 15 x that pulse's width) -> duty <= 6.25 %, the tested R11 condition (one line in build_batch, plus a test).
 - **Cost:** 2 lines + test.
 
 ## 9. Firmware's 60 ms ceiling sits at or above the hardware limiter
 - **Severity:** minor
-- **Where:** `fhx_calibration.h:225` (`max_us = 60000`), `fliphex_display.cpp:293`
+- **Where:** `fhx_calibration.h:23` (`max_us = 60000`), `fliphex_display.cpp:293`
 - **Evidence:** limiter = 1 µF (X5R; circuit.py itself notes ~30 % less at bias) x 68 k into a 74HC132 Schmitt input: ~62-65 ms nominal, ~45 ms with the derating, and VT- spread moves it further. `test_pixel` and trims up to 250 % can ask for 60 ms, so the hardware may silently cut a requested pulse, and the safety net no longer sits clearly above firmware. (circuit.py's c1u comment still points at "test 2.2"; the limiter test is now 1.10 and doesn't measure the time.)
 - **Fix:** `max_us = 40000` (= the HA number's maximum).
 - **Cost:** 1 line.
@@ -81,6 +81,20 @@ Ranked, most serious first.
 - **Evidence:** 2.5 reads an "ESP32 uptime sensor": none is defined. 2.3 counts flips "from the HA flips sensor": only "Flips per minute" exists, no total. README example uses `text: "LAUNDRY"`; the variable is `message`. README "C6 relies on its higher task priority": the engine's priority 5 is below Wi-Fi (23) and lwIP (18); it is only above the ESPHome loop (1). On the S3 the engine shares core 1 with ESPHome's loopTask (esp32/core.cpp pins it there); fine because of priority, but not "away from" the loop.
 - **Fix:** add `- platform: uptime` and a "Flips total" template sensor (`stats().flips`); fix the example and the C6 sentence.
 - **Cost:** ~8 lines.
+
+## 11a. Stage 1 heating test 1.8 cannot fail: scene `life` on a 4x4 barely pulses a coil
+- **Severity:** minor (a test that passes for any coil; R11 on the rig still covers the coil itself)
+- **Where:** stage-1-board.md test 1.8 ("5 min of scene `life`")
+- **Evidence:** host run of the real Player + Engine + `life` on one 4x4 module for 300 s (FakeBus, 4 coils per pulse): the busiest coil got 99 pulses = 0.33 /s (mean 0.28 /s); `checker` gives the same 0.33 /s. R11 runs 4 /s. At 16 ms that is ~0.5 % duty vs 6.4 %, so the board's ΔT is ~12x smaller than the R11 condition and 1.8 passes whatever the coil or the copper does. (16x16 `life`: 0.45 /s max.) Confidence high.
+- **Fix:** run 1.8 as R11 does: 1200 flips of one dot at 4 /s. With finding 5's `sweep_pixel` give it a `gap_ms` argument (250 - ms) and use count 600; or a `heat_pixel` script. Pick the dot in the middle of the board (worst neighbour heating).
+- **Cost:** 1 extra argument + one table line.
+
+## 11b. Clock (the start scene) is unreadable on one 16x16 module and on the 4x4
+- **Severity:** minor (Stage 2 test 2.2 "clock correct" can't pass)
+- **Where:** `fhx_scenes.cpp` Clock::render (:185-195), `fliphex_common.yaml:113` (`scene: clock` for every config)
+- **Evidence:** rendered on the host: "12:34" is 30 px wide at scale 1 (`text_width` = 6 px/char), centred at x = -6 on a 16-wide module, so it shows "2:3" cut at both edges; on the 4x4 it is a 2-px fragment that flips every minute while the owner is testing.
+- **Fix:** when the scale-1 text is wider than the display and h >= 15, draw HH on rows 0-6 and MM on rows 8-14 (12 px each, centred: fits 16x16). Make the start scene a substitution and set `all_off` in fliphex_block4x4.yaml.
+- **Cost:** ~6 lines C++, 2 lines YAML.
 
 ## 12. Rig: sweep can report a false miss; Parallel channels resets to off
 - **Severity:** minor
@@ -101,6 +115,8 @@ Ranked, most serious first.
 - `show_bitmap` takes any width/height from HA: a large value allocates `w*h/8` bytes and aborts (reboots) on the ESP32 (the host run allocated 112 MB for 30000x30000). Clamp to the layout size (`fliphex_display.cpp:228`). 1 line.
 - `test_pixel` says it "bypasses trims" but keeps the module trim (`fliphex_display.cpp:307-310`); after calibration step 4 the tested widths are scaled. Set the module trim to 100 for the pulse too. 2 lines.
 - `engine_->resync()`/`set_scene()` in setup run without the mutex after the engine task was created (`:108-114`); moving the task creation to the end of setup removes the race. 1 line.
+- Quiet mode is cancelled by touching **Coils per pulse**: `set_runtime_parallel` (`fliphex_display.cpp:296-300`) writes `max_parallel` straight to the engine, so the 1-coil limit is gone while the switch still shows on. Keep a `quiet_` flag and apply `quiet_ ? 1 : max_parallel_`. 2 lines.
+- Test 1.7's "Supply minimum (1 s)" samples every 50 ms, a 16 ms pulse is caught with ~1/3 chance per sample, so one all_on/all_off switch on the 4x4 (4 pulses, ~75 ms) often shows no dip. Say "toggle at least 5 times, take the lowest" in 1.7 (or sample during pulses from the engine). Doc line.
 - Rig (accepted risk, worth one sentence in R11): the pulse ends only when the loop task leaves its busy-wait (`rig_common.yaml:91-106`) and there is no hardware limiter; a hang inside it would leave the coil on until the 5 s task watchdog (330 µH in parallel mode: ~8 W for 5 s).
 
 ## 16. Simplification: give test_pixel its own width instead of swapping the global one
@@ -129,3 +145,7 @@ Ranked, most serious first.
 - Rotated modules: `layout_roundtrip` test covers rotation 2; `wall_xy`/`locate` consistent.
 - Rig entity names match stage-0 tests R2-R11; Stage 1 names (Supply minimum (1 s), Coils per pulse, Limiter test (PULSE high 2 s), Resync all dots) match.
 - ESPHome's IDF NVS partition is 0x70000, enough for the 16 KB calibration blob.
+- (second reviewer) Engine task timing on ESP32: ESPHome sets CONFIG_FREERTOS_HZ=1000; `vTaskDelay(wait/1000 - 1)` can only wake early, never late by design, and the last < 2 ms is `esp_rom_delay_us`; `tick()` never returns 0 repeatedly; the task always sleeps between pulses, so the idle task runs. Player renders only when the engine is idle, so a scene render never holds the mutex during a pulse; `commit()` uses the lookup table (`locate` O(1)) and is short.
+- (second reviewer) Crash or reset mid-pulse: panic/TWDT/esp_restart reset the GPIO matrix, the pins float, the 10 k pull-down drops PULSE; the panic handler's few hundred ms of backtrace before reset is capped by the board limiter; on the rig (no limiter) the coil sees < 1 s, harmless. Bitmap get/set are bounds-checked, so `set_pixel`/`test_pixel` with bad x/y do nothing.
+- (second reviewer) Rig heat script: 4 flips/s for 1200 flips, the delay subtracts the pulse width, alternating direction; R2's minimum is sampled inside the pulse loop (`sample()` x 3.128, as the sensor filter). Rig number range 1-60 ms covers R3-R5.
+- (second reviewer) Calibration blob: 16 KB fixed buffer on the heap (fine on S3 and C6), per-pixel trims clamped 10-250 %, CRC-checked, dimension-checked per module (so finding 3's one-line fix works). Scene names in the Scene select all exist in `make_scene` (plus lambda/manual).
