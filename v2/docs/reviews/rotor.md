@@ -1,12 +1,14 @@
-Status: in progress
+Status: done
 
 (Written in the reviewer's worktree: the sandbox would not let this agent write to /home/user/fliphex/v2/docs/reviews/rotor.md in the main checkout.)
 
-Checked so far: ran check_fit.py (passes) and check_print.py (all 24 files pass) at afd3f60; sliced both rotor halves (pins and axle-lock) with PrusaSlicer 2.7.2 set to Bambu Studio's P2S defaults (classic walls, thick bridges off, bridge flow 1.0, 0.2 mm first layer, 0.15 mm layers, elephant-foot compensation 0.15; checked against Bambu Studio's own profile files) and compared every layer's toolpaths with the CAD; worked out inertia and balance from the CAD. Still to do: stop-groove step, rod threading.
+Checked so far: ran check_fit.py (passes) and check_print.py (all 24 files pass) at afd3f60; sliced both rotor halves (pins and axle-lock) with PrusaSlicer 2.7.2 set to Bambu Studio's P2S defaults (classic walls, thick bridges off, bridge flow 1.0, 0.2 mm first layer, 0.15 mm layers, elephant-foot compensation 0.15; checked against Bambu Studio's own profile files) and compared every layer's toolpaths with the CAD; worked out inertia and balance from the CAD. Second run (at 609a281): sectioned the exported halves at the slicer's layer midpoints (0.2 first layer, 0.15 layers) around the axle bore; worked the stop groove's path across the colour line and its clearance budget; worked the threading procedure (Stage 0 step 4, Stage 2 step 5) against the geometry. Nothing left to check.
 
 # Rotor review (print and assembly)
 
-## Findings (ranked)
+## Findings (numbered in the order found; by priority: 1, 6, 3, 5, 8, 2, 4, 7)
+
+Gap in the checkers: check_print.py tests mesh closure and mid-air islands only, and check_fit.py tests rotor-frame interference at nominal size. Neither checks a clearance as sliced: the tunnel height, the split bore, the groove floor and the pin cores. That is how findings 1, 2, 4 and 6 got past them. A layer-midpoint section test, like the one used for finding 6, would catch all four.
 
 ### 1. The 3x1 disc will not slide into its tunnel: the slot prints about 0.95 mm tall for a 1.0 mm disc
 - **Severity:** blocker (Stage 0 rotor plates)
@@ -43,6 +45,27 @@ Checked so far: ran check_fit.py (passes) and check_print.py (all 24 files pass)
 - **Fix:** keep one marked reference disc for the whole project (in a printed holder). Line every new stack up to it before marking. Do the step 3 check with the reference only. Optionally, use the reference under the skin to drag each disc into its tunnel; the disc then takes the reference's orientation.
 - **Cost:** wording.
 
+### 6. Pins rotor: the split axle bore slices to about 1.03 mm for a 1.0 mm rod, not 1.25 mm
+- **Severity:** major (pins halves bind on the rod; Stage 0 test 0.6 fails and the plates are reprinted)
+- **Where:** `axle_clear_rotor: 0.25`; `_cut_axle_and_stop` bore, split by `_split` (`rotor_join: pins` only)
+- **Evidence:** I sectioned `export/rotor_half_off.stl` (and the ON half) at the slicer's layer midpoints. Each half is 6.698 mm tall to the split, so its last printed layer ends at 6.65 (the next layer's midpoint, 6.725, is above the part). From the split face down, the half-groove's layers are 1.225, 1.124, 0.92 and 0.50 mm wide, with a floor 0.60 mm down. When the two halves close, the stair corners sit 0.514 mm from the rod's centre at best, so the radial clearance is 0.014 mm, against the 0.125 drawn. Perimeters round off those 0.15 mm steps and slots print undersize, so in practice this is a press fit. The axle-lock halves aren't affected: each of their bores is a whole circle in one half, like coupon fin A. Confidence: high on the geometry, medium on how tight it prints.
+- **Fix:** cut the pins-variant bore at Ø1.45 (a separate `axle_clear_split: 0.45`, used only when the bore is split). The same layer calculation then gives 0.155 mm minimum radial clearance at the stair corners. Add a split-bore pair to the coupon (see 3).
+- **Cost:** one parameter and a line in `_cut_axle_and_stop`; rebuild.
+
+### 7. Threading: each rotor's -x end hangs 0.4-0.9 mm below the rod line, and the rod meets a flat end cap
+- **Severity:** minor (time and frustration: 9 rotors in Stage 0, 256 per module in Stage 2)
+- **Where:** Stage 0 step 4, Stage 2 step 5 ("thread a 240 mm rod from the left"); bore ends in `_cut_axle_and_stop`
+- **Evidence:** Before the rod goes in, the only thing holding a rotor is the boss at its +x end. The frame lies flat, so the rotor drops until the boss meets the groove's inner wall (3.925 mm). That leaves the rotor's axis 0.175 mm low at +x. Its -x end tilts down until the +x cap's upper edge meets the top of the +x wall (wall front at z = 3). That allows 0.2-0.4 mm of gap over a ~7.4 mm lever, so 1.5-3°, or 0.37-0.75 mm at the -x bore, plus the 0.175 mm. A rod coming from the left only enters a plain Ø1.25 bore if it's within 0.125 mm of centre. So every rotor has to be lifted by hand as the rod reaches it. Confidence: medium (worked by hand, not modelled).
+- **Fix:** put a 45° countersink, Ø2.6 at the face, on the outer face of both end caps. It prints, as half-cones on the split face for pins rotors, and its upper half is a 45° overhang. The rod tip then lifts the rotor by itself for offsets up to ~0.8 mm. Add to the steps: "if the rod stops, lift the rotor's left end with a fingertip".
+- **Cost:** about 4 CAD lines; +0 g.
+
+### 8. The stop boss crosses the colour seam mid-flip, where its clearance is used up
+- **Severity:** minor (a rub or a stalled flip on some rotors)
+- **Where:** stop groove (`stop_groove_w: 1.35`, `stop_boss_d: 1.0`); the frame's boss tip
+- **Evidence:** The groove spans rotor-local angles 93.8°-266.2°, and the split plane sits at 0°/180°. So every flip carries the boss across the seam at θ = 90°, its fastest point, with no detent there to finish the flip if it slows. Radially, the boss has 0.175 mm a side. The rotor can shift ±0.125 mm on the rod (±0.15 after fix 6), the rod moves ±0.05 mm in the wall hole, and the pins let the halves sit ±0.075 mm apart along the seam (±0.15 at `pin_fit 0.30`). So at the seam the groove wall can step into the boss's path. Axially, once the floor prints (fix 2), the boss's flat tip rides on two floors whose x positions differ by the halves' mismatch. A square-edged tip against a square step has no ramp. No boss position avoids the seam while the rotor goes into the frame face-first.
+- **Fix:** `stop_groove_w: 1.60` (0.3 mm a side; the rim, the notch and the axle-lock hub cut still clear, and the stop angles don't change because they come from `stop_boss_d`), plus a 0.25 mm × 45° chamfer on the boss tip in `frame()`, so a step becomes a ramp.
+- **Cost:** a parameter and one chamfer; rotors and frame rebuild.
+
 ## Checked and fine
 - check_fit.py: 0 mm³ from 10° to 170°; contact only at the stops.
 - check_print.py: no open edges, no mid-air islands in any of the 24 exports.
@@ -52,3 +75,7 @@ Checked so far: ran check_fit.py (passes) and check_print.py (all 24 files pass)
 - The space in front of each tunnel mouth (5.2 mm of flat floor, both halves, both joins) is enough for a 3 mm disc.
 - Inertia: the skin is 55 % of the plastic's inertia, the end caps 39 % and everything else 6 %. Thinning the -x cap to two lines (0.84 mm) would cut the total by about 2.7 % (1.3 % on the pulse). Not worth it.
 - Balance: the centre of mass sits 0.05 mm from the axle with the magnets in, so gravity's torque is 0.4 µN·m against a 67 µN·m detent.
+- Assembly orientation: "white face forward" (θ = +10°) puts the entry notch straight back at the boss, so pushing the rotor back seats the boss in the groove. That's consistent with the CAD.
+- The rotor doesn't touch the coil while it sits on the boss before the rod goes in: its lowest point is ~0.6 mm above the coil top.
+- Axle-lock bores (hub tab and ring) are whole horizontal circles, so the coupon's fin A sizes them.
+- End play: the 13.8 mm rotor in a 14.2 mm cell, with the boss 0.4-0.6 mm into the groove at either end; this is unchanged by fixes 2 and 8.
