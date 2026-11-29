@@ -44,7 +44,7 @@ coil:
   gap: 0.6               # rotor sweep circle to coil top             [sim; measure 0.4-1.2]
   dcr_ohm: 5.5           # [part listing]
   turns_est: 268         # estimated from DCR + window (research/sim/drum.py) [assumed]
-  # Stage-1 decision: the sim needs ~1.25 A x 268 turns (~335 ampere-turns) to flip a dot AGAINST
+  # Stage 0 decision (the rig): the sim needs ~1.25 A x 268 turns (~335 ampere-turns) to flip a dot AGAINST
   # all 8 neighbours. At 5 V that needs a lower-inductance CD54 (470 uH ~1.5 A, 330 uH ~2 A).
   # Test 1 mH / 470 uH / 330 uH in the 3x3 block and keep the highest value that passes.
 

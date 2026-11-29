@@ -62,7 +62,7 @@ below as context, not requirements.
   19–22 mm spacing, built as tiles that butt together.
   - Known risks: crosstalk between closely packed neighbors, and whether the
     pins carry enough magnetism.
-  - A concept page from that chat is in `v2/docs/concept-build-map.html`
+  - A concept page from that chat is in `v2/docs/archive-concept-build-map.html` (archived)
     (also at https://claude.ai/artifact/EfLbgGvuiYs7jvcuesg64A).
   - None of it has been tested, and no prices or part numbers from that chat
     have been verified.

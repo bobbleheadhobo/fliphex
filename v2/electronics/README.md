@@ -76,7 +76,7 @@ to `max_parallel` across the wall.
 
 | board | size | purpose | status |
 |---|---|---|---|
-| `pcb/block_4x4/` | 60 x 98 mm (cells + 38 mm strip), **4 layers** | Stages 1-2 (first dots, density block); fits the "≤100x100" price; same circuit as the module | generated, routed, DRC below |
+| `pcb/block_4x4/` | 60 x 98 mm (cells + 38 mm strip), **4 layers** | Stage 1; fits the "≤100x100" price; same circuit as the module | generated, routed, DRC below |
 | `pcb/module_16x16/` | 239.7 x 239.7 mm, **4 layers** | the wall module | generated, routed, DRC below |
 
 Each board folder has the KiCad files (`*.kicad_pcb`, open in KiCad 7+) and `fab/`:
@@ -123,7 +123,7 @@ too close to call and you solder one value per board.
    capabilities.
 6. Each P-FET source (+5V) and N-FET source (GND) reaches its plane through one
    0.3 mm via and a ~0.3 mm stub. That is fine for 20 ms pulses of a few amps; if
-   Stage 2 shows supply sag at the drivers, a second via per source is a one-line
+   Stage 1 shows supply sag at the drivers, a second via per source is a one-line
    change in the generator.
 7. The back silkscreen labels J1 **IN** and J2 **OUT** with every header pin's signal,
    and J3's +5V and GND. Plugging the ESP32 into J2 instead of J1 would drive the
@@ -172,7 +172,25 @@ US landed cost: JLCPCB collects US duties at checkout (DDP). Its FAQ (Mar 2026) 
 25 % Section 301 + 10 %, so the cost model uses **+35 %** on China-made
 electronics. LCSC may instead bill duties on arrival. Re-check the live rate.
 
-## Wiring the controller
+## Power and wiring rules
+
+The one place for these; the stage pages link here.
+
+- **Supply:** a 5 V supply through a **5 A inline fuse** into J3 (the owner's 5 V 10 A
+  barrel supply, with a barrel-jack screw adapter). Set `supply_amps` to its rating
+  ("10"); the firmware keeps each pulse's coil current under 85 % of it. A 5 V 3 A
+  USB-C charger also works (`supply_amps: "3"`, a USB-C breakout with 5.1 k CC
+  resistors), more slowly.
+- **Polarity:** check the supply with the multimeter before connecting. The boards have
+  no reverse-polarity protection; +5V and GND are labelled at J3 on the back.
+- **J1 IN, J2 OUT:** the ESP32 goes on J1 IN. J2 OUT goes to the next module. The ESP32
+  on J2 would get the board's 5 V outputs on its 3.3 V pins.
+- **The ESP32 runs from its own USB cable**, and J1 pin 1 (+5V) stays unconnected while
+  USB is in (Espressif: USB power and the 5V pin must not both be used).
+- **The Stage 0 driver module (DRV8833):** its VCC pin is the coil supply. Never connect
+  it to the ESP32's 3.3 V or 5 V pins.
+
+### Controller pins
 
 The **ESP32-S3** is the recommended controller (decision 24): on its second core the
 flip engine runs away from Wi-Fi. The ESP32-C6 works the same way with its own config.

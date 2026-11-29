@@ -127,7 +127,7 @@ def single(shape, name, extruder=1, rotate=None):
 
 
 def frame_gap_variants(info, gaps=(0.4, 0.8)):
-    """4x4 frames for other rotor-to-coil gaps (test 1.8 on the 4x4 board, if
+    """4x4 frames for other rotor-to-coil gaps (on the 4x4 board, if
     Stage 0 left the gap open). On a
     board the coils stand at a fixed height, so the frame's height sets the gap."""
     g0, z0, p0 = COIL["gap"], D["coil_top_z"], D["pcb_front_z"]

@@ -45,7 +45,7 @@ Hand soldering one module: ~7 h of SMD work (estimate) versus ~$29 of factory as
 - **Per dot, the wall lands at ~$0.25-0.27 with tariffs**, versus a commercial
   reference of about €1.1 per dot (an unverified forum figure for AlfaZeta-class panels).
 - The **first module costs ~$75-105** because one-off PCB and assembly fees dominate.
-  Order boards in batches of 5+ once Stage 3 has passed.
+  Order boards in batches of 5+ once Stage 2 (the first module) has passed.
 - **Where the money goes per module:** magnets (~$12), coils (~$10), diodes (~$9),
   PCB + assembly (~$21, of which ~$10 is the 4-layer board), plastic (~$4).
 

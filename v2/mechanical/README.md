@@ -14,19 +14,20 @@ circle. The dark column wall carries the axle and the stop boss.*
 
 ## The parts
 
-| part | file(s) | print | per module |
+`python3 cad/build.py` writes what a build needs (24 files). `--extras` adds the
+variants a test result may call for: one-piece rotors at every size, 4x4 plates for
+the 2x1 discs, 4x4 frames at gaps 0.4 / 0.8 mm (on a board the frame's height sets the
+gap), 0.6 / 1.4 mm shims, and STL / STEP copies of the single parts.
+
+| part | file(s) | print | used in |
 |---|---|---|---|
-| **Rotor, two halves** (default, decision 30) | ON-face halves: `plate_halves_on_3x3_test.3mf` (9, Stage 0), `plate_halves_on_4x4_block.3mf` (16, Stages 1-2), `plate_halves_on_16x8_half_module.3mf` (128). OFF-face halves: the same names with `off`. `_2x1mm` versions for the 2x1 discs (tests R10 / 1.10). `rotor_half_on.stl`, `rotor_half_off.stl`, `rotor_halves_assembled.step` | one colour per plate, any colours (no AMS needed) | 256 of each half |
-| Rotor, one piece (fallback) | `plate_rotors_16x8_half_module.3mf` (128), `plate_rotors_4x4_block.3mf` (16), `plate_rotors_3x3_test.3mf` (9), `_2x1mm` versions, `rotor_white_half.stl` + `rotor_black_half.stl`, `rotor.step`: magnets go in at two print pauses | PLA matte white + black, AMS | 256 |
-| Module frame 16 x 16 | `frame_module_16x16.3mf` / `.stl` / `.step` | PLA or PETG black | 1 |
-| Density block frame 4 x 4 | `frame_density_block_4x4.*` (design gap 0.6 mm), `frame_density_block_4x4_gap0.4.*` and `_gap0.8.*` (test 1.8: on a board the frame height sets the gap) | black | Stages 1-2 |
-| Test block frame 3 x 3 | `frame_test_block_3x3.*` | black | Stage 0 loose-coil rig |
-| Coil base for the 3 x 3 test block | `coil_base_test_block_3x3.*`: a 2 mm collar around each pocket holds the coil sideways; slots under the two pad ends take soldered leads out the back | any | Stage 0 loose-coil rig |
-| Coil height shims | `shim_0.6mm.stl` ... `shim_1.4mm.stl` (1.0 mm = design height, gap 0.6; 1.2 mm → gap 0.4, 0.8 mm → gap 0.8 for test R8), slotted like the base | any | Stage 0 loose-coil rig |
-| Fit coupon | `fit_coupon.*` | the filament you will use | once per filament |
-| Joiner plate | `joiner.*` (two M3 holes 30 mm apart) | PETG/PLA | ~2 per seam |
-| Hanger | `hanger.*` (hooks over a 45° French cleat) | PETG | 2 per module in the top row |
-| Printable cleat | `cleat_240mm_printable.*` (or cut 3/4" board at 45°) | PETG | 1 per module width |
+| **Rotor, two halves** (decisions 30-31) | `plate_halves_on_*.3mf` and `plate_halves_off_*.3mf`: `3x3_test` (9), `4x4_block` (16), `16x8_half_module` (128); `3x3_test_2x1mm` for the 2x1 discs; `rotor_half_on.stl` / `_off.stl` for your own plates; `rotor_halves_assembled.step` | one colour per plate, any colours | every stage (256 of each half per module) |
+| Rotor, one piece (fallback) | `plate_rotors_3x3_test.3mf`: magnets go in at two print pauses (more sizes with `--extras`) | white + black, AMS | Stage 0, only if the halves give trouble |
+| Frames | `frame_test_block_3x3.3mf`, `frame_density_block_4x4.3mf`, `frame_module_16x16.3mf` | PLA or PETG, black | Stages 0, 1, 2 |
+| Coil base for the 3x3 rig | `coil_base_test_block_3x3.3mf`: a 2 mm collar around each pocket holds the coil sideways; slots under the pad ends take soldered leads out the back | any | Stage 0 |
+| Coil height shims | `shim_0.8mm.stl`, `shim_1.0mm.stl` (design height, gap 0.6 mm), `shim_1.2mm.stl`; slotted like the base | any | Stage 0 |
+| Fit coupon | `fit_coupon.3mf` | the filament you'll use | once per filament |
+| Joiner, hanger, cleat | `joiner.3mf`, `hanger.3mf` (hooks over a 45° French cleat), `cleat_240mm_printable.3mf` (or cut 3/4" board at 45°) | PETG | Stage 3 |
 
 ### Rotor
 
@@ -60,7 +61,7 @@ pins.*
   change.
 - **Stop groove** in the +x end cap (0.6 mm deep): an arc that lets the rotor turn from
   10° to 170° around a 0.8 mm boss on the wall. Wherever the rotor sits in its 0.4 mm
-  of end play, the boss is 0.4-0.6 mm into the groove (review fix: the first version
+  of end play, the boss is 0.4-0.6 mm into the groove (the first version
   could slip off its stop).
 - **Axle bore** Ø1.25 mm for a 1.0 mm rod, through both end caps and a 2 mm hub.
 - Mass 0.67 g plastic + 0.11 g magnets; inertia 2.4e-8 kg·m² with the magnets [calc
@@ -97,10 +98,10 @@ Settings that matter (Bambu Studio, 0.4 mm nozzle). Everything else is the defau
 | Filament | one colour per plate: e.g. PLA Matte white for the ON halves, black for the OFF halves (any colours you like) | PLA/PETG black | PETG |
 | Layer height | **0.15 mm** (skin = 3 layers) | 0.20 mm | 0.20 mm |
 | Wall loops | 2 | 2 (walls are 0.8 mm = 2 lines) | 3 |
-| Infill | 15 % (only the magnet post has any) | 20 % | 30 % |
+| Infill | 15 % (the halves are thin shells; little of it is infill) | 20 % | 30 % |
 | Plate | **Textured PEI** (each half's face prints down and gets the matte texture) | Textured PEI | any |
 | Supports | none | none | none |
-| Pauses | none (the one-piece fallback needs two, see below) | - | - |
+| Pauses | none | - | - |
 
 **Magnets into the halves** (after printing, at the bench):
 
@@ -116,38 +117,14 @@ Settings that matter (Bambu Studio, 0.4 mm nozzle). Everything else is the defau
    sockets, the colour line even all round), and let it set. A dry-fitted rotor can
    also run without glue for the first tests.
 
-**One-piece fallback.** The older one-piece rotor prints both colours on one plate
-with the magnets dropped in at two pauses. **The two-colour plate needs no clicks:** each rotor is one object made of two parts,
-"white (ON face)" on filament 1 and "black (OFF face)" on filament 2. The colour
-changes once per plate at mid-height. If your Bambu Studio version ignores
-the part filament assignment in the 3MF, select all the black parts and set
-them to filament 2. The plain STLs are there if you want to set it up yourself:
-import both, and answer "yes" to loading them as one object with multiple parts.
-
-**Magnet pauses** (`export/build_info.json` gives the heights for the current params):
-
-The pockets end at Z = 1.55 and 12.95 mm (`magnet_pause_z_mm`); the layers that close
-them are at Z = 1.70 and 13.10 mm with 0.15 mm layers and a 0.20 mm first layer
-(`magnet_pause_layer_z_mm`). Bambu Studio pauses **before** printing the layer you
-select, so:
-
-1. In the Preview tab, drag the layer slider to **Z = 1.70 mm**, right-click, and choose
-   **Add pause**. Do the same at **Z = 13.10 mm**. Step one layer down from each and check
-   the pockets are still open and complete there (if your profile uses other layer
-   heights, pick the first layer that covers the pockets).
-2. Keep the discs as one long stack in a drinking straw so every disc faces the same way.
-   Mark the top face of the stack with a marker.
-3. **Pause 1:** put a small drop of thin CA glue in the open pocket of every rotor, drop
-   one disc in, marked side up, and press it flat with a toothpick. **Pause 2:** do the
-   same in the top pockets, **marked side up again**. The glue matters: the P2S's
-   hardened-steel nozzle is magnetic and can pull a loose disc out or flip it as it
-   passes. Check every pocket before resuming.
-4. Resume. The next layers close the pockets.
-
-A rotor with a flipped disc presents the same pole to the coil in both states, so no
-pulse direction can steer it (the firmware's invert setting can't fix that). Test 0.5
-finds it (one face must attract a loose disc and the other repel it): reprint that
-rotor. A stray disc on the plate ruins the next layer, so count them.
+**One-piece fallback** (`plate_rotors_3x3_test.3mf`, only if the halves give trouble):
+each rotor is one object with a white part (filament 1) and a black part (filament 2),
+and the magnets go in at two pauses. In Bambu Studio's preview, right-click the layers
+at **Z = 1.70 mm and 13.10 mm** and choose **Add pause** (Studio pauses before the
+selected layer; `build_info.json` has the heights). At each pause: a drop of thin CA
+glue in every open pocket, then a disc **marked side up both times**, pressed flat,
+and check every pocket before resuming: the P2S's hardened-steel nozzle is magnetic
+and can pull a loose disc out or flip it.
 
 Estimated print times. These come from PrusaSlicer's generic profile on this machine,
 since Bambu Studio wasn't available; the P2S is typically ~3x faster.
@@ -169,56 +146,17 @@ travel. Current result: **0.000 mm³ from 10° to 170°**, and 0.31-0.41 mm³ at
 180°, where the stop boss meets the end of the groove (by design). Re-run it after
 changing any clearance in `params.yaml`.
 
-The review also checked the frame against the parts on the boards: with the edge
-stiffeners lifted, no part on the 4x4 board touches the frame (the first version sat
+The frame is also checked against the parts on the boards: with the edge
+stiffeners lifted, no part on either board touches its frame (the first version sat
 on all 8 row MOSFETs and their resistors). Coils of the maximum datasheet size
 (6.1 x 5.5 mm) clear the frame and fit the rig base's pockets.
 
-## Fit tests before the big prints
+## Building it
 
-1. Print `fit_coupon` in the filament you'll use. On the flat plate, row 1 is vertical
-   holes for the 1.0 mm axle, row 2 is 1.75 mm filament holes, row 3 is magnet pockets.
-   The two **upright fins** at the back have the axle sizes again as **sideways** holes,
-   which is how the real bores print (small sideways holes come out smaller and
-   slightly teardrop-shaped): the thick fin (2 mm) is like a rotor hub, the thin fin
-   (0.8 mm) like a frame wall. The notch count gives the size: 1 notch = smallest
-   (+0.05 mm), up to 7 notches (+0.35 mm).
-2. **Axle (rotor):** in the thick fin, the rod should drop through and spin with no
-   drag. Put the matching clearance in `pixel.axle_clear_rotor`.
-3. **Axle (wall):** in the thin fin, the rod should slide in with light friction. Use
-   that for `pixel.axle_clear_wall`. (A 1.1 mm drill in a pin vise reams a tight hole.)
-4. **Magnet:** the disc should drop in and sit flat. Use that for `pixel.magnet_fit`.
-5. Rebuild (`python3 build.py`) and print the 4x4 test rotors.
-
-## Assembly (one module)
-
-1. Print one frame and the rotor half plates (two ON, two OFF), put the magnets in and
-   glue the halves together. Each rotor should show an even colour line along its side.
-2. **PCB first:** solder the two 2x4 headers, the screw terminal and the 1000 µF
-   capacitor on the back of the factory-assembled board (see `../electronics`).
-3. Lay the frame on the PCB's front face and line up the screw bosses with the PCB holes.
-4. **Rotors, one row at a time** (glued half pairs, or one-piece rotors): drop 16 rotors into a row (white face toward you,
-   stop groove on the right-hand end cap). Push a 240 mm axle rod in from the side
-   through every wall and rotor. Check that each rotor swings freely between its
-   stops. Cut the rod flush.
-5. Screw the PCB to the frame (M3 x 5 from the back) at the 9 holes. Where a joiner
-   or hanger goes, use M3 x 8 through the plate as well (the boss holes are 3.5 mm
-   deep; longer screws bottom out).
-6. Power up and run the `checker` scene. Any rotor that rubs shows up as a wrong
-   pixel.
-
-## Joining modules and hanging the wall
-
-- Modules butt edge to edge. Seams look the same as the grid because edge walls and
-  ribs are half thickness. PCBs are 0.15 mm inside each module outline.
-- **Joiners** go across each seam on the back, screwed into the PCB holes next to the
-  seam. Those holes are 11.5 mm from one edge and 18.5 mm from the other, so the
-  joiner's arrow points at the right/lower module.
-- **Hangers** screw to the top row of modules and hook over a 45° French cleat on the
-  wall: wood cut at 45°, or the printed `cleat_240mm_printable`. Each 5-module row
-  weighs ~2.7 kg (≈0.53 kg per module) [calc]. Lower rows hang from the joiners;
-  add a second cleat under the bottom row if the wall flexes.
-- Leave ~22 mm behind the PCBs for the headers, power wires and the ESP32.
+Fit tests, assembly and mounting are on the stage pages:
+[Stage 0](../plan/stage-0-rig.md) (fit coupon, rig), [Stage 1](../plan/stage-1-board.md)
+(4x4 board), [Stage 2](../plan/stage-2-module.md) (module),
+[Stage 3](../plan/stage-3-wall.md) (joiners, hangers, wall).
 
 ## Renders
 

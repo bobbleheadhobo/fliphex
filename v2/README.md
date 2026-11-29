@@ -21,20 +21,17 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 
 ## Start here
 
-0. **Stage 0, the loose-coil rig (~$40):** buy the [first order](plan/first-order.md) (loose
-   coils in three values, magnets, brass rod, a DRV8833 driver, a barrel-jack adapter
-   and a 5 A fuse for your 5 V 10 A supply), print the fit coupon,
-   a 3x3 frame and 9 rotors ([print settings](mechanical/README.md#printing-on-the-p2s)),
-   and run tests R1-R12 of the [roadmap](plan/roadmap.md) with
-   [`rig_pixel.yaml`](firmware/esphome/rig_pixel.yaml). It shows whether the rotor
-   flips and picks the coil, gap, magnet and axle. Put the results into
-   [`params.yaml`](params.yaml).
-1. **Stages 1-2, the boards (~$60-75):** order the 4-layer
-   [4x4 boards](electronics/pcb/block_4x4/) from JLCPCB with the chosen coil placed
-   (second order), print the 4x4 frame and 16 rotors, and test them with
-   [`fliphex_block4x4.yaml`](firmware/esphome/fliphex_block4x4.yaml).
-2. Order the first [16x16 module](electronics/pcb/module_16x16/) (Stage 3), then grow
-   the wall (Stage 4).
+The [roadmap](plan/roadmap.md) is one screen; each stage has one page with what to
+buy, print, assemble and test, in build order:
+
+0. **[Stage 0, the loose-coil rig](plan/stage-0-rig.md) (~$40):** loose coils in three
+   values on a printed 3x3 block. Shows whether the rotor flips and picks the coil,
+   gap, magnet and axle before any board is bought.
+1. **[Stage 1, the 4x4 board](plan/stage-1-board.md) (~$60-75):** a factory-assembled
+   16-dot board with the chosen coil: the circuit, the array and the firmware.
+2. **[Stage 2, the first module](plan/stage-2-module.md) (~$109):** 256 dots, the wall's
+   building block.
+3. **[Stage 3, the wall](plan/stage-3-wall.md):** 14 more modules, joined and hung.
 
 ## How it works, in four lines
 
@@ -59,10 +56,10 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 | **Mechanical**: rotor, frames, joins, wall mount, fixtures, P2S settings | [mechanical/README.md](mechanical/README.md) | `mechanical/cad/fliphex_cad.py`, `export/*.3mf`, `renders/` |
 | **Electronics**: architecture, schematics, PCBs, BOM, hand vs factory | [electronics/README.md](electronics/README.md) | `electronics/schematics/`, `pcb/*/fab/`, `gen/make_pcb.py` |
 | **Firmware**: engine, effects, calibration, HA, tests, simulator | [firmware/README.md](firmware/README.md) | `firmware/esphome/components/fliphex/`, `esphome/fliphex.yaml`, `sim/serve.py` |
-| **Plan**: roadmap and tests, costs, first order, assembly | [roadmap](plan/roadmap.md) · [cost model](plan/cost-model.md) · [first order](plan/first-order.md) · [assembly](plan/assembly-guide.md) | `plan/costs.yaml`, `plan/cost_model.py` |
+| **Plan**: the stages (buy, print, assemble, test), costs | [roadmap](plan/roadmap.md) · [stage 0](plan/stage-0-rig.md) · [1](plan/stage-1-board.md) · [2](plan/stage-2-module.md) · [3](plan/stage-3-wall.md) · [cost model](plan/cost-model.md) | `plan/costs.yaml`, `plan/cost_model.py` |
 | **Decisions** and why | [docs/decision-log.md](docs/decision-log.md) | |
 | **One source of numbers** | [params.yaml](params.yaml) (+ `params.py` for derived values) | used by CAD, PCB generator and docs |
-| Original brief and the earlier concept page | [GOAL.md](GOAL.md) · [docs/concept-build-map.html](docs/concept-build-map.html) | |
+| Original brief | [GOAL.md](GOAL.md) (the superseded 8x8-tile concept page is archived in [docs/](docs/archive-concept-build-map.html)) | |
 
 ## What is verified, and how
 
@@ -74,13 +71,13 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 | PCB wiring matches firmware bit order | `firmware/tools/check_bitmap.py` |
 | Both PCBs are fully routed: 0 unconnected, 0 clearance/short/edge errors | KiCad DRC reports in `electronics/pcb/*/fab/` (the 16x16 module is 4 layers, decision 22) |
 | ESPHome config and code generation, ESP32-S3 and ESP32-C6 | `esphome config` + `compile --only-generate`, ESPHome 2026.11.1 |
-| Printability | the parts slice in PrusaSlicer (two-colour 3MF loads as multi-part); Bambu Studio not available here |
+| Printability | the rotor halves, frames and fixtures slice in PrusaSlicer without supports; Bambu Studio not available here |
 | **Not verified** | any hardware behaviour, ESP32-S3/C6 compile and link, Bambu Studio's reading of the 3MF part colours, live prices and tariffs |
 
 ## Regenerate everything
 
 ```bash
-python3 mechanical/cad/build.py                      # STL/STEP/3MF from params.yaml
+python3 mechanical/cad/build.py                      # 3MF plates from params.yaml (--extras: variants)
 python3 mechanical/render/scenes.py                  # renders
 cmake -S firmware -B firmware/build && cmake --build firmware/build && firmware/build/fliphex_tests
 python3 plan/cost_model.py                           # cost tables

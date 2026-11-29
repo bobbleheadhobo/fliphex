@@ -103,7 +103,7 @@ Verification status, all against **ESPHome 2026.11.1**:
 - `esphome config` passes for all five configs (the wall on S3 and C6, the 4x4 board, and the Stage 0 loose-coil rig on S3 and C6).
 - `esphome compile --only-generate` produces `main.cpp` with every component file
   copied into the build tree (rechecked for `rig_pixel.yaml` and `fliphex_block4x4.yaml`
-  after the review fixes).
+  after the latest changes).
 - The component compiles with `-fsyntax-only` (C++20) against ESPHome's headers on the
   host target; the 17 host tests pass (`firmware/tests`), including the supply-current
   budget and the single-dot `test_pixel`.
