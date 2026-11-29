@@ -277,6 +277,104 @@ TEST(cooldown_blocks_immediate_repulse) {
   CHECK(!e.physical().get(3, 3));
 }
 
+TEST(duty_cycle_cooldown) {
+  // a pixel rests at least cooldown_widths x its last pulse width
+  Layout l = two_modules();
+  FakeBus bus(l);
+  Calibration cal;
+  cal.base_us = 20000;
+  EngineConfig cfg;
+  cfg.pixel_cooldown_us = 150000;
+  cfg.cooldown_widths = 30;
+  Engine e(l, bus, cal, cfg);
+  uint32_t now = 0;
+  e.resync();
+  run_engine(e, &now);
+  static std::vector<std::pair<uint32_t, uint32_t>> ev;   // start, width
+  ev.clear();
+  e.set_pulse_observer([](const Engine::PulseEvent& p, void*) {
+    for (auto& c : p.coils) ev.push_back({p.t_us, c.second});
+  }, nullptr);
+  now += 1000000;
+  for (int k = 0; k < 3; ++k) {   // toggle one dot three times as fast as asked
+    e.target().set(5, 5, k % 2 == 0);
+    run_engine(e, &now);
+  }
+  CHECK_EQ(ev.size(), size_t(3));
+  for (size_t i = 1; i < ev.size(); ++i)
+    CHECK(ev[i].first - ev[i - 1].first >= ev[i - 1].second + 30 * ev[i - 1].second);
+}
+
+TEST(pulse_one_uses_its_width_even_if_shown) {
+  Layout l = two_modules();
+  FakeBus bus(l);
+  Calibration cal;
+  cal.resize(l);
+  cal.base_us = 16000;
+  PixelAddr a;
+  CHECK(l.locate(2, 3, &a));
+  cal.set_trim(a, true, 200);       // trims don't apply to a test pulse
+  Engine e(l, bus, cal);
+  uint32_t now = 0;
+  e.resync();
+  e.target().set(2, 3, true);
+  run_engine(e, &now);              // the dot already shows ON
+  static std::vector<std::pair<uint32_t, size_t>> ev;  // width, coils in the pulse
+  ev.clear();
+  e.set_pulse_observer([](const Engine::PulseEvent& p, void*) { ev.push_back({p.coils[0].second, p.coils.size()}); }, nullptr);
+  now += 1000000;
+  e.pulse_one(2, 3, true, 24000);
+  run_engine(e, &now);
+  CHECK_EQ(ev.size(), size_t(1));
+  if (!ev.empty()) { CHECK_EQ(ev[0].first, uint32_t(24000)); CHECK_EQ(ev[0].second, size_t(1)); }
+  ev.clear();
+  now += 2000000;
+  e.pulse_one(2, 3, false, 99000);  // clamped to the calibration's max
+  run_engine(e, &now);
+  CHECK(!ev.empty() && ev[0].first == cal.max_us);
+  ev.clear();
+  now += 3000000;
+  e.target().set(2, 3, true);       // a normal flip afterwards: calibrated width again
+  run_engine(e, &now);
+  CHECK(!ev.empty() && ev[0].first == cal.pulse_us(a, true));
+}
+
+TEST(hold_stops_new_pulses) {
+  Layout l = two_modules();
+  FakeBus bus(l);
+  Calibration cal;
+  Engine e(l, bus, cal);
+  uint32_t now = 0;
+  e.resync();
+  run_engine(e, &now);
+  static int pulses;
+  pulses = 0;
+  e.set_pulse_observer([](const Engine::PulseEvent&, void*) { ++pulses; }, nullptr);
+  e.set_hold(true);
+  e.target().set(1, 1, !e.target().get(1, 1));
+  e.commit();
+  for (int i = 0; i < 100; ++i) now += std::max<uint32_t>(1, e.tick(now));
+  CHECK_EQ(pulses, 0);
+  e.set_hold(false);
+  run_engine(e, &now);
+  CHECK_EQ(pulses, 1);
+}
+
+TEST(clock_fits_one_module) {
+  // 16x16: hours over minutes, every lit pixel inside the module, both lines used
+  auto sc = make_scene("clock");
+  sc->begin(16, 16, 1);
+  sc->set_time(12, 34, 0);
+  Bitmap b(16, 16);
+  sc->render(b, 0);
+  int top = 0, bottom = 0, left_edge = 0;
+  for (int y = 0; y < 16; ++y)
+    for (int x = 0; x < 16; ++x)
+      if (b.get(x, y)) { (y < 8 ? top : bottom)++; if (x == 0 || x == 15) left_edge++; }
+  CHECK(top > 10 && bottom > 10);
+  CHECK_EQ(left_edge, 0);   // nothing clipped at the edges
+}
+
 TEST(calibration_roundtrip) {
   Layout l = two_modules();
   Calibration c;

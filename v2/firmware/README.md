@@ -16,18 +16,25 @@ tools/       check_bitmap.py (firmware == PCB)
 
 - **Flips only what changed.** The engine keeps the believed physical state of every
   dot. `commit()` diffs the new target against it, so unchanged dots are never pulsed.
-  After power-up every dot is "unknown" and gets pulsed once (`resync()`).
+  After power-up every dot is "unknown" and gets pulsed once. Nothing is pulsed
+  until `on_boot` has applied the saved settings and called `start()`, so even that
+  first frame uses your calibrated pulse width.
 - **Flip effects.** The order of the queued flips is the effect: `fastest`, `raster`,
   `column_wipe`, `random` (dissolve), `center_out`, `diagonal`, `rain`,
   `sparkle` (all ON before OFF). Batches still fill up with up to `max_parallel` coils
   (one row per module, same polarity) within a look-ahead window, so effects keep
   their shape at full speed.
 - **Hardware-safe pulses.** A pulse polarity selects one driver group. P-FET bits are
-  active low. A dot can't be re-pulsed for 150 ms while it is still swinging. The
-  coil currents in one pulse add up to at most 85 % of `supply_amps` (the 5 V
-  supply's rating; each coil's current comes from `coil_ohms`), so a stronger coil
-  or a smaller supply means fewer coils per pulse, never an overloaded supply.
-  Widths are clamped to 1-60 ms (the hardware limiter stops at ~70 ms).
+  active low. A dot rests at least 150 ms (it is still swinging) and at least 30 of
+  its last pulse widths before its next pulse, so a coil is on at most 1/31 of the
+  time, whatever an automation asks: about 2 flips a second at 16 ms, the Stage 0
+  heat test's rate. The coil currents in one pulse add up to at most 85 % of
+  `supply_amps` (the smaller of the supply's and the fuse's rating; each coil's
+  current comes from `coil_ohms`), so a stronger coil or a smaller supply means fewer
+  coils per pulse, never an overloaded supply or fuse. Widths are clamped to 1-40 ms;
+  the board's hardware limiter cuts a stuck pulse after 55-190 ms. Flash writes stall
+  every task, so Save calibration and OTA updates first let a running pulse end and
+  hold new ones (`pause()`), and a reboot drops PULSE before it restarts.
 - **Per-pixel calibration.** Width = base × module trim × pixel trim,
   separately for ON and OFF. It is stored in flash with a CRC. A module added later
   starts with defaults. With *staged release*, pixels with different widths still
@@ -52,12 +59,12 @@ tools/       check_bitmap.py (firmware == PCB)
 | number **Pulse width**, **Coils per pulse**, **Gauge value** | live tuning. Pulse width and Coils per pulse are THE knobs: the YAML's `pulse_ms` / `max_parallel` are only their first values, and they keep your setting across reboots |
 | switch **Quiet mode** | one coil at a time and slow frames (night) |
 | buttons **Resync all dots**, **Save calibration**, **Identify modules**, **Limiter test (PULSE high 2 s)** | |
-| sensors **Flips per minute**, **Pending flips**, **Coil energy** | telemetry |
-| services `show_text`, `show_bitmap` (base64 1 bpp), `set_pixel`, `trim_pixel`, `trim_module`, `test_pixel`, `save_calibration` | automations, calibration. `set_pixel` switches to the `manual` scene, where the dots you set stay set; `test_pixel` pulses only its own dot |
+| sensors **Flips per minute**, **Flips total**, **Pending flips**, **Coil energy**, **Uptime**, **Sweep flips** | telemetry; Sweep flips counts a running `sweep_pixel` |
+| services `show_text`, `show_bitmap` (base64 1 bpp), `set_pixel`, `trim_pixel`, `trim_module`, `test_pixel`, `sweep_pixel`, `save_calibration` | automations, calibration. `set_pixel {x, y, white}` switches to the `manual` scene, where the dots you set stay set. `test_pixel {x, y, white, ms}` pulses only its own dot, at exactly `ms`, even if it already shows that colour. `sweep_pixel {x, y, ms, count, gap_ms}` flips one dot back and forth `count` times each way (first away from what it shows), at least `gap_ms` apart and never closer than the coil's rest time |
 | `time: homeassistant` | feeds the clock scene |
 
 Example automation: when the washer finishes, call `esphome.fliphex_show_text` with
-`text: "LAUNDRY"`. For live data, set Scene to `lambda` and edit the `lambda:`
+`message: "LAUNDRY"`. For live data, set Scene to `lambda` and edit the `lambda:`
 block, which already prints an HA temperature sensor in an 8 px font.
 
 ## Build and run
@@ -92,11 +99,13 @@ esphome run fliphex_c6.yaml                  # or: ESP32-C6
 | `fliphex_common.yaml` | everything else (scenes, Home Assistant entities, modules); edit this one. Module size, coils per pulse, pulse width, `coil_ohms` and `supply_amps` are substitutions a board file can override |
 | `rig_pixel.yaml` / `rig_pixel_c6.yaml` | the Stage 0 loose-coil rig (coils in a printed base, DRV8833) on an S3 / C6 |
 | `fliphex_block4x4.yaml` | the 4x4 board (Stage 1): `fliphex.yaml` with one 4x4 module, 4 coils per pulse, plus a supply-dip sensor on GPIO4 |
-| `rig_common.yaml` | the Stage 0 loose-coil rig itself: pulse buttons (centre, neighbour, both at once), sweep, crosstalk test, 5-minute heat test, supply monitor, and a **Parallel channels** switch that drives the centre coil from both DRV8833 channels (for a 330 µH coil) |
+| `rig_common.yaml` | the Stage 0 loose-coil rig itself: pulse buttons (centre, neighbour, both at once), sweep (its first flip always goes away from the centre's last pulse), crosstalk test, 10-minute heat test with a stop button, a 2 s hold of the centre coil to read its current on the multimeter, and the supply monitor |
 
 On dual-core chips (the S3) the component pins the flip engine to core 1, so Wi-Fi and
 the network stack on core 0 never delay a pulse edge. On the single-core C6 it shares
-the core and relies on its higher task priority.
+the core: its priority (5) is above ESPHome's main loop but below the Wi-Fi and
+network tasks, which can make a pulse end a little late; the board's limiter caps any
+long stall.
 
 Verification status, all against **ESPHome 2026.11.1**:
 
@@ -104,22 +113,28 @@ Verification status, all against **ESPHome 2026.11.1**:
 - `esphome compile --only-generate` produces `main.cpp` with every component file
   copied into the build tree (rechecked for `rig_pixel.yaml` and `fliphex_block4x4.yaml`
   after the latest changes).
-- The component compiles with `-fsyntax-only` (C++20) against ESPHome's headers on the
-  host target; the 17 host tests pass (`firmware/tests`), including the supply-current
-  budget and the single-dot `test_pixel`.
+- The wall config builds and runs on ESPHome's host platform (the 4x4 layout, with
+  Wi-Fi left out); its GPIO trace, decoded back into coils, shows no pulse before
+  `on_boot`, a one-dot `test_pixel` and `sweep_pixel`, Identify modules staying on, the
+  limiter test holding one coil, and an oversized `show_bitmap` cropped. The 21 host
+  tests pass (`firmware/tests`), including the supply-current budget, the duty-cycle
+  rest, `pulse_one` and the clock on one module.
 - The **ESP32-S3 / C6 compile and link were not run here**, because the Espressif
   toolchain download (dl.espressif.com) is blocked in this environment. Expect possible
   small fixes on your first `esphome run`.
 
 ## Calibration (Stage 1 and every module)
 
-1. **Global width:** run `test_pixel(x, y, on, ms)` on a few dots from 6 ms upward in
-   2 ms steps (**Developer tools → Actions** in Home Assistant). Note the shortest
-   width that flips 20 times out of 20 in both directions. Set **Pulse width** to
-   about 1.5x that.
-2. **Hard case:** set the 8 neighbours of a dot to the target colour first
-   (`set_pixel`; they stay set in the `manual` scene), then flip the dot with `test_pixel`. If it fails at 1.5x, the coil value is too
-   high (research/README.md §3.5).
+1. **Hard-flip width:** the width that matters is the one that flips a dot toward
+   the colour all 8 of its neighbours already show. Scene `all_on`, wait until it's
+   still, then **Developer tools → Actions** in Home Assistant: `sweep_pixel(x, y, ms,
+   10, 600)` on a dot away from the edges, starting at 30 ms and 2 ms shorter each
+   time, until a flip to white misses (count by eye; Sweep flips counts the pulses).
+   Scene `all_off` and the same for the flips to black. **w_hard** is the longer of
+   the two shortest widths that made 10 of 10.
+2. **Set Pulse width to about 1.25 x w_hard** (the free flip is shorter: in the model
+   ~12 ms against ~19 ms at 1.25 A, so "1.5 x the free width" can fall short). If no
+   width up to 40 ms flips the hard case, see Stage 0 R5/R10.
 3. **Margin test:** scene `checker` flips every dot every 3 s. Lower **Pulse width**
    step by step. The dots that fail first are your weak dots. Give them
    `trim_pixel(x, y, set_polarity, 130)` and restore the width.

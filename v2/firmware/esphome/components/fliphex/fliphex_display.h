@@ -55,6 +55,14 @@ class FliphexDisplay : public display::DisplayBuffer {
   void set_time(int h, int m, int s);
   void show_bitmap_base64(const std::string &b64, int w, int h);
   void set_pixel(int x, int y, bool on);
+  bool pixel_on(int x, int y);               // what the dot is meant to show now
+  // Call from on_boot once the saved settings are applied: until then no pulse
+  // goes out (so the first frame already uses the saved pulse width).
+  void start();
+  // Flash writes stall every task: pause() lets a pulse in progress end and
+  // holds new ones until resume(). Used around Save calibration and for OTA.
+  void pause();
+  void resume();
   void resync();
   void set_pixel_trim(int x, int y, bool set_pol, int percent);
   void set_module_trim(int module, int percent);
@@ -63,21 +71,23 @@ class FliphexDisplay : public display::DisplayBuffer {
   void set_runtime_pulse_ms(float ms);
   void set_runtime_parallel(int n);
   void flip_test_pixel(int x, int y, bool on, float ms);  // calibration helper
-  // Stage-2 safety test: select one coil and hold PULSE high for `ms`. The
-  // module's RC limiter must cut the coil after ~70 ms (supply current drops
-  // back to idle on a multimeter long before `ms` ends).
+  // Stage 1 safety test (1.10): select one coil and hold PULSE high for `ms`.
+  // The module's RC limiter must cut the coil after 55-190 ms (the supply
+  // current drops back to idle on a multimeter long before `ms` ends).
   void limiter_test(int x, int y, uint32_t ms);
   // Draw every module's chain index (0 = next to the ESP32) on that module.
   void identify_modules();
   uint32_t pending() const { return stats_pending_; }
   float flips_per_minute() const { return flips_per_min_; }
   float energy_wh() const { return energy_j_ / 3600.0f; }
+  float flips_total() const { return (float) last_flips_; }
 
   // ---- ESPHome hooks
   void setup() override;
   void loop() override;
   void update() override;
   void dump_config() override;
+  void on_shutdown() override;
   float get_setup_priority() const override { return setup_priority::PROCESSOR; }
   display::DisplayType get_display_type() override { return display::DisplayType::DISPLAY_TYPE_BINARY; }
 
@@ -88,6 +98,7 @@ class FliphexDisplay : public display::DisplayBuffer {
   static void task_trampoline(void *self);
   void engine_task();
   void publish_target();
+  void apply_quiet_();
 
   struct Placement { int x, y; bool rotated; };
   std::vector<Placement> placements_;
@@ -95,6 +106,8 @@ class FliphexDisplay : public display::DisplayBuffer {
   float pulse_ms_{16}, supply_v_{5}, coil_ohms_{5.5f}, supply_a_{3.0f};
   int max_parallel_{8}, max_per_module_{4};
   bool invert_{false};
+  bool quiet_{false};
+  volatile bool ready_{false};
   std::string start_scene_{"clock"}, scene_name_;
 
   GpioBus bus_;

@@ -34,7 +34,8 @@ void Engine::layout_changed() {
   target_.resize(w, h);
   physical_.resize(w, h);
   known_.resize(w, h);
-  last_pulse_.assign(size_t(w) * h, 0);
+  ready_at_.assign(size_t(w) * h, 0);
+  overrides_.clear();
   ever_pulsed_.assign(size_t(w) * h, 0);
   pending_.clear();
   batch_.clear();
@@ -94,6 +95,25 @@ void Engine::commit() {
     }
   std::stable_sort(pending_.begin(), pending_.end(), [](const Pending& a, const Pending& b) { return a.key < b.key; });
   stats_.pending = uint32_t(pending_.size());
+  // a pulse_one width only applies while its pixel is still pending
+  overrides_.erase(std::remove_if(overrides_.begin(), overrides_.end(), [&](const WidthOverride& o) {
+                     const uint16_t w = layout_.width();
+                     for (const auto& p : pending_)
+                       if (size_t(p.y) * w + p.x == o.idx) return false;
+                     return true;
+                   }),
+                   overrides_.end());
+}
+
+void Engine::pulse_one(int x, int y, bool on, uint32_t width_us) {
+  if (x < 0 || y < 0 || x >= int(layout_.width()) || y >= int(layout_.height())) return;
+  const size_t idx = size_t(y) * layout_.width() + x;
+  overrides_.erase(std::remove_if(overrides_.begin(), overrides_.end(),
+                                  [&](const WidthOverride& o) { return o.idx == idx; }),
+                   overrides_.end());
+  overrides_.push_back(WidthOverride{idx, std::max(cal_.min_us, std::min(cal_.max_us, width_us))});
+  target_.set(x, y, on);
+  forget(x, y);  // commits: this pixel is pulsed even if it already shows `on`
 }
 
 void Engine::resync() {
@@ -122,7 +142,7 @@ bool Engine::build_batch(uint32_t now) {
   for (size_t i = 0; i < window && batch_.size() < cfg_.max_parallel; ++i) {
     const Pending& p = pending_[i];
     const size_t idx = size_t(p.y) * layout_.width() + p.x;
-    if (ever_pulsed_[idx] && !after(now, last_pulse_[idx] + cfg_.pixel_cooldown_us)) continue;
+    if (ever_pulsed_[idx] && !after(now, ready_at_[idx])) continue;
     if (polarity < 0) polarity = p.to_on ? 1 : 0;
     if ((p.to_on ? 1 : 0) != polarity) continue;
     PixelAddr a;
@@ -135,7 +155,9 @@ bool Engine::build_batch(uint32_t now) {
     amps += ia;
     mod_row[a.module] = a.row;
     mod_count[a.module]++;
-    const uint32_t w = cal_.pulse_us(a, p.to_on);
+    uint32_t w = cal_.pulse_us(a, p.to_on);
+    for (auto o = overrides_.begin(); o != overrides_.end(); ++o)
+      if (o->idx == idx) { w = o->width_us; overrides_.erase(o); break; }
     batch_.push_back(InFlight{a, p.x, p.y, p.to_on, w, false});
     take.push_back(i);
   }
@@ -158,7 +180,7 @@ void Engine::finish_pixel(InFlight& f, uint32_t now) {
   physical_.set(f.x, f.y, f.to_on);
   known_.set(f.x, f.y, true);
   const size_t idx = size_t(f.y) * layout_.width() + f.x;
-  last_pulse_[idx] = now;
+  ready_at_[idx] = now + std::max<uint32_t>(cfg_.pixel_cooldown_us, uint32_t(cfg_.cooldown_widths) * f.width_us);
   ever_pulsed_[idx] = 1;
   stats_.flips++;
   stats_.energy_j += cfg_.supply_volts * coil_amps(f.addr.module) * f.width_us * 1e-6;
@@ -167,6 +189,7 @@ void Engine::finish_pixel(InFlight& f, uint32_t now) {
 uint32_t Engine::tick(uint32_t now) {
   switch (state_) {
     case State::Idle: {
+      if (hold_) return 5000;
       if (!build_batch(now)) {
         if (pending_.empty()) return 20000;   // nothing to do; poll at 50 Hz
         return 2000;                          // waiting on a dot's cooldown

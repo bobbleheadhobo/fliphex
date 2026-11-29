@@ -10,22 +10,27 @@ substitutions:
   max_parallel: "8"       # coils per pulse across the wall (supply_amps may allow fewer)
   pulse_ms: "16"          # from simulation; calibrate (firmware/README.md)
   max_per_module: "4"
-  coil_ohms: "5.5"        # CD54 1 mH; 470 uH ~2.4, 330 uH ~2.0 (measure yours)
-  supply_amps: "10"       # your 5 V supply's rating (5 V 10 A barrel brick); the coils in one
-                          # pulse stay under 85 % of it. A USB-C charger: "3" (or what it says at 5 V)
+  coil_ohms: "5.5"        # CD54 1 mH; 470 uH ~2.4 (measure yours)
+  supply_amps: "5"        # the smaller of the supply's and the fuse's rating: the 10 A brick through
+                          # the 5 A fuse is "5". The coils in one pulse stay under 85 % of it.
+                          # A USB-C charger: "3" (or what it says at 5 V)
+  start_scene: clock      # what the display shows after a reboot until HA picks a scene
 esphome:
   name: ${name}
   friendly_name: ${friendly}
   on_boot:
     priority: -100
     then:
-      # template numbers/switches restore their value but don't re-run their
-      # actions at boot: apply the restored settings here
+      # template numbers and selects restore their value without running their
+      # actions: apply the restored settings here, then let the display flip
+      # (nothing is pulsed before start(), so even the first frame uses them)
       - lambda: |-
-          id(wall).set_order("auto");
           if (!std::isnan(id(pulse_width).state)) id(wall).set_runtime_pulse_ms(id(pulse_width).state);
           if (!std::isnan(id(coils_per_pulse).state)) id(wall).set_runtime_parallel((int) id(coils_per_pulse).state);
-          if (id(quiet_mode).state) id(wall).set_quiet(true);
+          id(wall).set_quiet(id(quiet_mode).state);
+          if (id(scene_select).has_state()) id(wall).set_scene(std::string(id(scene_select).current_option().c_str()));
+          id(wall).set_order(id(effect_select).has_state() ? std::string(id(effect_select).current_option().c_str()) : std::string("auto"));
+          id(wall).start();
 
 external_components:
   - source:
@@ -47,19 +52,34 @@ api:
       variables: { data: string, width: int, height: int }
       then:
         - lambda: id(wall).show_bitmap_base64(data, width, height);
+    # white = true: the dot shows its white (ON) face. (A field named "on" would
+    # read as YAML's boolean true and break the build.)
     - action: set_pixel
-      variables: { x: int, y: int, on: bool }
+      variables: { x: int, y: int, white: bool }
       then:
-        - lambda: id(wall).set_pixel(x, y, on);
+        - lambda: id(wall).set_pixel(x, y, white);
     # calibration: per-pixel pulse trim in percent (SET = turning white)
     - action: trim_pixel
       variables: { x: int, y: int, set_polarity: bool, percent: int }
       then:
         - lambda: id(wall).set_pixel_trim(x, y, set_polarity, percent);
     - action: test_pixel
-      variables: { x: int, y: int, on: bool, ms: float }
+      variables: { x: int, y: int, white: bool, ms: float }
       then:
-        - lambda: id(wall).flip_test_pixel(x, y, on, ms);
+        - lambda: id(wall).flip_test_pixel(x, y, white, ms);
+    # Stage 1 tests and calibration: flip one dot back and forth `count` times
+    # each way at `ms`, the first flip away from what it shows now, gap_ms apart
+    # (never closer than the coil's rest time, ~31 x ms). "Sweep flips" counts.
+    - action: sweep_pixel
+      variables: { x: int, y: int, ms: float, count: int, gap_ms: int }
+      then:
+        - script.execute:
+            id: sweep
+            sx: !lambda return x;
+            sy: !lambda return y;
+            sms: !lambda return ms;
+            scount: !lambda return count;
+            sgap: !lambda return gap_ms;
     # calibration: a whole module's pulse width in percent (a weaker or stronger module)
     - action: trim_module
       variables: { module: int, percent: int }
@@ -70,6 +90,36 @@ api:
         - lambda: id(wall).save_calibration();
 ota:
   - platform: esphome
+    # an OTA writes flash, which stalls every task: no pulse may be running
+    on_begin:
+      - lambda: id(wall).pause();
+    on_error:
+      - lambda: id(wall).resume();
+
+globals:
+  - id: sweep_flips
+    type: int
+    initial_value: "0"
+  - id: sweep_white
+    type: bool
+    initial_value: "false"
+
+script:
+  - id: sweep
+    mode: restart
+    parameters: { sx: int, sy: int, sms: float, scount: int, sgap: int }
+    then:
+      - lambda: |-
+          id(sweep_flips) = 0;
+          id(sweep_white) = !id(wall).pixel_on(sx, sy);   // the first flip is a real one
+      - repeat:
+          count: !lambda return 2 * std::max(0, scount);
+          then:
+            - lambda: |-
+                id(wall).flip_test_pixel(sx, sy, id(sweep_white), sms);
+                id(sweep_white) = !id(sweep_white);
+                id(sweep_flips) += 1;
+            - delay: !lambda return std::max<int>(sgap, (int) (31.0f * sms) + 20);
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
@@ -82,7 +132,7 @@ time:
   - platform: homeassistant
     id: ha_time
     on_time:
-      - seconds: 0
+      - seconds: /1          # every second: the clock is right straight after a scene change
         then:
           - lambda: |-
               auto t = id(ha_time).now();
@@ -110,7 +160,7 @@ display:
     supply_volts: 5.0
     supply_amps: ${supply_amps}
     coil_ohms: ${coil_ohms}
-    scene: clock
+    scene: ${start_scene}
     update_interval: 1s
     # Used when scene = "lambda": draw anything ESPHome can draw, e.g. HA data.
     lambda: |-
@@ -136,6 +186,18 @@ sensor:
     lambda: return id(wall).pending();
     update_interval: 5s
   - platform: template
+    name: Flips total
+    lambda: return id(wall).flips_total();
+    update_interval: 60s
+    accuracy_decimals: 0
+  - platform: template
+    name: Sweep flips
+    lambda: return id(sweep_flips);
+    update_interval: 2s
+    accuracy_decimals: 0
+  - platform: uptime
+    name: Uptime
+  - platform: template
     name: Coil energy
     lambda: return id(wall).energy_wh();
     unit_of_measurement: Wh
@@ -147,13 +209,14 @@ select:
     name: Scene
     id: scene_select
     options: [clock, life, waves, plasma, ripple, rain, text, bounce, lava, image, gauge, lambda, manual, checker, all_on, all_off]
-    initial_option: clock
+    initial_option: ${start_scene}
     optimistic: true
     restore_value: true
     set_action:
       - lambda: id(wall).set_scene(x);
   - platform: template
     name: Flip effect
+    id: effect_select
     options: [auto, fastest, raster, column_wipe, random, center_out, diagonal, rain, sparkle]
     initial_option: auto
     optimistic: true

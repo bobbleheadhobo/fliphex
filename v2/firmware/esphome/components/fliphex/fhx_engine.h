@@ -34,6 +34,8 @@ struct EngineConfig {
   uint16_t max_parallel = 8;           // coils per pulse, whole chain (supply current)
   uint8_t max_per_module = 4;          // coils per pulse per module (row-line current)
   uint32_t pixel_cooldown_us = 150000; // a pixel is not pulsed again sooner (it is still moving)
+  uint16_t cooldown_widths = 30;       // ...nor sooner than this many of its last pulse widths: a coil's
+                                       // duty stays <= 1/31 (2 flips/s at 16 ms, the Stage 0 heat test)
   uint16_t lookahead = 48;             // how far down the visual order a batch may reach
   float supply_volts = 5.0f;           // for the energy/power estimate
   float series_ohms = 0.25f;           // FETs + wiring
@@ -59,6 +61,14 @@ class Engine {
 
   // Forget what one pixel shows, so the next commit() pulses it (and only it).
   void forget(int x, int y);
+  // Pulse one pixel toward `on` with exactly `width_us` (clamped to the
+  // calibration's min/max; trims don't apply), even if it already shows it.
+  // The engine sends it like any other pulse, cooldown included.
+  void pulse_one(int x, int y, bool on, uint32_t width_us);
+  // Hold: no new pulse starts (one in progress still ends on time). For flash
+  // writes, which stall every task and would stretch a pulse.
+  void set_hold(bool h) { hold_ = h; }
+  bool pulsing() const { return state_ != State::Idle; }
 
   Bitmap& target() { return target_; }
   const Bitmap& physical() const { return physical_; }
@@ -95,6 +105,10 @@ class Engine {
     bool to_on;
     float key;
   };
+  struct WidthOverride {
+    size_t idx;
+    uint32_t width_us;
+  };
   struct InFlight {
     PixelAddr addr;
     uint16_t x, y;
@@ -118,8 +132,10 @@ class Engine {
   FlipOrder order_ = FlipOrder::Fastest;
 
   Bitmap target_, physical_, known_;
-  std::vector<uint32_t> last_pulse_;  // per wall pixel
+  std::vector<uint32_t> ready_at_;    // per wall pixel: no pulse before this time
   std::vector<uint8_t> ever_pulsed_;
+  std::vector<WidthOverride> overrides_;  // pulse_one widths still to send
+  bool hold_ = false;
   std::vector<Pending> pending_;
   std::vector<InFlight> batch_;
   bool batch_set_ = true;

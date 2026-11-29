@@ -188,6 +188,17 @@ class Clock : public Scene {
     if (!have_) { hh = int(t / 3600000) % 24; mm = int(t / 60000) % 60; }
     char buf[8];
     std::snprintf(buf, sizeof buf, "%02d:%02d", hh, mm);
+    if (Canvas::text_width(buf, 1) - 1 > w_ && h_ >= 15) {
+      // too narrow for "HH:MM" (a single 16x16 module): hours over minutes
+      char hb[4], mb[4];
+      std::snprintf(hb, sizeof hb, "%02d", hh);
+      std::snprintf(mb, sizeof mb, "%02d", mm);
+      const int tw = Canvas::text_width(hb, 1) - 1;
+      const int top = (h_ - 15) / 2;
+      c.text((w_ - tw) / 2, top, hb, true, 1);
+      c.text((w_ - tw) / 2, top + 8, mb, true, 1);
+      return 1000;
+    }
     int scale = 1;
     while (Canvas::text_width(buf, scale + 1) <= w_ && 7 * (scale + 1) <= h_) ++scale;
     const int tw = Canvas::text_width(buf, scale) - scale;

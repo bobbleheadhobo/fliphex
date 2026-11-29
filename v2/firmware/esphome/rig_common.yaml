@@ -5,8 +5,8 @@
 #   Only EEP (nSLEEP, the enable pin) goes to the ESP32's 3.3 V, and only if the module
 #   doesn't pull it up itself. 1000 uF across VCC-GND at the module.
 #   Supply monitor at the module: VCC -- 100k --+-- 47k -- GND, midpoint to the ADC pin.
-#   "Parallel channels" (for coils above ~1.5 A, e.g. 330 uH): wire OUT1+OUT3 to one coil
-#   lead and OUT2+OUT4 to the other, centre coil only (TI datasheet, parallel mode).
+#   No hardware pulse limiter here (the boards have one): a pulse ends when its script's
+#   busy-wait ends, so stay with the rig during the long tests.
 # Everything is a button/number in Home Assistant or the web page (http://fliphex-rig.local).
 esphome:
   name: fliphex-rig
@@ -52,6 +52,7 @@ sensor:
 
 globals:
   - { id: flips_done, type: int, initial_value: '0' }
+  - { id: centre_white, type: bool, initial_value: 'false' }   # the centre's last pulse direction
 
 number:
   - platform: template
@@ -59,7 +60,7 @@ number:
     name: Pulse width
     unit_of_measurement: ms
     min_value: 1
-    max_value: 60
+    max_value: 40
     step: 1
     initial_value: 16
     optimistic: true
@@ -73,27 +74,18 @@ number:
     initial_value: 20
     optimistic: true
 
-switch:
-  - platform: template
-    id: parallel_channels
-    name: Parallel channels (330 uH, centre coil only)
-    optimistic: true
-    restore_mode: ALWAYS_OFF
-
 script:
   # one pulse: ch 0 = centre (A), 1 = neighbour (B), 2 = both at once;
-  # dir true = ON polarity. With "Parallel channels" on, A and B drive the
-  # centre coil together (both output pairs wired to it).
+  # dir true = ON polarity
   - id: pulse
     parameters: { ch: int, dir: bool, ms: float }
     then:
       - lambda: |-
-          const bool par = id(parallel_channels).state;
-          if (par && ch != 0) { ESP_LOGW("rig", "parallel channels: only the centre coil is wired"); return; }
           std::vector<output::BinaryOutput *> on;
-          if (ch == 0 || ch == 2 || par) on.push_back(dir ? (output::BinaryOutput *) id(ain1) : (output::BinaryOutput *) id(ain2));
-          if (ch == 1 || ch == 2 || par) on.push_back(dir ? (output::BinaryOutput *) id(bin1) : (output::BinaryOutput *) id(bin2));
-          if (ms > 60) ms = 60;                     // never cook a coil
+          if (ch == 0 || ch == 2) on.push_back(dir ? (output::BinaryOutput *) id(ain1) : (output::BinaryOutput *) id(ain2));
+          if (ch == 1 || ch == 2) on.push_back(dir ? (output::BinaryOutput *) id(bin1) : (output::BinaryOutput *) id(bin2));
+          if (ch == 0 || ch == 2) id(centre_white) = dir;
+          if (ms > 40) ms = 40;                     // never cook a coil
           float vm = 99;
           for (auto *o : on) o->turn_on();
           const uint32_t t0 = micros();
@@ -104,7 +96,8 @@ script:
           id(ain1)->turn_off(); id(ain2)->turn_off(); // coast: all inputs low
           id(bin1)->turn_off(); id(bin2)->turn_off();
           id(vmin).publish_state(vm);
-  # alternate ON/OFF flips at the current width, 0.6 s apart: count misses by eye
+  # alternate ON/OFF flips at the current width, 0.6 s apart: count misses by eye.
+  # The first flip goes away from the centre's last pulse, so every pulse is a real flip.
   - id: sweep
     mode: single
     then:
@@ -113,7 +106,7 @@ script:
           count: !lambda return 2 * (int) id(sweep_count).state;
           then:
             - lambda: |-
-                id(pulse).execute(0, id(flips_done) % 2 == 0, id(pulse_ms).state);
+                id(pulse).execute(0, !id(centre_white), id(pulse_ms).state);
                 id(flips_done)++;
             - delay: 600ms
       - lambda: id(sweep_n).publish_state(id(flips_done));
@@ -129,17 +122,24 @@ script:
                 id(pulse).execute(1, (k++) % 2 == 0, id(pulse_ms).state);
             - delay: 300ms
 
-  # heating (test R11): 1200 centre flips at 4 per second (5 min), then read R again
+  # heating (test R11): 1200 centre flips at 2 per second (10 min), then read R again.
+  # 2 per second is the most the board firmware lets one dot flip (its coil rests ~30 pulse widths).
   - id: heat
     mode: single
     then:
       - repeat:
           count: 1200
           then:
-            - lambda: |-
-                static int k = 0;
-                id(pulse).execute(0, (k++) % 2 == 0, id(pulse_ms).state);
-            - delay: !lambda 'return (uint32_t) std::max(50.0f, 250.0f - id(pulse_ms).state);'
+            - lambda: id(pulse).execute(0, !id(centre_white), id(pulse_ms).state);
+            - delay: !lambda 'return (uint32_t) std::max(50.0f, 500.0f - id(pulse_ms).state);'
+  # current check: hold the centre coil on for 2 s, so the multimeter (10 A range, in the
+  # 5 V lead) can settle on the coil's current. Once per coil, not repeatedly
+  - id: hold_centre
+    mode: single
+    then:
+      - lambda: id(ain1)->turn_on();
+      - delay: 2s
+      - lambda: id(ain1)->turn_off();
 
 button:
   - { platform: template, name: Centre ON,  on_press: [ lambda: 'id(pulse).execute(0, true,  id(pulse_ms).state);' ] }
@@ -150,4 +150,6 @@ button:
   - { platform: template, name: Crosstalk test (200 neighbour pulses), on_press: [ script.execute: crosstalk ] }
   - { platform: template, name: Both coils ON,  on_press: [ lambda: 'id(pulse).execute(2, true,  id(pulse_ms).state);' ] }
   - { platform: template, name: Both coils OFF, on_press: [ lambda: 'id(pulse).execute(2, false, id(pulse_ms).state);' ] }
-  - { platform: template, name: Heat test (5 min of flips), on_press: [ script.execute: heat ] }
+  - { platform: template, name: Heat test (10 min of flips), on_press: [ script.execute: heat ] }
+  - { platform: template, name: Stop heat test, on_press: [ script.stop: heat ] }
+  - { platform: template, name: Hold centre 2 s (current check), on_press: [ script.execute: hold_centre ] }

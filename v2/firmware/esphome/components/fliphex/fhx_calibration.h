@@ -20,7 +20,7 @@ class Calibration {
 
   uint32_t base_us = 16000;     // starting point from simulation; calibrate!
   uint32_t min_us = 1000;
-  uint32_t max_us = 60000;      // keep below the hardware limiter (~70 ms)
+  uint32_t max_us = 40000;      // the board's limiter cuts at 55-190 ms: always below it
 
   // blob: "FHC1" | n_modules | per module: trim, rows, cols, rows*cols*2 bytes | crc16
   std::vector<uint8_t> serialize() const;

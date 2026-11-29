@@ -11,7 +11,8 @@ substitutions:
   module_cols: "4"
   max_parallel: "4"        # one module: one row of 4 coils per pulse
   coil_ohms: "5.5"         # the board's coil (measure one across its pads, power off)
-  supply_amps: "10"        # 5 V 10 A barrel supply; "3" for a USB-C charger
+  supply_amps: "5"         # 10 A barrel supply through the 5 A fuse; "3" for a USB-C charger
+  start_scene: all_off     # a clock doesn't fit on 4x4; this one stays still while you test
 
 packages:
   s3: !include fliphex.yaml   # the ESP32-S3, its pins and the shared wall config
