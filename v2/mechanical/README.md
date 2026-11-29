@@ -14,7 +14,7 @@ circle. The dark column wall carries the axle and the stop boss.*
 
 ## The parts
 
-`python3 cad/build.py` writes what a build needs (26 files). `--extras` adds the
+`python3 cad/build.py` writes what a build needs (27 files). `--extras` adds the
 variants a test result may call for: one-piece rotors at every size, 4x4 plates for
 the 2x1 discs, 4x4 frames at gaps 0.4 / 0.8 mm (on a board the frame's height sets the
 gap), 0.6 / 1.4 mm shims, and STL / STEP copies of the single parts.
@@ -26,8 +26,8 @@ gap), 0.6 / 1.4 mm shims, and STL / STEP copies of the single parts.
 | Frames | `frame_test_block_3x3.3mf`, `frame_density_block_4x4.3mf`, `frame_module_16x16.3mf` | PLA or PETG, black | Stages 0, 1, 2 |
 | Coil base for the 3x3 rig | `coil_base_test_block_3x3.3mf`: a 2 mm collar around each pocket holds the coil sideways; slots under the pad ends take soldered leads out the back | any | Stage 0 |
 | Coil height shims | `shim_0.8mm.stl`, `shim_1.0mm.stl` (design height, gap 0.6 mm), `shim_1.2mm.stl`; slotted like the base | any | Stage 0 |
-| Fit coupon | `fit_coupon.3mf` | the filament you'll use | once per filament |
-| Joiner, hanger, cleat | `joiner.3mf`, `hanger.3mf` (hooks over a 45° French cleat), `cleat_240mm_printable.3mf` (or cut 3/4" board at 45°) | PETG | Stage 3 |
+| Fit coupon | `fit_coupon.3mf`: six pieces that print every clearance the way the real part prints (decision 37): sideways axle holes in a rotor-thick fin, a frame wall and an edge wall (with a stop boss on it), an M3 boss, three magnet tunnels, one pin and three sockets, and two blocks with split bores | the filament you'll use, at the rotor settings below | once per filament (Stage 0 tests 0.1-0.4, 0.7, 0.8) |
+| Joiner, hanger, standoff, cleat | `joiner.3mf`, `hanger.3mf` (hooks over a 45° French cleat), `standoff.3mf` (holds the bottom of the wall off the wall), `cleat_240mm_printable.3mf` (or cut 3/4" board at 45°) | PETG | Stage 3 |
 
 ### Rotor
 
@@ -71,28 +71,40 @@ closed end; then the halves go together on the pins.*
   overhang is 45° or a short bridge, so the halves print without supports.
 - Octagonal prism: 7.25 mm corner radius (swept circle), 13.4 mm flat-to-flat,
   13.8 mm long (0.2 mm to each wall), 0.45 mm skin, 1.0 mm end caps (the one-piece
-  rotor's have four lightening windows).
+  rotor's have four lightening windows). The pins are Ø1.5 mm (Ø1.2 printed hollow) in
+  Ø1.8 mm sockets, on 45° blocks deep enough to hold the 1.3 mm socket.
 - **Magnets:** two Ø3 x 1 mm N35 discs, both magnetised the same way, at the centre of
   the front and back facets, 3 mm off-centre along the axle (the coil sits under them).
   In the two-piece rotor each sits at the closed end of a low tunnel on the inside of
   its face skin (decision 33): it slides in after printing, the roof (0.6 mm) holds it
   against the skin and the walls hold it sideways, so it needs no glue, in the same
   place as in the one-piece rotor (the physics and the boards don't change). On the
-  coil side the core's pull also keeps it centred at the closed end.
-- **Stop groove** in the +x end cap (0.6 mm deep): an arc that lets the rotor turn from
-  10° to 170° around a 0.8 mm boss on the wall. Wherever the rotor sits in its 0.4 mm
-  of end play, the boss is 0.4-0.6 mm into the groove (the first version
-  could slip off its stop).
-- **Axle bore** Ø1.25 mm for a 1.0 mm rod, through both end caps and a 2 mm hub.
-- Mass 0.75 g plastic + 0.11 g magnets; inertia 2.61e-8 kg·m² with the magnets [calc
-  from the CAD]: 1 % less than the one-piece rotor (0.79 g, 2.63e-8), so the flip pulse
+  coil side the core's pull also keeps it centred at the closed end. The tunnel is
+  0.30 mm wider and 0.40 mm taller than the disc (decision 37): the first version,
+  0.15 / 0.10 mm, printed too tight to take the magnet, because the bridged roof sags
+  and the first layer is thicker. The fit coupon's three tunnels check it (test 0.3).
+- **Stop groove** in the +x end cap: 1.6 mm wide and 0.5 mm deep (0.5 mm of cap left,
+  which prints; 0.4 mm didn't), an arc that lets the rotor turn from 10° to 170° around
+  a 0.7 mm boss on the wall with a 45° chamfered tip. The groove crosses the colour seam,
+  so it leaves 0.3 mm each side of the boss and the chamfer rides over a small step
+  there. Wherever the rotor sits in its 0.4 mm of end play, the boss is 0.3-0.5 mm into
+  the groove, and it bottoms out before the rotor's end meets the wall.
+- **Axle bore** Ø1.25 mm for a 1.0 mm rod, through both end caps and the bearing cones
+  (axle-lock: the hub tabs and rings). In the pins rotor the bore is split between the
+  halves and prints as two stepped half-grooves that close it up, so it is cut Ø1.45 mm
+  (test 0.1 checks it). Both ends have a 45° countersink to Ø2.6 mm: before the rod is
+  in, a rotor rests on its boss and its far end hangs up to ~0.75 mm low, and the cone
+  leads the rod in.
+- Mass 0.78 g plastic + 0.11 g magnets; inertia 2.67e-8 kg·m² with the magnets [calc
+  from the CAD]: 1 % more than the one-piece rotor (0.79 g, 2.63e-8), so the flip pulse
   is about the same. (The flip pulse scales with the square root of the inertia;
   whether a dot flips at all depends on the coil's torque, not on the inertia.)
 
 ### Frame ("egg crate")
 
-- **Column walls** 0.8 mm thick (0.4 mm at the module edges so two modules
-  side by side show the same 0.8 mm line) carry the axle holes (Ø1.1 mm) and the stop
+- **Column walls** 0.8 mm thick (0.45 mm at the module edges, so two modules side by
+  side show a 0.9 mm line; 0.4 mm, half a wall, printed as nothing with Bambu Studio's
+  default "classic" walls: decision 37) carry the axle holes (Ø1.1 mm) and the stop
   bosses. They reach 3 mm in front of the axles.
 - **Row ribs** 1.2 mm (0.6 at the edges) stay behind the swept circles. From the front
   the rows look separated only by the 1.6 mm gap between octagons.
@@ -103,8 +115,10 @@ closed end; then the halves go together on the pins.*
 - **Screw bosses** sit in each listed cell's free "left zone" under the rotor
   (`params.hole_cells`, shared with the PCB generator). Each is tied to the wall by a
   web. The M3 screws go from the back through the PCB (and joiner) into the boss's
-  3.5 mm-deep hole: **M3 x 5** through a bare PCB, **M3 x 8** through a joiner or
-  hanger plate, **M3 x 6** through the 4 mm rig base. Longer screws bottom out.
+  3.85 mm-deep hole: **M3 x 5** through a bare PCB, **M3 x 8** through a joiner,
+  hanger or standoff plate, **M3 x 6** through the 4 mm rig base (its holes are
+  counterbored 1 mm from the back, so the screw reaches 3 mm into the boss). Longer
+  screws bottom out.
 - The frame stands on the PCB's front face. Depth from the PCB front to the rotor
   front is 19.6 mm, and the whole module is about 21 mm deep plus the connectors on the back.
 
@@ -117,7 +131,7 @@ Settings that matter (Bambu Studio, 0.4 mm nozzle). Everything else is the defau
 |---|---|---|---|
 | Filament | one colour per plate: e.g. PLA Matte white for the ON halves, black for the OFF halves (any colours you like) | PLA/PETG black | PETG |
 | Layer height | **0.15 mm** (skin = 3 layers) | 0.20 mm | 0.20 mm |
-| Wall loops | 2 | 2 (walls are 0.8 mm = 2 lines) | 3 |
+| Wall loops | 2 | 2 (walls are 0.8 mm = 2 lines; the 0.45 mm edge walls are 1) | 3 |
 | Infill | 15 % (the halves are thin shells; little of it is infill) | 20 % | 30 % |
 | Plate | **Textured PEI** (each half's face prints down and gets the matte texture) | Textured PEI | any |
 | Supports | none | none | none |
@@ -125,8 +139,11 @@ Settings that matter (Bambu Studio, 0.4 mm nozzle). Everything else is the defau
 
 **Magnets into the halves** (after printing, at the bench):
 
-1. Keep the discs as one long stack in a drinking straw so every disc faces the same
-   way, and mark the top face of the stack.
+1. **Make a reference disc** once for the whole project: mark one face of a disc with
+   a marker and tape it to a card, marked face up. Line every new stack of discs up to
+   it (a stack sticks to the reference only one way round), keep each stack in a
+   drinking straw so every disc faces the same way, and mark the stack's top face the
+   same as the reference.
 2. Lay the halves split face up. Each has a low tunnel on the inside of its face,
    open toward the middle of the rotor. **ON halves:** lay a disc **marked face down**
    at the open end and push it with a toothpick along the tunnel until it stops at
@@ -134,11 +151,11 @@ Settings that matter (Bambu Studio, 0.4 mm nozzle). Everything else is the defau
    halves face opposite ways on the bench, so this puts both discs the same way round
    in the rotor.) The roof holds the disc against the face and the walls hold it
    sideways, so it needs no glue; a drop of thin CA glue first is optional.
-3. Check every half: a loose disc held marked face down over the split face is
-   **pulled** by every ON half and **pushed** by every OFF half.
+3. Check every half with the **reference disc** (not one from the stack: a disc that
+   flipped in the stack would pass its own check): held marked face down over the
+   split face, it is **pulled** by every ON half and **pushed** by every OFF half.
 4. A drop of glue on each socket, then press an OFF half onto an ON half (pins into
-   sockets, the colour line even all round). The two magnets should pull the halves
-   together; if they push apart, one disc is the wrong way round. **Axle-lock
+   sockets, the colour line even all round). **Axle-lock
    halves:** no glue. Close them straight together, each hub tab into the other
    half's end cap; the rod you thread through the frame then holds them.
 
@@ -167,9 +184,11 @@ unattended. One module needs about 18 h of printing and ~220 g of filament.
 ## Interference check
 
 `python3 cad/check_fit.py` intersects the rotor with the frame at angles across its
-travel. Current result: **0.000 mm³ from 10° to 170°**, and 0.31-0.41 mm³ at 0° and
-180°, where the stop boss meets the end of the groove (by design). Re-run it after
-changing any clearance in `params.yaml`.
+travel. Current result: **0.000 mm³ from 10° to 170°**, and 0.16-0.28 mm³ at 0° and
+180°, where the stop boss meets the end of the groove (by design). It repeats the sweep
+with the rotor shifted 0.275 mm toward the coil (its bore play plus the rod's play in
+the wall: the coil-side magnet pulls it there): 0.000 mm³ from 15° to 165°. Re-run it
+after changing any clearance in `params.yaml`.
 
 `python3 cad/check_print.py` checks every print file in `export/`: each part must be
 a closed surface (no open edges), and, sliced at 0.15 mm layers, no region may start

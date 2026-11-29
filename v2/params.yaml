@@ -14,28 +14,31 @@ pixel:
   axial_clear: 0.20      # rotor end to wall, each side (end play 0.4) [measure: rubbing?]
   axle_d: 1.0            # axle rod diameter (brass or carbon rod)    [measure: friction]
   axle_clear_rotor: 0.25 # rotor bore = axle_d + this (free spin)     [measure]
+  axle_clear_split: 0.45 # bore split between two halves (pins rotor): the layer steps close it up [coupon test 0.1]
   axle_clear_wall: 0.10  # wall hole = axle_d + this (snug)           [measure]
   # magnets: two thin discs at the front/back faces (a single bar across the rotor was
   # rejected: neighbours couple ~10x harder; decision 6)
   magnet_d: 3.0          # N35 disc diameter, magnetised through the thickness   [part]
   magnet_l: 1.0          # disc thickness                                        [sim: 3x1 pair]
   magnet_x: 3.0          # magnet offset from rotor centre along the axle (coil sits under it)
-  magnet_fit: 0.15       # pocket = magnet_d + this                             [measure: fit coupon]
+  magnet_fit: 0.30       # tunnel width = magnet_d + this (0.15 printed too tight: decision 37) [coupon test 0.3]
   magnet_tube_wall: 0.5  # wall of the magnet tunnel (and the one-piece rotor's post)
   tunnel_roof_t: 0.6     # roof over each magnet tunnel: holds the magnet against the face skin
   tunnel_entry: 0.5      # roof length before the magnet's final spot (the open end)
-  tunnel_clear: 0.10     # slot height = magnet_l + this
+  tunnel_clear: 0.40     # tunnel height = magnet_l + this: a bridged roof sags (decision 37) [coupon test 0.3]
   stop_angle_deg: 10     # rest angle past the magnetic detent        [sim 8-16 work; measure]
   stop_radius: 4.6       # boss / groove radius on the end cap
   stop_boss_d: 1.0
-  stop_boss_h: 0.80      # boss height from wall face: 0.4-0.6 into the groove wherever the rotor sits (review fix)
-  stop_groove_w: 1.35
-  stop_groove_depth: 0.60   # leaves 0.4 mm of end cap; the boss bottoms out before the rotor end meets the wall
+  stop_boss_h: 0.70      # boss height from wall face: 0.3-0.5 into the groove wherever the rotor sits, bottoms out first
+  stop_groove_w: 1.60    # 0.3 mm each side of the boss: the groove crosses the colour seam (decision 37)
+  stop_boss_chamfer: 0.25   # 45 deg chamfer on the boss tip, so it rides over a step at the colour seam
+  bore_sink_d: 2.6       # 45 deg countersink on both end caps: leads the rod into a rotor that hangs low
+  stop_groove_depth: 0.50   # leaves 0.5 mm of end cap (one printable line; 0.4 left a slot)
   rotor_style: halves    # "halves": two printed halves (ON face, OFF face), magnets dropped in after printing,
                          #   halves glued on two pins (decision 30); "one_piece": the older print-pause rotor
-  pin_d: 1.2             # alignment pins on the ON half
+  pin_d: 1.5             # alignment pins on the ON half (1.2 printed hollow)
   pin_h: 1.2
-  pin_fit: 0.15          # socket = pin_d + this (a glue fit)                    [measure: first print]
+  pin_fit: 0.30          # socket = pin_d + this (light press fit; room for a drop of glue) [coupon test 0.4]
   pin_y: 3.2             # the two pins sit either side of the axle, so the rotor stays balanced
   pin_post_d: 2.8        # the posts that carry the pins / sockets
   rotor_join: pins       # what holds the halves together: "pins" (the pins plus a drop of glue) or "axle" (on
@@ -65,12 +68,14 @@ drive:
 module:
   cols: 16
   rows: 16
-  wall_t: 0.8            # column walls (edge walls are half this, so seams match)
+  wall_t: 0.8            # column walls
+  edge_t: 0.45           # edge walls: one printable line (wall_t/2 = 0.4 doesn't print with classic walls)
   wall_front_z: 3.0      # how far walls reach toward the viewer (axle at z=0)
   rib_t: 1.2             # row ribs behind the rotors (edge ribs are half)
   rib_top_z: -2.8        # ribs stay behind the swept circles
   pcb_t: 1.6
   boss_d: 5.6            # PCB/joiner screw bosses (M3 heat-set or self-tap)
+  boss_cap: 0.5          # plastic left above each screw hole (hole 3.85 mm deep: M3 x 5 through the board)
   boss_hole_d: 2.6       # M3 self-tap into PLA/PETG (use 4.0 for M3x4 heat-set inserts)
   joiner_inset: 3.5      # joiner screw distance from module edge
   boss_every: 4          # interior boss every N cells

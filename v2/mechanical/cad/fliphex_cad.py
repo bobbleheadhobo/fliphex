@@ -51,14 +51,24 @@ def _hollow_rotor():
     return octagon_prism(Rc, L, n).cut(octagon_prism(Rin, L - 2 * PX["cap_t"], n))
 
 
-def _cut_axle_and_stop(body):
+def _cut_axle_and_stop(body, bore_d=None):
     """Axle bore, then the stop groove on the +x end cap and its entry notch.
     The frame's stop boss sits at world angle -90 deg (behind the axle); the
     rotor turns between theta = +stop and 180 - stop. The notch lets the boss
     slide in when the rotor is pushed straight back into the frame in its ON
     orientation (theta = +stop, boss at local angle phib - stop)."""
     Rc, L = PX["rotor_circumradius"], D["rotor_len"]
-    body = body.cut(cq.Workplane("YZ").circle((PX["axle_d"] + PX["axle_clear_rotor"]) / 2).extrude(L, both=True))
+    bore_d = bore_d or PX["axle_d"] + PX["axle_clear_rotor"]
+    body = body.cut(cq.Workplane("YZ").circle(bore_d / 2).extrude(L, both=True))
+    # 45 deg countersink on both end caps: before the rod is in, a rotor rests on
+    # its stop boss and its far end hangs up to ~0.75 mm low; the cone leads the rod in
+    rs = PX.get("bore_sink_d", bore_d) / 2
+    if rs > bore_d / 2:
+        for s_ in (1, -1):
+            depth = rs - bore_d / 2 + 0.01
+            cone = cq.Solid.makeCone(rs + 0.01, bore_d / 2, depth + 0.01,
+                                     pnt=cq.Vector(s_ * (L / 2 + 0.01), 0, 0), dir=cq.Vector(-s_, 0, 0))
+            body = body.cut(cq.Workplane("XY").add(cone))
     st = PX["stop_angle_deg"]
     phib = -90.0
     half = math.degrees(math.asin((PX["stop_boss_d"] / 2) / PX["stop_radius"]))
@@ -190,23 +200,25 @@ def rotor_halves(join=None):
         cavities.append(cav)
     # pin blocks on the -x cap: a 45-degree wedge on each side of the axle, in both halves
     py = PX["pin_y"]
-    bw, bd = 2.8, 2.6                                  # block width (y), depth at the cap (z)
+    bw, bd = 2.8, 3.4                                  # block width (y), depth at the cap (z): holds the socket
     for sz in (1, -1):
         for sy in (1, -1):
             wedge = (cq.Workplane("XZ").polyline([(-xc, 0), (-xc + bd, 0), (-xc, sz * bd)]).close()
                      .extrude(bw / 2, both=True).translate((0, sy * py, 0)))
             body = body.union(wedge)
-    # axle bore, stop groove and entry notch, as in rotor()
-    body = _cut_axle_and_stop(body)
+    # axle bore, stop groove and entry notch, as in rotor(). Split between the
+    # halves (pins join), the bore prints as two stepped half-grooves that close
+    # it up, so it is cut larger; the axle-lock's bores are whole circles.
+    body = _cut_axle_and_stop(body, None if axle_lock else PX["axle_d"] + PX.get("axle_clear_split", PX["axle_clear_rotor"]))
     if axle_lock:
         on, off = _axle_lock_split(body, xc, inner, cavities)
     else:
         on, off = _split(body)
     pd, ph, fit = PX["pin_d"], PX["pin_h"], PX["pin_fit"]
-    xp = -xc + 0.9                                     # pins near the cap, where the wedge is deepest
+    xp = -xc + 1.2                                     # pins near the cap, where the wedge is deepest
     for sy in (1, -1):
         on = on.union(cq.Workplane("XY").center(xp, sy * py).circle(pd / 2).extrude(-ph))
-        off = off.cut(cq.Workplane("XY").center(xp, sy * py).circle((pd + fit) / 2).extrude(-(ph + 0.3))
+        off = off.cut(cq.Workplane("XY").center(xp, sy * py).circle((pd + fit) / 2).extrude(-(ph + 0.1))
                       .translate((0, 0, 0.01)))
     return on, off
 
@@ -256,6 +268,7 @@ def frame(rows=None, cols=None):
     z0, zf = D["pcb_front_z"], MOD["wall_front_z"]
     zr = MOD["rib_top_z"]
     wt, rt = MOD["wall_t"], MOD["rib_t"]
+    et = max(wt / 2, MOD.get("edge_t", wt / 2))       # edge walls: one printable line
     z_behind = -(PX["rotor_circumradius"] + 0.5)   # behind every swept circle
     # the edge stiffeners hang from the edge walls and ribs and stop short of
     # the PCB, so the row/column drivers and resistors along the edges are free
@@ -265,10 +278,10 @@ def frame(rows=None, cols=None):
     for k in range(cols + 1):
         x = k * px
         if k == 0:
-            parts.append(_box(0, wt / 2, 0, H, z0, zf))
+            parts.append(_box(0, et, 0, H, z0, zf))
             parts.append(_box(0, 3.0, 0, H, zs, z_behind))          # stiffener behind rotors
         elif k == cols:
-            parts.append(_box(W - wt / 2, W, 0, H, z0, zf))
+            parts.append(_box(W - et, W, 0, H, z0, zf))
             parts.append(_box(W - sr, W, 0, H, zs, z_behind))       # coil is close on this side
         else:
             parts.append(_box(x - wt / 2, x + wt / 2, 0, H, z0, zf))
@@ -297,21 +310,35 @@ def frame(rows=None, cols=None):
         f = f.union(_box(xw, x, y - 0.6, y + 0.6, z0, zb), clean=False)
     f = f.clean()
     for (x, y) in pts:
-        f = f.cut(cq.Workplane("XY").center(x, y).circle(MOD["boss_hole_d"] / 2).extrude(zb - z0 - 0.8).translate((0, 0, z0)))
+        f = f.cut(cq.Workplane("XY").center(x, y).circle(MOD["boss_hole_d"] / 2)
+                  .extrude(zb - z0 - MOD.get("boss_cap", 0.8)).translate((0, 0, z0)))
     # axle holes through every wall
     for j in range(rows):
         yc = (j + 0.5) * py
         f = f.cut(cq.Workplane("YZ", origin=(-1, 0, 0)).center(yc, 0)
                   .circle((PX["axle_d"] + PX["axle_clear_wall"]) / 2).extrude(W + 2))
     # stop bosses on the -x face of walls 1..cols (behind the axle)
+    # (the edge wall is et - wt/2 thicker than half a wall: its bosses are that
+    # much shorter, so every boss tip sits at the same place in its cell)
     for k in range(1, cols + 1):
-        xface = k * px - wt / 2
+        edge = k == cols
+        xface = k * px - (et if edge else wt / 2)
+        h = PX["stop_boss_h"] - ((et - wt / 2) if edge else 0.0)
         for j in range(rows):
-            yc = (j + 0.5) * py
-            b = (cq.Workplane("YZ", origin=(xface, 0, 0)).center(yc, -PX["stop_radius"])
-                 .circle(PX["stop_boss_d"] / 2).extrude(-PX["stop_boss_h"]))
-            f = f.union(b, clean=False)
+            f = f.union(_stop_boss(xface, (j + 0.5) * py, -PX["stop_radius"], h), clean=False)
     return f.clean()
+
+
+def _stop_boss(xface, y, z, h=None):
+    """Stop boss on a wall face at x = xface, pointing -x: a cylinder with a 45
+    degree chamfer on its tip, so it rides over a small step where the rotor's
+    groove crosses the colour seam."""
+    r, h = PX["stop_boss_d"] / 2, h or PX["stop_boss_h"]
+    c = min(PX.get("stop_boss_chamfer", 0.0), r - 0.1, h - 0.1)
+    boss = cq.Solid.makeCylinder(r, h - c + 0.01, pnt=cq.Vector(xface + 0.01, y, z), dir=cq.Vector(-1, 0, 0))
+    if c > 0:
+        boss = boss.fuse(cq.Solid.makeCone(r, r - c, c, pnt=cq.Vector(xface - (h - c), y, z), dir=cq.Vector(-1, 0, 0)))
+    return cq.Workplane("XY").add(boss)
 
 
 def boss_points(rows, cols):
@@ -330,15 +357,11 @@ def boss_points(rows, cols):
 
 # ------------------------------------------------------------------ joiners & mounting
 def joiner(thick=3.0):
-    """Plate across a seam on the PCB backs. The PCB holes nearest a seam are
-    11.5 mm (left/top module) and 18.5 mm (right/bottom module) from the edge,
-    so the two M3 holes are 30 mm apart and the plate is not symmetric about
-    the seam - the arrow on it points at the right/bottom module."""
+    """Plate across a seam on the PCB backs: two M3 holes 30 mm apart, one in
+    each module's hole nearest the seam. It fits either way round."""
     s = 30.0
     j = cq.Workplane("XY").box(s + 10, 12.0, thick).edges("|Z").fillet(2.0)
-    j = j.faces(">Z").workplane().pushPoints([(-s / 2, 0), (s / 2, 0)]).hole(3.3)
-    arrow = cq.Workplane("XY").polyline([(-2, -2.5), (3, 0), (-2, 2.5)]).close().extrude(0.6).translate((4 - 0.5, 0, thick / 2))
-    return j.union(arrow)
+    return j.faces(">Z").workplane().pushPoints([(-s / 2, 0), (s / 2, 0)]).hole(3.3)
 
 
 def _profile_x(points_yz, width):
@@ -350,7 +373,7 @@ CLEAT_T = 12.0      # cleat thickness off the wall
 STANDOFF = 22.0     # PCB back to cleat front (room for headers and cables)
 
 
-def hanger(width=24.0, plate=4.0):
+def hanger(width=24.0, plate=3.0):
     """French-cleat hook for a module's top joiner holes. Profile in (y, z):
     y up, z from the PCB back (z=0) toward the wall. The hook's lower face
     is a 45 degree bevel that drops behind the wall cleat's matching bevel.
@@ -363,6 +386,19 @@ def hanger(width=24.0, plate=4.0):
     # M3 hole through the base plate (into a joiner hole of the module)
     h = h.cut(cq.Workplane("XY").circle(1.65).extrude(plate + 1).translate((0, 0, -0.5)))
     return h
+
+
+def standoff(width=24.0, plate=3.0):
+    """Foot for the bottom row's free joiner holes: it holds the wall's lower
+    edge as far off the wall as the hooks hold the top (the board backs stay
+    parallel to the wall, and the headers and C1 can't touch it). Print it
+    lying on its side, like the hanger."""
+    zw = STANDOFF + CLEAT_T
+    base = _profile_x([(-15, 0), (15, 0), (15, plate), (-15, plate)], width)
+    post = _profile_x([(7, plate), (15, plate), (15, zw), (7, zw)], width)
+    foot = _profile_x([(-3, zw - 3.0), (15, zw - 3.0), (15, zw), (-3, zw)], width)
+    st = base.union(post).union(foot)
+    return st.cut(cq.Workplane("XY").circle(1.65).extrude(plate + 1).translate((0, 0, -0.5)))
 
 
 def cleat(length=240.0):
@@ -407,10 +443,13 @@ def coil_base(rows=3, cols=3):
     # pocket = nominal body + 0.45 mm: fits the CD54's +-0.3 mm size tolerance
     bx, by = COIL["body_x"] + 0.45, COIL["body_y"] + 0.45
     xmax = W - MOD["stiffener_r"] - 0.3        # keep clear of the frame's right stiffener
+    et = max(MOD["wall_t"] / 2, MOD.get("edge_t", MOD["wall_t"] / 2))
     for i in range(cols):
+        # 0.4 mm from the wall on the collar's right (the frame drops over nine collars at once)
+        xwall = (i + 1) * px - (et if i == cols - 1 else MOD["wall_t"] / 2) - 0.4
         for j in range(rows):
             cx, cy = (i + 0.5) * px + PX["magnet_x"], (j + 0.5) * py
-            collar = _box(cx - bx / 2 - COLLAR_T, min(cx + bx / 2 + COLLAR_T, xmax),
+            collar = _box(cx - bx / 2 - COLLAR_T, min(cx + bx / 2 + COLLAR_T, xmax, xwall),
                           cy - by / 2 - COLLAR_T, cy + by / 2 + COLLAR_T, z0 - 0.01, z0 + COLLAR_H)
             b = b.union(collar)
             # pocket: the shim sits on its floor 1.0 mm below the PCB plane
@@ -421,6 +460,8 @@ def coil_base(rows=3, cols=3):
             b = b.cut(cq.Workplane("XY").center(cx, cy).circle(1.2).extrude(t + 1).translate((0, 0, z0 - t - 0.5)))
     for (x, y) in boss_points(rows, cols):
         b = b.cut(cq.Workplane("XY").center(x, y).circle(1.7).extrude(t + 2).translate((0, 0, z0 - t - 1)))
+        # counterbore from the back: an M3 x 6 then reaches 3 mm into the frame boss
+        b = b.cut(cq.Workplane("XY").center(x, y).circle(3.25).extrude(1.01).translate((0, 0, z0 - t - 0.01)))
     return b
 
 
@@ -436,35 +477,78 @@ def shim(t):
     return s
 
 
+def _notches(shape, x, y_edge, n, z_top, step=0.9):
+    """n small index notches at x on the y = y_edge edge (1 notch = smallest)."""
+    for k in range(n):
+        shape = shape.cut(_box(x - 2.0 + k * step, x - 1.5 + k * step, y_edge - 0.01, y_edge + 1.2, z_top - 0.6, z_top + 0.01))
+    return shape
+
+
 def fit_coupon():
-    """Tolerance coupon: axle holes (wall fit) and rotor bores for 1.0 mm rod
-    and 1.75 mm filament, magnet bores. Print, try the parts, then update
-    params.yaml (axle_clear_*, magnet_fit)."""
-    c = cq.Workplane("XY").box(60, 24, 4, centered=False)
+    """Tolerance coupon: every clearance that decides whether the parts fit,
+    printed the way the real part prints. Try the parts, then update params.yaml.
+      fins (sideways holes, like the real bores): A = rotor bore (2 mm thick),
+        B = frame wall (wall_t), C = edge wall (edge_t, must print solid) with a
+        stop boss on it; 7 sizes each, 1 notch = smallest   -> axle_clear_rotor/_wall
+      M3 boss as on the frame (hole depth = 3.85 mm)          -> screw_board fits
+      magnet tunnels on a 0.45 mm skin, 3 sizes               -> magnet_fit, tunnel_clear
+      one pin and three sockets                               -> pin_fit
+      two blocks with split bores (pins rotor), 3 sizes       -> axle_clear_split"""
     xs = [6 + i * 8 for i in range(7)]
     rod = [PX["axle_d"] + d for d in (0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35)]
-    fil = [1.75 + d for d in (0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35)]
-    mag = [PX["magnet_d"] + d for d in (0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35)]
-    for x, r in zip(xs, rod):
-        c = c.cut(cq.Workplane("XY").center(x, 5).circle(r / 2).extrude(4))
-    for x, r in zip(xs, fil):
-        c = c.cut(cq.Workplane("XY").center(x, 12).circle(r / 2).extrude(4))
-    for x, r in zip(xs, mag):
-        c = c.cut(cq.Workplane("XY").center(x, 19).circle(r / 2).extrude(4).translate((0, 0, 1.0)))
-    # index notches along the edge: 1 notch = smallest
-    for n, x in enumerate(xs):
-        for k in range(n + 1):
-            c = c.cut(_box(x - 2.5 + k * 0.9, x - 2.0 + k * 0.9, 0, 1.2, 3.4, 4.01))
-    # two upright fins with HORIZONTAL holes, the way the real bores print:
-    # fin A is as thick as the rotor hub (2.0 mm: rotor bore), fin B as thick
-    # as a frame wall (0.8 mm: wall holes). Same sizes as row 1, same notches.
     wall_t = MOD["wall_t"]
-    for (y0, th) in ((24.0, 2.0), (27.0, wall_t)):
-        fin = _box(0, 60, y0, y0 + th, 0, 10)
+    et = max(wall_t / 2, MOD.get("edge_t", wall_t / 2))
+    # ---- fins on a base plate
+    c = _box(0, 64, 0, 9, 0, 2)
+    for x in xs:
+        c = _notches(c, x, 0.0, xs.index(x) + 1, 2.0)
+    for (y0, th) in ((1.0, 2.0), (4.0, wall_t), (6.0, et)):
+        fin = _box(0, 64, y0, y0 + th, 0, 10)
         for x, r in zip(xs, rod):
             fin = fin.cut(cq.Workplane("XZ").center(x, 7.0).circle(r / 2).extrude(th, both=True)
                           .translate((0, y0 + th / 2, 0)))
         c = c.union(fin)
-    for x0 in (0, 58):          # end tabs tie the thin fin to the thick one
-        c = c.union(_box(x0, x0 + 2, 24.0, 27.0 + wall_t, 0, 10))
+    for x0 in (0, 62):          # end tabs tie the thin fins to the thick one
+        c = c.union(_box(x0, x0 + 2, 1.0, 6.0 + et, 0, 10))
+    # a stop boss on the edge-wall fin, pointing +y like a frame boss points into its cell
+    r, h = PX["stop_boss_d"] / 2, PX["stop_boss_h"]
+    ch = min(PX.get("stop_boss_chamfer", 0.0), r - 0.1, h - 0.1)
+    boss = cq.Solid.makeCylinder(r, h - ch + 0.01, pnt=cq.Vector(59.0, 6.0 + et - 0.01, 6.0), dir=cq.Vector(0, 1, 0))
+    if ch > 0:
+        boss = boss.fuse(cq.Solid.makeCone(r, r - ch, ch, pnt=cq.Vector(59.0, 6.0 + et + h - ch, 6.0), dir=cq.Vector(0, 1, 0)))
+    c = c.union(cq.Workplane("XY").add(boss))
+    # M3 boss, hole as deep as the frame's
+    hb = 3.85 + MOD.get("boss_cap", 0.5)
+    m3 = cq.Workplane("XY").center(70, 4.5).circle(MOD["boss_d"] / 2).extrude(hb)
+    m3 = m3.cut(cq.Workplane("XY").center(70, 4.5).circle(MOD["boss_hole_d"] / 2).extrude(3.85).translate((0, 0, hb - 3.85)))
+    c = c.union(_box(62, 74, 0, 9, 0, 2)).union(m3)
+    # ---- magnet tunnels on a skin as thin as the rotor's, open toward -y
+    skin, wall, roof = PX["shell_t"], PX["magnet_tube_wall"], PX.get("tunnel_roof_t", 0.6)
+    md, ml = PX["magnet_d"], PX["magnet_l"]
+    t = _box(0, 30, 12, 22, 0, skin)
+    for k, (fw, fh) in enumerate(((0.20, 0.25), (0.30, 0.40), (0.40, 0.55))):
+        x, w, h = 6 + k * 9, md + fw, ml + fh
+        body = _box(x - w / 2 - wall, x + w / 2 + wall, 13, 13 + md + 2.0 + wall, skin, skin + h + roof)
+        body = body.cut(_box(x - w / 2, x + w / 2, 12.99, 13 + md + 2.0, skin - 0.01, skin + h))
+        t = _notches(t.union(body), x, 22.0 - 1.2, k + 1, skin + 0.01, step=0.9)
+    t = t.union(_box(0, 30, 21, 22, 0, 2.0))          # a rib so the thin skin stays flat
+    c = c.union(t)
+    # ---- one pin (as on the ON half) and three sockets (as in the OFF half)
+    pd, ph = PX["pin_d"], PX["pin_h"]
+    pin = _box(0, 8, 26, 32, 0, 1.2).union(cq.Workplane("XY").center(4, 29).circle(pd / 2).extrude(ph).translate((0, 0, 1.2)))
+    sock = _box(12, 36, 26, 32, 0, 2.0)
+    for k, fit in enumerate((0.20, 0.30, 0.40)):
+        x = 16 + k * 8
+        sock = sock.cut(cq.Workplane("XY").center(x, 29).circle((pd + fit) / 2).extrude(ph + 0.1).translate((0, 0, 2.0 - ph - 0.1 + 0.01)))
+        sock = _notches(sock, x, 26.0, k + 1, 2.0)
+    c = c.union(pin).union(sock)
+    # ---- two blocks with half-bores on top (put them face to face, push the rod through)
+    for y0 in (36.0, 44.0):
+        blk = _box(0, 24, y0, y0 + 6, 0, 3.0)
+        for k, d in enumerate((PX["axle_d"] + 0.25, PX["axle_d"] + 0.35, PX["axle_d"] + 0.45)):
+            x = 5 + k * 7
+            blk = blk.cut(cq.Workplane("XZ").center(x, 3.0).circle(d / 2).extrude(6.02, both=False)
+                          .translate((0, y0 + 6.01, 0)))
+            blk = _notches(blk, x, y0, k + 1, 3.0)
+        c = c.union(blk)
     return c

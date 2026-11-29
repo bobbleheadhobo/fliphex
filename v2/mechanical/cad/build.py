@@ -200,6 +200,7 @@ def main(quick=False):
     single(F.joiner(), "joiner")
     # both are 2.5D profiles along x: print them standing on the profile (x up)
     single(F.hanger(), "hanger", rotate=((0, 1, 0), 90))
+    single(F.standoff(), "standoff", rotate=((0, 1, 0), 90))
     single(F.cleat(), "cleat_240mm_printable", rotate=((1, 0, 0), 180))
     json.dump(info, open(os.path.join(OUT, "build_info.json"), "w"), indent=1)
     print(json.dumps(info, indent=1))
