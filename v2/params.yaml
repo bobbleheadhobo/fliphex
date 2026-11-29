@@ -24,6 +24,7 @@ pixel:
   magnet_tube_wall: 0.5  # wall of the magnet tunnel (and the one-piece rotor's post)
   tunnel_roof_t: 0.6     # roof over each magnet tunnel: holds the magnet against the face skin
   tunnel_entry: 0.5      # roof length before the magnet's final spot (the open end)
+  tunnel_clear: 0.10     # slot height = magnet_l + this
   stop_angle_deg: 10     # rest angle past the magnetic detent        [sim 8-16 work; measure]
   stop_radius: 4.6       # boss / groove radius on the end cap
   stop_boss_d: 1.0

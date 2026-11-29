@@ -170,7 +170,7 @@ def rotor_halves(join=None):
     # side the core's pull keeps it centred.
     cube = PX.get("magnet_shape", "disc") == "cube"
     hw = bore_r                                        # half-width of the slot
-    gap = PX["magnet_l"] + 0.1                         # slot height
+    gap = PX["magnet_l"] + PX.get("tunnel_clear", 0.1)  # slot height
     roof, entry = PX.get("tunnel_roof_t", 0.6), PX.get("tunnel_entry", 0.5)
     x_in = mx - bore_r - entry                         # open end
     cavities = []
