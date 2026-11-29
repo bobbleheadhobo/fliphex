@@ -57,6 +57,7 @@ buy, print, assemble and test, in build order:
 | **Electronics**: architecture, schematics, PCBs, BOM, hand vs factory | [electronics/README.md](electronics/README.md) | `electronics/schematics/`, `pcb/*/fab/`, `gen/make_pcb.py` |
 | **Firmware**: engine, effects, calibration, HA, tests, simulator | [firmware/README.md](firmware/README.md) | `firmware/esphome/components/fliphex/`, `esphome/fliphex.yaml`, `sim/serve.py` |
 | **Plan**: the stages (buy, print, assemble, test), costs | [roadmap](plan/roadmap.md) · [stage 0](plan/stage-0-rig.md) · [1](plan/stage-1-board.md) · [2](plan/stage-2-module.md) · [3](plan/stage-3-wall.md) · [cost model](plan/cost-model.md) | `plan/costs.yaml`, `plan/cost_model.py` |
+| **Demo**: a one-off flip demo with parts on hand (5 mm cube magnets, a relay coil) | [demo_cube](demo_cube/README.md) | `demo_cube/build_demo.py`, `demo_cube/export/` |
 | **Decisions** and why | [docs/decision-log.md](docs/decision-log.md) | |
 | **One source of numbers** | [params.yaml](params.yaml) (+ `params.py` for derived values) | used by CAD, PCB generator and docs |
 | Original brief | [GOAL.md](GOAL.md) (the superseded 8x8-tile concept page is archived in [docs/](docs/archive-concept-build-map.html)) | |
