@@ -16,7 +16,7 @@ Electrical design (see electronics/README.md for the schematic):
     stuck PULSE line times out after ~70 ms (coil protection).
   * Inputs buffered by 74AHCT1G125 (3.3 V in, 5 V out); DATA_OUT is buffered
     too, so every module re-drives the chain.
-Bit numbering MUST match firmware/core/src/layout.cpp module_type_fliphex():
+Bit numbering MUST match firmware/esphome/components/fliphex/fhx_layout.cpp module_type_fliphex():
 frame bit b -> register b//8 (0 = first after DATA in), output Q(b%8).
 """
 import math
@@ -31,6 +31,7 @@ LCSC = {
     "132": ("Package_SO:TSSOP-14_4.4x5mm_P0.65mm", "C8135", "74HC132PW,118 TSSOP-14 quad Schmitt NAND (Nexperia)"),
     "buf": ("Package_TO_SOT_SMD:SOT-23-5", "C52140417", "74AHCT1G125GV SOT-23-5 buffer, TTL in (MDD; alt. Nexperia C12494)"),
     "r100k": ("Resistor_SMD:R_0603_1608Metric", "C25803", "100k 0603"),
+    "r10k": ("Resistor_SMD:R_0603_1608Metric", "C25804", "10k 1% 0603 UNI-ROYAL 0603WAF1002T5E (JLC basic)"),
     "r68k": ("Resistor_SMD:R_0603_1608Metric", "C23231", "68k 1% 0603 UNI-ROYAL 0603WAF6802T5E (JLC basic)"),
     "r47": ("Resistor_SMD:R_0603_1608Metric", "C23182", "47R 1% 0603 UNI-ROYAL 0603WAF470JT5E (JLC basic)"),
     "r220": ("Resistor_SMD:R_0603_1608Metric", "C22962", "220R 1% 0603 UNI-ROYAL 0603WAF2200T5E (JLC basic)"),
@@ -58,13 +59,13 @@ class Part:
 def pinwheel(rows, cols):
     """Large boards spread the drivers over all four edges (two line groups
     of 8 per side), small ones keep rows on the left and columns at the bottom.
-    MUST match firmware/core/src/layout.cpp."""
+    MUST match firmware/esphome/components/fliphex/fhx_layout.cpp."""
     return rows >= 16 and cols >= 16
 
 
 def shift_bits(rows, cols):
     """Bit index (within the module frame) of every driver line.
-    MUST match firmware/core/src/layout.cpp module_type_fliphex().
+    MUST match firmware/esphome/components/fliphex/fhx_layout.cpp module_type_fliphex().
 
     The registers are chained in board order so that the chain and the
     control bus follow the edges instead of zig-zagging across the board;
@@ -153,7 +154,9 @@ def build(rows, cols):
     for i, s in enumerate(sig):
         # 74AHCT1G125 SOT-23-5: 1 /OE, 2 A, 3 GND, 4 Y, 5 VCC
         parts.append(Part(f"UB{i + 1}", "buf", {1: "GND", 2: f"{s}_IN", 3: "GND", 4: f"{s}_B", 5: "+5V"}, group=("buf", i)))
-        parts.append(Part(f"RP{i + 1}", "r100k", {1: f"{s}_IN", 2: "GND"}, group=("buf", i)))
+        # PULSE's is 10 k: strong enough to hold PULSE low while the ESP32 boots
+        # (its pins float then), so no resistor is needed on the ESP32 side
+        parts.append(Part(f"RP{i + 1}", "r10k" if s == "PULSE" else "r100k", {1: f"{s}_IN", 2: "GND"}, group=("buf", i)))
     parts.append(Part("UB6", "buf", {1: "GND", 2: "Q7S_LAST", 3: "GND", 4: "DATA_OB", 5: "+5V"}, group=("buf", 5)))
     for i in range(6):   # 100 nF at every buffer's VCC pin (decoupling: a local charge reservoir)
         parts.append(Part(f"CB{i + 1}", "c100n", {1: "+5V", 2: "GND"}, group=("buf", i)))

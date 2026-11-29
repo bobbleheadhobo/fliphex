@@ -20,9 +20,9 @@
 #include <string>
 #include <thread>
 
-#include "fliphex/electrical.h"
-#include "fliphex/engine.h"
-#include "fliphex/scenes.h"
+#include "fhx_electrical.h"
+#include "fhx_engine.h"
+#include "fhx_scenes.h"
 
 using namespace fliphex;
 

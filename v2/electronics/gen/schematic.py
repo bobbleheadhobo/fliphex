@@ -52,7 +52,7 @@ def matrix():
         d += elm.Label().at((0.6, -0.2)).label(
             "Turn pixel ON (white): COLc -> +V (P-FET), SETr -> GND (N-FET): current COL -> coil -> DS -> SET.\n"
             "Turn pixel OFF (black): RSTr -> +V (P-FET), COLc -> GND (N-FET): current RST -> DR -> coil -> COL.\n"
-            "Undriven lines float; the diodes block every path through more than one coil (checked in firmware/core electrical.cpp).",
+            "Undriven lines float; the diodes block every path through more than one coil (checked in firmware fhx_electrical.cpp).",
             loc="right", fontsize=10)
     save(d, "1_matrix")
 
@@ -122,7 +122,8 @@ def control():
             b = d.add(logic.Buf().right().label(f"UB{i + 1}", loc="top", fontsize=8))
             d += elm.Line().right(0.6)
             d += elm.Label().label(f"{s}_B", loc="right", fontsize=9)
-        d += elm.Label().at((0, 3.6)).label("UB1-UB6: 74AHCT1G125 (TTL in: 3.3 V ESP32 -> 5 V). 100 k pull-downs on every _IN.\n"
+        d += elm.Label().at((0, 3.6)).label("UB1-UB6: 74AHCT1G125 (TTL in: 3.3 V ESP32 -> 5 V). 100 k pull-downs on every _IN (10 k on PULSE_IN:\n"
+            "it holds PULSE low while the ESP32 boots).\n"
                                             "UB6 re-drives the last register's Q7S to J2 DATA_OUT; 47 R series on all J2 outputs.", loc="right", fontsize=9)
         # gating
         d += elm.Label().at((7.5, 10.9)).label("74HC132 (Schmitt NAND)", loc="right", fontsize=10)

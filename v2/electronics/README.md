@@ -28,7 +28,7 @@ to node `N`, Schottky `DS` from `N` to row line `SETr`, Schottky `DR` from row l
 - **ON (white):** COLc high + SETr low. Current flows COL → coil → DS → SET.
 - **OFF (black):** RSTr high + COLc low. Current flows RST → DR → coil → COL.
 - Undriven lines float. The diodes block every path through two or more coils.
-  The firmware's electrical model (`firmware/core/src/electrical.cpp`) checks this
+  The firmware's electrical model (`firmware/esphome/components/fliphex/fhx_electrical.cpp`) checks this
   for every pulse in tests and in the simulator.
 
 **Line drivers** ([sheet 2](schematics/2_drivers.svg)): per row an N-FET (SET) and a
@@ -186,13 +186,13 @@ Both are 3.3 V parts; the module's input buffers (74AHCT1G125) accept 3.3 V.
 | 4 | CLK | GPIO12 | GPIO19 |
 | 5 | LATCH | GPIO10 | GPIO20 |
 | 6 | POL | GPIO13 | GPIO21 |
-| 7 | PULSE (add 10 k to GND on the ESP side, so PULSE is low while the ESP32 boots) | GPIO14 | GPIO22 |
+| 7 | PULSE (the board's 10 k pull-down holds it low while the ESP32 boots) | GPIO14 | GPIO22 |
 
 On the S3 these pins avoid the strapping pins (0, 3, 45, 46), USB (19, 20) and the
 flash/PSRAM pins, and GPIO11/12 are the general-purpose SPI MOSI/CLK pins. Any free
 GPIOs work; set them in the `substitutions:` at the top of the board's YAML. Optional
-supply monitor: 100 k / 47 k divider from 5 V to an ADC1 pin (S3: GPIO4, C6: GPIO2).
-The firmware's `Calibration::set_supply()` then scales pulse widths when the supply sags.
+supply monitor: 100 k / 47 k divider from 5 V to an ADC1 pin (S3: GPIO4, C6: GPIO2); the
+4x4 config reports the lowest voltage in each second ("Supply minimum (1 s)").
 
 J2 of each module goes to J1 of the next with a 2x4 Dupont/ribbon cable, ≤ 30 cm.
 Chain the modules in a serpentine (left to right, then right to left) and list them in

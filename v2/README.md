@@ -58,7 +58,7 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 | **Research**: options, comparison, simulation, calculated vs measured | [research/README.md](research/README.md) | `research/sim/*.py`, `results_*.json`, [figure](research/figures/torque_vs_angle.png) |
 | **Mechanical**: rotor, frames, joins, wall mount, fixtures, P2S settings | [mechanical/README.md](mechanical/README.md) | `mechanical/cad/fliphex_cad.py`, `export/*.3mf`, `renders/` |
 | **Electronics**: architecture, schematics, PCBs, BOM, hand vs factory | [electronics/README.md](electronics/README.md) | `electronics/schematics/`, `pcb/*/fab/`, `gen/make_pcb.py` |
-| **Firmware**: engine, effects, calibration, HA, tests, simulator | [firmware/README.md](firmware/README.md) | `firmware/core/`, `esphome/fliphex.yaml`, `sim/serve.py` |
+| **Firmware**: engine, effects, calibration, HA, tests, simulator | [firmware/README.md](firmware/README.md) | `firmware/esphome/components/fliphex/`, `esphome/fliphex.yaml`, `sim/serve.py` |
 | **Plan**: roadmap and tests, costs, first order, assembly | [roadmap](plan/roadmap.md) · [cost model](plan/cost-model.md) · [first order](plan/first-order.md) · [assembly](plan/assembly-guide.md) | `plan/costs.yaml`, `plan/cost_model.py` |
 | **Decisions** and why | [docs/decision-log.md](docs/decision-log.md) | |
 | **One source of numbers** | [params.yaml](params.yaml) (+ `params.py` for derived values) | used by CAD, PCB generator and docs |

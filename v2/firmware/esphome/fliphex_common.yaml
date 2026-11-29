@@ -4,7 +4,11 @@
 substitutions:
   module_rows: "16"
   module_cols: "16"
-  max_parallel: "4"       # coils per pulse (upper limit; supply_amps may allow fewer)
+  # Coils per pulse and pulse width: these values are only the starting values of the
+  # Home Assistant numbers "Coils per pulse" and "Pulse width", which are the knobs
+  # from then on (they remember their setting across reboots).
+  max_parallel: "8"       # coils per pulse across the wall (supply_amps may allow fewer)
+  pulse_ms: "16"          # from simulation; calibrate (firmware/README.md)
   max_per_module: "4"
   coil_ohms: "5.5"        # CD54 1 mH; 470 uH ~2.4, 330 uH ~2.0 (measure yours)
   supply_amps: "10"       # your 5 V supply's rating (5 V 10 A barrel brick); the coils in one
@@ -56,6 +60,11 @@ api:
       variables: { x: int, y: int, on: bool, ms: float }
       then:
         - lambda: id(wall).flip_test_pixel(x, y, on, ms);
+    # calibration: a whole module's pulse width in percent (a weaker or stronger module)
+    - action: trim_module
+      variables: { module: int, percent: int }
+      then:
+        - lambda: id(wall).set_module_trim(module, percent);
     - action: save_calibration
       then:
         - lambda: id(wall).save_calibration();
@@ -95,7 +104,7 @@ display:
       - { x: 0, y: 0 }
       # - { x: 16, y: 0 }
       # - { x: 32, y: 0 }
-    pulse_ms: 16          # from simulation; calibrate (research/README.md)
+    pulse_ms: ${pulse_ms}
     max_parallel: ${max_parallel}
     max_per_module: ${max_per_module}
     supply_volts: 5.0
@@ -145,7 +154,7 @@ select:
       - lambda: id(wall).set_scene(x);
   - platform: template
     name: Flip effect
-    options: [auto, fastest, raster, column_wipe, row_wipe, random, center_out, diagonal, rain, sparkle]
+    options: [auto, fastest, raster, column_wipe, random, center_out, diagonal, rain, sparkle]
     initial_option: auto
     optimistic: true
     restore_value: true
@@ -171,7 +180,7 @@ number:
     min_value: 4
     max_value: 40
     step: 0.5
-    initial_value: 16
+    initial_value: ${pulse_ms}
     optimistic: true
     restore_value: true
     set_action:
@@ -182,7 +191,7 @@ number:
     min_value: 1
     max_value: 16
     step: 1
-    initial_value: 4
+    initial_value: ${max_parallel}
     optimistic: true
     restore_value: true
     set_action:

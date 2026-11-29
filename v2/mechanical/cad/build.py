@@ -1,5 +1,12 @@
-"""Export all printable parts: STL (per part / per colour), STEP, and
-Bambu-ready 3MF plates. Usage: python3 build.py [--quick]"""
+"""Export the printable parts as Bambu-ready 3MF plates (plus the rotor-half
+STLs and an assembled rotor STEP).
+
+  python3 build.py            what a build needs (Stages 0-3)
+  python3 build.py --extras   also the variants a test result may call for:
+                              one-piece rotors at every size, 2x1 mm plates for
+                              the 4x4, 4x4 frames at other gaps, 0.6/1.4 mm shims,
+                              STL and STEP copies of the single parts
+  python3 build.py --quick    skip the slow 16x16 frame and 128-rotor plates"""
 import json
 import math
 import os
@@ -16,6 +23,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "export")
 os.makedirs(OUT, exist_ok=True)
 P, D, PX, MOD, COIL = F.P, F.D, F.PX, F.MOD, F.COIL
 TOL, ATOL = 0.02, 0.1
+EXTRAS = "--extras" in sys.argv
 
 
 def tess(shape):
@@ -95,9 +103,9 @@ def halves_plates(info, quick):
         for which in ("on", "off"):
             fp, h = plate_of_halves(nx, ny, f"plate_halves_{which}_{tag}", which)
             info["rotor_halves"]["plates"][f"{which}_{tag}"] = dict(footprint_mm=fp, height_mm=round(h, 2))
-    if PX["magnet_d"] != 2.0:
+    if PX["magnet_d"] != 2.0:                     # test R10 (and 1.10 on the board: --extras)
         with magnet_d(2.0):
-            for nx, ny, tag in sets[:2]:
+            for nx, ny, tag in sets[:2 if EXTRAS else 1]:
                 for which in ("on", "off"):
                     plate_of_halves(nx, ny, f"plate_halves_{which}_{tag}_2x1mm", which)
     on, off = F.rotor_halves()
@@ -114,7 +122,8 @@ def single(shape, name, extruder=1, rotate=None):
     write_3mf(os.path.join(OUT, name + ".3mf"),
               [dict(name=name, offset=(0, 0, 0), parts=[dict(name=name, vertices=v, triangles=t, extruder=extruder)])],
               title=name)
-    stl(shape, name)
+    if EXTRAS:
+        stl(shape, name)
 
 
 def frame_gap_variants(info, gaps=(0.4, 0.8)):
@@ -137,52 +146,43 @@ def frame_gap_variants(info, gaps=(0.4, 0.8)):
 
 def main(quick=False):
     info = {}
-    # rotor ---------------------------------------------------------------
-    w, b = F.rotor()
-    stl(w, "rotor_white_half")
-    stl(b, "rotor_black_half")
-    step(w.union(b), "rotor")
-    fp, h = plate_of_rotors(3, 3, "plate_rotors_3x3_test")
-    info["rotor_plate_3x3"] = dict(footprint_mm=fp, height_mm=h)
-    # 16 rotors for the 4x4 board (first dots and density block)
-    fp, h = plate_of_rotors(4, 4, "plate_rotors_4x4_block")
-    info["rotor_plate_4x4"] = dict(footprint_mm=fp, height_mm=h)
-    # test R10 (rig) / 1.10 (board): the same rotor with pockets for 2 x 1 mm discs
-    if PX["magnet_d"] != 2.0:
-        with magnet_d(2.0):
-            plate_of_rotors(3, 3, "plate_rotors_3x3_test_2x1mm")
-            plate_of_rotors(4, 4, "plate_rotors_4x4_block_2x1mm")
-    if not quick:
-        fp, h = plate_of_rotors(16, 8, "plate_rotors_16x8_half_module")
-        info["rotor_plate_16x8"] = dict(footprint_mm=fp, height_mm=h)
+    # rotor: two halves (decisions 30-31) ---------------------------------
     halves_plates(info, quick)
-    # one-piece rotor (fallback): pause heights for magnets (print orientation: white face down, z from the bed)
+    # one-piece rotor (fallback, magnets at two print pauses): the 3x3 plate;
+    # every other size with --extras
+    plate_of_rotors(3, 3, "plate_rotors_3x3_test")
+    if EXTRAS:
+        w, b = F.rotor()
+        stl(w, "rotor_white_half")
+        stl(b, "rotor_black_half")
+        step(w.union(b), "rotor")
+        plate_of_rotors(4, 4, "plate_rotors_4x4_block")
+        if PX["magnet_d"] != 2.0:
+            with magnet_d(2.0):
+                plate_of_rotors(3, 3, "plate_rotors_3x3_test_2x1mm")
+                plate_of_rotors(4, 4, "plate_rotors_4x4_block_2x1mm")
+        if not quick:
+            plate_of_rotors(16, 8, "plate_rotors_16x8_half_module")
     ff = D["rotor_flat_to_flat"]
     pocket_h = PX["magnet_l"] + 0.1
-    info["magnet_pause_z_mm"] = [round(PX["shell_t"] + pocket_h, 2),            # bottom (white-side) disc
-                                 round(ff - PX["shell_t"], 2)]                    # top (black-side) disc
-    info["magnet_note"] = ("Pause 1: drop a disc into every lower pocket. Pause 2: drop a disc into "
-                           "every upper pocket. Same marked face UP both times, a drop of CA glue first.")
+    info["one_piece_magnet_pause_z_mm"] = [round(PX["shell_t"] + pocket_h, 2), round(ff - PX["shell_t"], 2)]
     # Bambu Studio pauses BEFORE printing the layer you select, so select the
     # first layer that covers the pockets (0.15 mm layers, 0.20 mm first layer)
     first, lh = 0.20, 0.15
-    info["magnet_pause_layer_z_mm"] = [round(first + (math.floor((z - first) / lh + 1e-6) + 1) * lh, 2)
-                                       for z in info["magnet_pause_z_mm"]]
+    info["one_piece_pause_layer_z_mm"] = [round(first + (math.floor((z - first) / lh + 1e-6) + 1) * lh, 2)
+                                          for z in info["one_piece_magnet_pause_z_mm"]]
     # frames --------------------------------------------------------------
-    f3 = F.frame(3, 3)
-    single(f3.rotate((0, 0, 0), (1, 0, 0), 0), "frame_test_block_3x3")   # (a 0-degree turn: it keeps the exported mesh as committed)
-    step(f3, "frame_test_block_3x3")
-    f4 = F.frame(4, 4)
-    single(f4, "frame_density_block_4x4")
-    step(f4, "frame_density_block_4x4")
-    frame_gap_variants(info)
-    if not quick:
-        fm = F.frame()
-        single(fm, "frame_module_16x16")
-        step(fm, "frame_module_16x16")
+    frames = [(3, 3, "frame_test_block_3x3"), (4, 4, "frame_density_block_4x4")] + ([] if quick else [(16, 16, "frame_module_16x16")])
+    for r, c, name in frames:
+        f = F.frame(r, c)
+        single(f, name)
+        if EXTRAS:
+            step(f, name)
+    if EXTRAS:
+        frame_gap_variants(info)
     # fixtures & hardware ---------------------------------------------------
     single(F.coil_base(3, 3), "coil_base_test_block_3x3")
-    for t in (0.6, 0.8, 1.0, 1.2, 1.4):
+    for t in ((0.6, 0.8, 1.0, 1.2, 1.4) if EXTRAS else (0.8, 1.0, 1.2)):
         stl(F.shim(t), f"shim_{t:.1f}mm")
     single(F.fit_coupon(), "fit_coupon")
     single(F.joiner(), "joiner")

@@ -3,8 +3,8 @@
 #pragma once
 #include <vector>
 
-#include "fliphex/electrical.h"
-#include "fliphex/hal.h"
+#include "fhx_electrical.h"
+#include "fhx_hal.h"
 
 struct FakeBus : fliphex::DriveBus {
   explicit FakeBus(const fliphex::Layout& l) : layout(l) { regs.assign(l.chain_bytes(), 0); out = regs; }

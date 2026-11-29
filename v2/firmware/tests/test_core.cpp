@@ -3,10 +3,10 @@
 #include <set>
 
 #include "fake_bus.h"
-#include "fliphex/canvas.h"
-#include "fliphex/encoder.h"
-#include "fliphex/engine.h"
-#include "fliphex/scenes.h"
+#include "fhx_canvas.h"
+#include "fhx_encoder.h"
+#include "fhx_engine.h"
+#include "fhx_scenes.h"
 #include "minitest.h"
 
 using namespace fliphex;
@@ -294,8 +294,7 @@ TEST(calibration_roundtrip) {
   e2.resize(l);
   CHECK(!e2.deserialize(blob));
   c.base_us = 10000;
-  c.set_supply(5.0f, 4.0f, 1.0f);
-  CHECK_EQ(c.pulse_us({0, 0, 0}, true), uint32_t(10000 * 1.25 * 0.9));
+  CHECK_EQ(c.pulse_us({0, 0, 0}, true), uint32_t(10000 * 0.9));
 }
 
 TEST(idle_frame_is_all_off_and_p_bits_high) {

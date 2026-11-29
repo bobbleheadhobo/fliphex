@@ -9,6 +9,7 @@ substitutions:
   friendly: Fliphex 4x4
   module_rows: "4"
   module_cols: "4"
+  max_parallel: "4"        # one module: one row of 4 coils per pulse
   coil_ohms: "5.5"         # the board's coil (measure one across its pads, power off)
   supply_amps: "10"        # 5 V 10 A barrel supply; "3" for a USB-C charger
 

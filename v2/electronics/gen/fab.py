@@ -73,12 +73,14 @@ def main(path):
         cpl.append([ref, f"{pcbnew.ToMM(pos.x):.3f}mm", f"{-pcbnew.ToMM(pos.y):.3f}mm", "Top", f"{rot:.0f}"])
     write_csv(os.path.join(out, f"{name}_bom_jlc.csv"), BOM_HEAD, bom_rows(bom))
     write_csv(os.path.join(out, f"{name}_cpl_jlc.csv"), CPL_HEAD, sorted(cpl))
-    # the same order with the coil positions left empty, for when the coil value
-    # is still being chosen: you solder the coils yourself (2 joints each)
-    coil_refs = {r for r, k in kinds.items() if k == "coil"}
-    write_csv(os.path.join(out, f"{name}_bom_jlc_no_coils.csv"), BOM_HEAD, bom_rows(bom, skip=coil_refs))
-    write_csv(os.path.join(out, f"{name}_cpl_jlc_no_coils.csv"), CPL_HEAD,
-              sorted(r for r in cpl if r[0] not in coil_refs))
+    # test boards only: the same order with the coil positions left empty, for
+    # when the coil value is still being chosen (you solder the coils, 2 joints each)
+    rows, cols = board_size(b)
+    if rows * cols <= 64:
+        coil_refs = {r for r, k in kinds.items() if k == "coil"}
+        write_csv(os.path.join(out, f"{name}_bom_jlc_no_coils.csv"), BOM_HEAD, bom_rows(bom, skip=coil_refs))
+        write_csv(os.path.join(out, f"{name}_cpl_jlc_no_coils.csv"), CPL_HEAD,
+                  sorted(r for r in cpl if r[0] not in coil_refs))
     write_csv(os.path.join(out, f"{name}_hand_solder.csv"), ["Part", "Footprint", "Designators", "Qty"],
               ([desc, fpn.split(":")[1], ",".join(sorted(refs)), len(refs)] for (desc, fpn), refs in sorted(hand.items())))
     smt = {r for refs in bom.values() for r in refs}

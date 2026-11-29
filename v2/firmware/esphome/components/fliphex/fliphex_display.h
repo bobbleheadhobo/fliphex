@@ -1,6 +1,6 @@
 #pragma once
 // ESPHome glue for the Fliphex flip-dot wall. The portable engine is in the
-// fhx_* files (copied from firmware/core by tools/sync_core.py; edit core/).
+// fhx_* files (the portable engine; the host tests build the same files).
 #include <memory>
 #include <string>
 #include <vector>

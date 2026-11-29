@@ -1,7 +1,7 @@
 // Prints module_type_fliphex() bit maps as JSON so electronics/gen can verify
 // the PCB wiring matches the firmware (tools/check_bitmap.py).
 #include <cstdio>
-#include "fliphex/layout.h"
+#include "fhx_layout.h"
 static void arr(const char* n, const std::vector<uint16_t>& v, bool last = false) {
   std::printf("\"%s\":[", n);
   for (size_t i = 0; i < v.size(); ++i) std::printf("%s%u", i ? "," : "", v[i]);

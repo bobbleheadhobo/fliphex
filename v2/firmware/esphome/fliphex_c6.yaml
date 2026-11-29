@@ -9,7 +9,7 @@ substitutions:
   clock_pin: GPIO19
   latch_pin: GPIO20
   polarity_pin: GPIO21
-  pulse_pin: GPIO22        # add 10 k to GND so PULSE is low while the ESP32 boots
+  pulse_pin: GPIO22        # the board's 10 k pull-down holds PULSE low during boot
 
 esp32:
   board: esp32-c6-devkitc-1

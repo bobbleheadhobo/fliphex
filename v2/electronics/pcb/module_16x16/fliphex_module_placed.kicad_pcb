@@ -6632,7 +6632,7 @@
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp a4ae51b1-6971-4b34-a650-dabfa3a3d985)
     )
-    (fp_text value "100k" (at 0 1.43) (layer "F.Fab")
+    (fp_text value "10k" (at 0 1.43) (layer "F.Fab")
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp c842c97f-d0cd-4034-bc44-91b4b2e419a2)
     )
