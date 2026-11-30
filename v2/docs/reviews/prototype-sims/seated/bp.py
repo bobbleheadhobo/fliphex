@@ -1,0 +1,345 @@
+"""Demo-size prototypes of the two candidate pixels (decision 40): the hinged flap
+and the seated rotor. Built for the parts on hand: 5 mm cube magnets, a 5 V
+relay's coil as the electromagnet, and 0.7 mm (21 AWG) copper wire for the axle.
+Both cells drop into the same test stand. See README.md.
+
+    python3 prototypes/build_prototypes.py      # from v2/; writes prototypes/export/
+    python3 prototypes/build_prototypes.py --render   # also prototypes/renders/*.png
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CAD = "/home/user/fliphex/v2/mechanical/cad"
+RENDER = "/home/user/fliphex/v2/mechanical/render/render.mjs"
+sys.path.insert(0, CAD)
+RENDER_TOO = "--render" in sys.argv
+sys.argv = sys.argv[:1]          # build.py reads its own flags from argv
+
+import numpy as np               # noqa: E402
+import cadquery as cq            # noqa: E402
+import build as B                # noqa: E402
+from mf3 import write_3mf        # noqa: E402
+
+OUT = os.path.join(HERE, "export")
+RENDERS = os.path.join(HERE, "renders")
+
+# ---------------------------------------------------------------- shared
+CUBE = 5.0          # the owner's cube magnets (5 x 5 x 5 mm)
+FIT = 0.5           # tunnel = cube + this both ways (demo_cube/export/cube_slot_test.3mf checks it)
+S = CUBE + FIT      # tunnel size
+SKIN = 0.6          # face skin over a cube: 4 layers at 0.15 mm
+HOLE = 1.25         # axle holes and slots, loose on the 0.7 mm wire (as in the octagon demo)
+END_GAP = 0.4       # moving part to end wall, each end
+WALL_T = 2.0        # end walls
+PLATE = 40.0        # both cell plates are 40 x 40 and drop into the same stand
+PLATE_T = 3.0
+PLATE_SKIN = 1.0    # plate under the magnets; the relay comes up underneath
+RECESS = 26.0       # underside recess, so the relay's top can rise into it
+UNDER = 25.0        # stand: plate underside this high above the table
+WHITE, BLACK = 1, 2  # filament slots, as in mechanical/
+
+
+def box(x0, x1, y0, y1, z0, z1):
+    return cq.Workplane("XY").box(x1 - x0, y1 - y0, z1 - z0, centered=False).translate((x0, y0, z0))
+
+
+def xcyl(r, x0, x1, y=0.0, z=0.0):
+    """Cylinder along x from x0 to x1, centred on (y, z)."""
+    return cq.Workplane("YZ").workplane(offset=x0).center(y, z).circle(r).extrude(x1 - x0)
+
+
+def vol(w):
+    return sum(s.Volume() for s in w.solids().vals()) if w.vals() else 0.0
+
+
+def overlap(a, b):
+    return vol(a.intersect(b))
+
+
+def halves(body):
+    """Split at z = 0: the white part above, the black part below."""
+    return body.intersect(box(-60, 60, -60, 60, 0, 60)), body.intersect(box(-60, 60, -60, 60, -60, 0))
+
+
+def plate(mark_y):
+    """A cell's floor, top face at z = 0: 40 x 40 x 3 mm with a recess underneath
+    that leaves 1 mm under the magnets. V-notches in the edges mark where the
+    relay's core goes: on the line x = 0 and the line y = mark_y."""
+    p = box(-PLATE / 2, PLATE / 2, -PLATE / 2, PLATE / 2, -PLATE_T, 0)
+    p = p.cut(box(-RECESS / 2, RECESS / 2, -RECESS / 2, RECESS / 2, -PLATE_T - 0.01, -PLATE_SKIN))
+    for x, y in ((0, PLATE / 2), (0, -PLATE / 2), (PLATE / 2, mark_y), (-PLATE / 2, mark_y)):
+        notch = (cq.Workplane("XY").rect(2.4, 2.4).extrude(PLATE_T + 0.02)
+                 .rotate((0, 0, 0), (0, 0, 1), 45).translate((x, y, -PLATE_T - 0.01)))
+        p = p.cut(notch)
+    return p
+
+
+# ---------------------------------------------------------------- hinged flap
+T = S + 2 * SKIN                  # 6.7: as thick as the cube needs
+R_K = T / 2                       # the hinge edge is a round knuckle
+DELTA = HOLE / 2 + 1.2 + S / 2    # cube centre from the hinge: as close as the bore allows
+L = 12.0                          # hinge to free edge
+WF = 22.0                         # flap length along the hinge
+ZA = T / 2 + 0.15                 # axle height above the plate; the flap sags the last 0.15 onto it
+CW = 2 * L + 1.0                  # cell width across the hinge
+
+
+def flap():
+    """Flap in its own frame: hinge along x through the origin, lying toward -y,
+    white side (+z) up. The cube slides into a tunnel from the -x end face; the
+    end wall then closes it."""
+    body = box(-WF / 2, WF / 2, -L, 0, -T / 2, T / 2).union(xcyl(R_K, -WF / 2, WF / 2))
+    body = body.cut(xcyl(HOLE / 2, -WF / 2 - 1, WF / 2 + 1))
+    body = body.cut(box(-WF / 2 - 1, CUBE / 2 + 0.1, -DELTA - S / 2, -DELTA + S / 2, -S / 2, S / 2))
+    return body
+
+
+def flap_at(shape, theta):
+    """theta 0: lying on the -y half, white up. 180: on the +y half, black up."""
+    return shape.rotate((0, 0, 0), (1, 0, 0), -theta).translate((0, 0, ZA))
+
+
+def flap_cell():
+    """Plate + two end walls with the axle holes. Returns (cell, white inlay):
+    the inlay is the top 0.45 mm of the +y half, the half left showing in the
+    white state."""
+    p = plate(0.0)
+    xw = WF / 2 + END_GAP
+    hw = ZA + math.hypot(DELTA + S / 2, S / 2) + 1.5      # covers the tunnel mouth at every angle
+    for s in (1, -1):
+        x0, x1 = (xw, xw + WALL_T) if s > 0 else (-xw - WALL_T, -xw)
+        w = box(x0, x1, -CW / 2, CW / 2, -0.01, hw).cut(xcyl(HOLE / 2, x0 - 1, x1 + 1, 0, ZA))
+        p = p.union(w)
+    inlay = box(-xw, xw, 0, CW / 2, -0.45, 0)
+    return p, inlay
+
+
+def check_flap():
+    body = flap()
+    assert body.val().isValid() and len(body.solids().vals()) == 1, "flap"
+    cell, inlay = flap_cell()
+    cell_all = cell.union(inlay)
+    assert cell_all.val().isValid() and len(cell_all.solids().vals()) == 1, "flap cell"
+    for th in range(0, 181, 5):                          # swings over freely, rests flat at both ends
+        assert overlap(cell_all, flap_at(body, th)) < 1e-3, f"flap hits the cell at {th} deg"
+    for x in np.arange(-WF / 2 - CUBE / 2 - 0.5, 0.11, 0.5):   # the cube slides in from the end
+        c = box(x - CUBE / 2, x + CUBE / 2, -DELTA - CUBE / 2, -DELTA + CUBE / 2, -CUBE / 2, CUBE / 2)
+        assert overlap(body, c) < 1e-4, f"cube catches in the flap at x {x:.1f}"
+    out = box(-WF / 2 - 0.5, -WF / 2 - 0.5 + CUBE, -DELTA - CUBE / 2, -DELTA + CUBE / 2, -CUBE / 2, CUBE / 2)
+    for th in range(0, 181, 10):                          # ...and can't come back out
+        assert overlap(cell, flap_at(out, th)) > 0.05, f"cube could slip out at {th} deg"
+    return body, cell, inlay
+
+
+# ---------------------------------------------------------------- seated rotor
+R = 10.0                          # round sides
+F = 8.5                           # flats: the axle drops R - F = 1.5 mm as a flat sits down
+C = math.sqrt(R * R - F * F)      # half-width of a flat
+E = 2.0                           # each cube sits this far off-centre across its face: the coil's lever
+LR = 20.0                         # rotor length
+LIFT = R + 0.3                    # top of the axle slot: spinning, the round sides clear the plate by 0.3
+
+
+def rotor():
+    """Rotor in its own frame: axle along x, white face (+z) up, black face down.
+    The profile is a circle with two flats; the corners where a flat meets the
+    round side are cut at 45 degrees (|y| + |z| <= C + F, 0.27 mm deep) so the
+    lower half prints without steep overhangs. Two cube tunnels, point-symmetric
+    about the axle: the back one (under the black face, y = +E) opens at the -x
+    end, the front one (under the white face, y = -E) at the +x end."""
+    body = xcyl(R, -LR / 2, LR / 2).intersect(box(-LR, LR, -R - 1, R + 1, -F, F))
+    side = (C + F) * math.sqrt(2)
+    diamond = (cq.Workplane("YZ").workplane(offset=-LR / 2 - 1).rect(side, side).extrude(LR + 2)
+               .rotate((0, 0, 0), (1, 0, 0), 45))
+    body = body.intersect(diamond).cut(xcyl(HOLE / 2, -LR, LR))
+    body = body.cut(box(-LR / 2 - 1, CUBE / 2 + 0.1, E - S / 2, E + S / 2, -F + SKIN, -F + SKIN + S))
+    body = body.cut(box(-CUBE / 2 - 0.1, LR / 2 + 1, -E - S / 2, -E + S / 2, F - SKIN - S, F - SKIN))
+    return body
+
+
+def rotor_at(shape, theta, z):
+    """Rotor turned theta about its axle, axle at height z above the plate."""
+    return shape.rotate((0, 0, 0), (1, 0, 0), theta).translate((0, 0, z))
+
+
+def rotor_cell():
+    """Plate + two end walls, each with a slot that lets the axle drop until a flat
+    sits on the plate and rise until the round sides clear it."""
+    p = plate(E)
+    xw = LR / 2 + END_GAP
+    hw = LIFT + R + 1.5                                    # covers the tunnel mouths at every angle
+    for s in (1, -1):
+        x0, x1 = (xw, xw + WALL_T) if s > 0 else (-xw - WALL_T, -xw)
+        slot = (box(x0 - 1, x1 + 1, -HOLE / 2, HOLE / 2, F - 0.3, LIFT)
+                .union(xcyl(HOLE / 2, x0 - 1, x1 + 1, 0, F - 0.3)).union(xcyl(HOLE / 2, x0 - 1, x1 + 1, 0, LIFT)))
+        p = p.union(box(x0, x1, -R - 1, R + 1, -0.01, hw).cut(slot))
+    return p
+
+
+def check_rotor():
+    body = rotor()
+    assert body.val().isValid() and len(body.solids().vals()) == 1, "rotor"
+    wall = min(R - math.hypot(E + S / 2, F - SKIN), (C + F - (E + S / 2) - (F - SKIN)) / math.sqrt(2))
+    assert wall > 0.6, f"tunnel corner only {wall:.2f} mm inside the outline"
+    cell = rotor_cell()
+    assert cell.val().isValid() and len(cell.solids().vals()) == 1, "rotor cell"
+    for th in (0, 180):                                    # sits flat on the plate, either face down
+        assert overlap(cell, rotor_at(body, th, F + 0.05)) < 1e-3, f"seated at {th}"
+    for th in (-6, 6, 174, 186):                           # and can't turn without lifting
+        assert overlap(cell, rotor_at(body, th, F + 0.05)) > 0.01, f"turns without lifting at {th}"
+    for th in range(0, 360, 10):                           # at the top of the slot it spins freely
+        assert overlap(cell, rotor_at(body, th, LIFT)) < 1e-3, f"hits the cell at {th} while lifted"
+    for x in np.arange(-LR / 2 - CUBE / 2 - 0.5, 0.11, 0.5):   # the cubes slide in from the ends
+        back = box(x - CUBE / 2, x + CUBE / 2, E - CUBE / 2, E + CUBE / 2, -F + SKIN, -F + SKIN + CUBE)
+        front = box(-x - CUBE / 2, -x + CUBE / 2, -E - CUBE / 2, -E + CUBE / 2, F - SKIN - CUBE, F - SKIN)
+        assert overlap(body, back) < 1e-4 and overlap(body, front) < 1e-4, f"cube catches at x {x:.1f}"
+    out = box(-LR / 2 - 0.5, -LR / 2 - 0.5 + CUBE, E - CUBE / 2, E + CUBE / 2, -F + SKIN, -F + SKIN + CUBE)
+    for th in range(0, 360, 20):                           # ...and can't come back out
+        for z in (F + 0.05, LIFT):
+            assert overlap(cell, rotor_at(out, th, z)) > 0.05, f"cube could slip out at {th}"
+    return body, cell, wall
+
+
+# ---------------------------------------------------------------- test stand
+STAND_O = 46.0       # outside
+POCKET = PLATE + 0.5  # the plate drops in with 0.25 mm all round
+LEDGE_OPEN = 33.0    # the plate rests on a ledge around this opening
+
+
+def stand():
+    """A square tube the plate drops into, its underside UNDER above the table. Each
+    side has a 30 x 16 mm doorway, so the relay and spacers go in underneath. The
+    ledge has a 45-degree chamfer below it so it prints without supports."""
+    top = UNDER + 1.5
+    t = box(-STAND_O / 2, STAND_O / 2, -STAND_O / 2, STAND_O / 2, 0, top)
+    t = t.cut(box(-POCKET / 2, POCKET / 2, -POCKET / 2, POCKET / 2, -1, top + 1))
+    w = (POCKET - LEDGE_OPEN) / 2
+    ledge = box(-POCKET / 2, POCKET / 2, -POCKET / 2, POCKET / 2, UNDER - 2 - w, UNDER)
+    cone = (cq.Workplane("XY").workplane(offset=UNDER - 2 - w - 0.01).rect(POCKET, POCKET)
+            .workplane(offset=w + 0.01).rect(LEDGE_OPEN, LEDGE_OPEN).loft())
+    ledge = ledge.cut(cone).cut(box(-LEDGE_OPEN / 2, LEDGE_OPEN / 2, -LEDGE_OPEN / 2, LEDGE_OPEN / 2, UNDER - 2.01, UNDER + 1))
+    t = t.union(ledge)
+    for ax in ("x", "y"):
+        door = box(-15, 15, -40, 40, 2.5, 18.5) if ax == "x" else box(-40, 40, -15, 15, 2.5, 18.5)
+        t = t.cut(door)
+    return t
+
+
+def spacers():
+    """Stackable spacers for the relay (as in the octagon demo): the notches on an
+    edge give the thickness, 1 = 0.5 mm, 2 = 1, 3 = 2, 4 = 4."""
+    out = []
+    for th, notches in ((0.5, 1), (1.0, 2), (2.0, 3), (4.0, 4), (4.0, 4)):
+        sp = box(-12, 12, -10, 10, 0, th)
+        for k in range(notches):
+            sp = sp.cut(box(-10 + k * 2.2, -9 + k * 2.2, -10.01, -9.2, -0.01, th + 0.01))
+        out.append((th, sp))
+    return out
+
+
+def check_stand(cells):
+    st = stand()
+    assert st.val().isValid() and len(st.solids().vals()) == 1, "stand"
+    for c in cells:                                        # a cell drops into the pocket, on the ledge
+        assert overlap(st, c.translate((0, 0, UNDER + PLATE_T + 0.02))) < 1e-3, "cell doesn't fit the stand"
+        assert overlap(st, c.translate((0, 0, UNDER + PLATE_T - 0.2))) > 1e-2, "cell isn't held by the ledge"
+    relay = box(-9.5, 9.5, -8, 8, 3, 18)                  # an SRD relay passes through a doorway
+    for d in range(-40, 1, 4):
+        assert overlap(st, relay.translate((d, 0, 0))) < 1e-3, "the relay won't go in"
+    return st
+
+
+# ---------------------------------------------------------------- export
+def obj(name, parts, at):
+    """parts: [(part name, shape, filament)] -> one 3MF object whose parts keep their
+    relative positions, sitting on the bed at (x, y) from its centre."""
+    meshes = [(pn, *B.tess(sh), ex) for pn, sh, ex in parts]
+    allv = np.vstack([v for _, v, _, _ in meshes])
+    lo, hi = allv.min(0), allv.max(0)
+    shift = np.array([(lo[0] + hi[0]) / 2 - 128 - at[0], (lo[1] + hi[1]) / 2 - 128 - at[1], lo[2]])
+    return dict(name=name, offset=(0, 0, 0),
+                parts=[dict(name=pn, vertices=v - shift, triangles=t, extruder=ex) for pn, v, t, ex in meshes])
+
+
+def export(fl, fcell, inlay, rot, rcell, st):
+    os.makedirs(OUT, exist_ok=True)
+    fw, fb = halves(fl)
+    write_3mf(os.path.join(OUT, "flap_prototype.3mf"), [
+        obj("flap_cell", [("cell", fcell.cut(inlay), BLACK), ("white_half", inlay, WHITE)], (-26, 0)),
+        obj("flap_1", [("white", fw, WHITE), ("black", fb, BLACK)], (24, -15)),
+        obj("flap_2", [("white", fw, WHITE), ("black", fb, BLACK)], (24, 15))], title="flap_prototype")
+    rw, rb = halves(rot)
+    write_3mf(os.path.join(OUT, "seated_rotor_prototype.3mf"), [
+        obj("rotor_cell", [("cell", rcell, BLACK)], (-26, 0)),
+        obj("rotor_1", [("white", rw, WHITE), ("black", rb, BLACK)], (24, -14)),
+        obj("rotor_2", [("white", rw, WHITE), ("black", rb, BLACK)], (24, 14))], title="seated_rotor_prototype")
+    write_3mf(os.path.join(OUT, "test_stand.3mf"),
+              [obj("test_stand", [("stand", st, BLACK)], (-28, 0))]
+              + [obj(f"spacer_{th:.1f}mm", [(f"spacer_{th:.1f}mm", sp, BLACK)], (32, -48 + k * 23))
+                 for k, (th, sp) in enumerate(spacers())], title="test_stand")
+
+
+# ---------------------------------------------------------------- renders
+def render(fl, fcell, inlay, rot, rcell, st):
+    """Iso renders of each prototype in the stand, through mechanical/render/render.mjs."""
+    os.makedirs(RENDERS, exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix="proto_render_")
+    z0 = UNDER + PLATE_T                                   # cell frame -> stand frame
+
+    def stl(shape, name):
+        cq.exporters.export(shape, os.path.join(tmp, name + ".stl"), tolerance=0.03, angularTolerance=0.15)
+        return name + ".stl"
+
+    common = [dict(stl=stl(st, "stand"), color="#3a3a3e")]
+    fw, fb = halves(fl)
+    axle_f = xcyl(0.35, -WF / 2 - END_GAP - WALL_T - 2, WF / 2 + END_GAP + WALL_T + 2)
+    for name, th in (("flap_prototype", 55), ("flap_prototype_rest", 0)):
+        items = common + [
+            dict(stl=stl(fcell.cut(inlay), "fcell"), color="#2b2b2e", pos=[0, 0, z0]),
+            dict(stl=stl(inlay, "finlay"), color="#f1efe7", pos=[0, 0, z0]),
+            dict(stl=stl(flap_at(fw, th), f"fw{th}"), color="#f1efe7", pos=[0, 0, z0]),
+            dict(stl=stl(flap_at(fb, th), f"fb{th}"), color="#1d1d1f", pos=[0, 0, z0]),
+            dict(stl=stl(axle_f.translate((0, 0, ZA)), "faxle"), color="#c9773a", metal=0.5, pos=[0, 0, z0])]
+        _render(tmp, name, items, [60, 120, 95], [0, 0, 17])
+    rw, rb = halves(rot)
+    axle_r = xcyl(0.35, -LR / 2 - END_GAP - WALL_T - 2, LR / 2 + END_GAP + WALL_T + 2)
+    items = common + [
+        dict(stl=stl(rcell, "rcell"), color="#2b2b2e", pos=[0, 0, z0]),
+        dict(stl=stl(rotor_at(rw, 0, F + 0.05), "rw"), color="#f1efe7", pos=[0, 0, z0]),
+        dict(stl=stl(rotor_at(rb, 0, F + 0.05), "rb"), color="#1d1d1f", pos=[0, 0, z0]),
+        dict(stl=stl(axle_r.translate((0, 0, F + 0.05)), "raxle"), color="#c9773a", metal=0.5, pos=[0, 0, z0])]
+    _render(tmp, "seated_rotor_prototype", items, [70, 120, 100], [0, 0, 19])
+
+
+def _render(tmp, name, items, cam, target):
+    scene = dict(width=1400, height=1000, camera=dict(pos=cam, target=target, fov=30, up=[0, 0, 1]),
+                 items=items, light=[-200, -300, 600], shadowSize=80)
+    f = os.path.join(tmp, name + ".json")
+    json.dump(scene, open(f, "w"))
+    subprocess.run(["node", RENDER, f, os.path.join(RENDERS, name + ".png")], check=True)
+
+
+def main():
+    fl, fcell, inlay = check_flap()
+    print(f"flap: {T:.1f} mm thick, {L:.0f} mm hinge to edge, {WF:.0f} mm long; cube centre "
+          f"{DELTA:.1f} mm from the hinge; swings clear, cube slides in and can't fall out")
+    rot, rcell, wall = check_rotor()
+    print(f"seated rotor: {2 * R:.0f} mm round, flats {2 * C:.1f} mm wide and {2 * F:.0f} mm apart, {LR:.0f} mm long; "
+          f"axle drops {R - F:.1f} mm to sit down; cubes {E:.0f} mm off-centre, {wall:.2f} mm wall at the "
+          f"tunnel corner; sits flat, can't turn without lifting, spins clear when lifted")
+    st = check_stand([fcell.union(inlay), rcell])
+    print("stand: both cells drop in, the relay fits through a doorway")
+    export(fl, fcell, inlay, rot, rcell, st)
+    print("written to", OUT)
+    if RENDER_TOO:
+        render(fl, fcell, inlay, rot, rcell, st)
+        print("renders in", RENDERS)
+
+
+if __name__ == "__main__":
+    main()
