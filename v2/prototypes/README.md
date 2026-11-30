@@ -35,6 +35,16 @@ Until then, don't order the Stage 0 parts.
   these prototypes in a narrow band of distances (test 3), and only standing up as in a
   wall. Closer is worse, not better.
 
+## Results so far
+
+- **2026-11-30, flap, test 1 (hand magnet):** flips both ways and lands well, better than
+  the octagon demo.
+- **2026-11-30, flap, test 3 (relay):** no effect, with the stand flat on the table and the
+  relay as close under the plate as it would go. The review predicted this: lying flat,
+  the flap's weight outweighs the relay's push, and close up the relay's iron core holds
+  the cube. The relay's top may also have faced the plate rather than its coil end.
+- Seated rotor: not tried yet.
+
 ## You need
 
 - 3 cube magnets for the prototypes (1 for the flap, 2 for the rotor), plus a spare to
