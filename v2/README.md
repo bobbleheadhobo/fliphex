@@ -28,6 +28,8 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 
 ## Start here
 
+**See it run:** the [FlipFlaps simulator](https://claude.ai/artifact/XajQfVc3pusjCnw1AEV9dr) plays the real firmware in your browser, and the [overview page](https://claude.ai/artifact/QLkBa4jeqeX6GSmN2vK7jd) explains the design (both private links: share them from their Share menu).
+
 **Now:** [Stage 0](plan/stage-0-rig.md), the real-size flap rig. (The seated-rotor
 [prototype](prototypes/README.md) can still be tried for comparison.)
 
