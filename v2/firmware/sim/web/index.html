@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head><body>
+<title>FlipFlaps Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: a control strip over the wall, the wall as large as the width allows, a stats line under it. */
+:root {
+  --bg: #eceef1;            /* cool workshop grey */
+  --fg: #17191c;
+  --muted: #5d636b;
+  --line: #c9ced5;
+  --field: #ffffff;
+  --accent: #d9822b;        /* the amber of a bus-stop sign */
+  --panel: #0f1012;         /* the module frame: the same in both themes, it's a physical object */
+  --flap-white: #f2f0ea;
+  --flap-black: #1d1e21;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #14161a; --fg: #e8eaed; --muted: #9aa1aa; --line: #2c3138; --field: #1c1f24; --accent: #e9963f; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #14161a; --fg: #e8eaed; --muted: #9aa1aa; --line: #2c3138; --field: #1c1f24; --accent: #e9963f; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
+.wrap { max-width: 1280px; margin: 0 auto; padding-block: 18px 28px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 14px; }
+header { display: grid; gap: 4px; }
+h1 { font: 700 22px/1.15 var(--display); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h1 span { color: var(--accent); }
+.lede { margin: 0; color: var(--muted); max-width: 70ch; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+.ctl { display: grid; gap: 3px; min-width: 0; }
+.ctl > span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+select, input, button { font: inherit; color: var(--fg); background: var(--field); border: 1px solid var(--line);
+  border-radius: 6px; padding: 0 8px; height: 34px; box-sizing: border-box; }
+input[type=number] { width: 5.2em; }
+#msg { width: 14em; max-width: 60vw; }
+button { cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #1b1206; font-weight: 600; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.row { display: flex; gap: 6px; align-items: end; }
+.stage { background: var(--panel); border-radius: 8px; padding: 10px; overflow-x: auto; }
+canvas { display: block; margin: 0 auto; cursor: pointer; image-rendering: pixelated; touch-action: manipulation; }
+.stats { font-variant-numeric: tabular-nums; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.stats b { color: var(--fg); font-weight: 600; }
+.err b { color: #c0392b; }
+.note { color: var(--muted); font-size: 12.5px; max-width: 80ch; margin: 0; }
+#fail { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>FlipFlaps <span>simulator</span></h1>
+    <p class="lede">The real display firmware (engine, scenes and flip effects) compiled to WebAssembly, driving
+      a virtual wall of hinged flaps. Every pulse it sends is decoded by the electrical model of the coil matrix.
+      Tap a flap to flip it.</p>
+  </header>
+
+  <div class="controls">
+    <label class="ctl" for="layout"><span>Display</span>
+      <select id="layout">
+        <option value="5,3,16,16">Wall: 5 x 3 modules (80 x 48)</option>
+        <option value="1,1,16,16">One module (16 x 16)</option>
+        <option value="1,1,4,4">4 x 4 board</option>
+      </select></label>
+    <label class="ctl" for="scene"><span>Scene</span><select id="scene"></select></label>
+    <label class="ctl" for="order"><span>Flip effect</span><select id="order"><option value="auto">auto</option></select></label>
+    <div class="ctl"><span>Message</span>
+      <div class="row"><input id="msg" value="HELLO FLIPFLAPS" maxlength="40" aria-label="Message">
+        <button id="show" class="primary">Show</button></div></div>
+    <label class="ctl" for="par"><span>Coils per pulse</span><input id="par" type="number" min="1" max="32" value="8"></label>
+    <label class="ctl" for="width"><span>Pulse ms</span><input id="width" type="number" min="2" max="60" value="24"></label>
+    <label class="ctl" for="speed"><span>Speed</span>
+      <select id="speed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option><option value="2">2x</option><option value="4">4x</option></select></label>
+    <div class="ctl"><span>&nbsp;</span><div class="row">
+      <button id="pause">Pause</button><button id="resync" title="Pulse every flap to its current colour">Resync</button></div></div>
+  </div>
+
+  <div class="stage"><canvas id="wall" width="800" height="480" aria-label="The simulated flip-flap wall"></canvas></div>
+  <div class="stats" id="stats"><span>Loading the firmware…</span></div>
+  <div id="fail" hidden></div>
+  <p class="note">Each flap is half a cell wide and turns over its centre hinge: lying on the left half, white side up,
+    it shows white (with the base's white right half); lying on the right, black side up, it shows black. Coils per
+    pulse and pulse length are the same settings the wall's firmware uses; coil energy assumes the 1 mH coil at 5 V.</p>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const cv = $("wall"), g = cv.getContext("2d");
+  let ex = null, mem = null, W = 0, H = 0, S = 10, state = null, anim = new Map(), paused = false, last = 0;
+  const WHITE = getComputedStyle(document.documentElement).getPropertyValue("--flap-white").trim() || "#f2f0ea";
+  const BLACK = getComputedStyle(document.documentElement).getPropertyValue("--flap-black").trim() || "#1d1e21";
+  const PANEL = getComputedStyle(document.documentElement).getPropertyValue("--panel").trim() || "#0f1012";
+
+  // the module needs a few WASI calls; nothing here reads files or the environment
+  const wasi = {
+    fd_write: (fd, iovs, n, nw) => { const v = new DataView(mem.buffer); let t = 0;
+      for (let i = 0; i < n; i++) t += v.getUint32(iovs + 8 * i + 4, true); v.setUint32(nw, t, true); return 0; },
+    environ_get: () => 0,
+    environ_sizes_get: (c, s) => { const v = new DataView(mem.buffer); v.setUint32(c, 0, true); v.setUint32(s, 0, true); return 0; },
+    fd_close: () => 0, fd_seek: () => 70, fd_prestat_get: () => 8, fd_prestat_dir_name: () => 28,
+    proc_exit: c => { throw new Error("exit " + c); },
+  };
+  const dec = new TextDecoder(), enc = new TextEncoder();
+  const cstr = p => { const b = new Uint8Array(mem.buffer); let q = p; while (b[q]) q++; return dec.decode(b.subarray(p, q)); };
+  const cmd = s => { if (!ex) return; const b = enc.encode(s); const p = ex.sim_buffer(b.length); new Uint8Array(mem.buffer).set(b, p); ex.sim_cmd(p); };
+
+  function fit() {
+    const avail = Math.max(200, cv.parentElement.clientWidth - 20);
+    const tall = Math.max(160, innerHeight - 250);          // the whole wall on screen where it can be
+    S = Math.max(3, Math.min(40, Math.floor(avail / W), Math.floor(tall / H)));
+    cv.width = W * S; cv.height = H * S;
+    cv.style.width = cv.width + "px"; cv.style.height = cv.height + "px";
+  }
+
+  function handle(text) {
+    for (const line of text.split("\n")) {
+      if (!line) continue;
+      const m = JSON.parse(line);
+      if (m.type === "layout") {
+        W = m.w; H = m.h; state = new Uint8Array(W * H); anim.clear(); fit();
+        const sc = $("scene"), cur = sc.value; sc.innerHTML = "";
+        m.scenes.forEach(s => sc.add(new Option(s.replace(/_/g, " "), s)));
+        sc.value = m.scenes.includes(cur) ? cur : "life";
+        const od = $("order"); if (od.options.length === 1) m.orders.forEach(s => od.add(new Option(s.replace(/_/g, " "), s)));
+      } else if (m.type === "pulse") {
+        const t = performance.now(), sp = +$("speed").value;
+        for (const [x, y, ms] of m.px) anim.set(y * W + x, { to: m.on, t0: t, dur: Math.max(90, ms * 4) / sp });
+      } else if (m.type === "stats") {
+        $("stats").innerHTML =
+          `<span><b>${m.scene.replace(/_/g, " ")}</b></span><span>effect <b>${m.order.replace(/_/g, " ")}</b></span>` +
+          `<span><b>${m.flips_per_s}</b> flips/s</span><span><b>${m.flips.toLocaleString()}</b> flips</span>` +
+          `<span><b>${m.pulses.toLocaleString()}</b> pulses</span><span><b>${m.pending}</b> waiting</span>` +
+          `<span><b>${(m.energy_j / 3600).toFixed(3)}</b> Wh in the coils</span>` +
+          `<span class="${m.errors ? "err" : ""}">electrical errors <b>${m.errors}</b></span>`;
+      }
+    }
+  }
+
+  function draw(now) {
+    g.fillStyle = PANEL; g.fillRect(0, 0, cv.width, cv.height);
+    const gap = S >= 7 ? 1 : 0, c = S - gap, half = c / 2;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const k = y * W + x, px = x * S + gap / 2, py = y * S + gap / 2, a = anim.get(k);
+      if (!a) {
+        g.fillStyle = state[k] ? WHITE : BLACK; g.fillRect(px, py, c, c);
+        if (S >= 10) { g.fillStyle = "rgba(0,0,0,0.18)"; g.fillRect(px + half - 0.5, py, 1, c); }
+        continue;
+      }
+      const p = Math.min(1, (now - a.t0) / a.dur);
+      if (p >= 1) { state[k] = a.to; anim.delete(k); g.fillStyle = a.to ? WHITE : BLACK; g.fillRect(px, py, c, c); continue; }
+      // base: left half black, right half white; the flap turns over the centre hinge
+      g.fillStyle = BLACK; g.fillRect(px, py, half, c);
+      g.fillStyle = WHITE; g.fillRect(px + half, py, half, c);
+      const th = p * Math.PI, w = half * Math.abs(Math.cos(th)), shade = 0.25 * Math.sin(th);
+      const leftSide = a.to ? th > Math.PI / 2 : th < Math.PI / 2;     // which half the flap is over
+      const face = leftSide ? WHITE : BLACK;
+      g.fillStyle = face; g.globalAlpha = 1;
+      if (leftSide) g.fillRect(px + half - w, py, w, c); else g.fillRect(px + half, py, w, c);
+      g.fillStyle = `rgba(0,0,0,${shade.toFixed(3)})`;
+      if (leftSide) g.fillRect(px + half - w, py, w, c); else g.fillRect(px + half, py, w, c);
+    }
+  }
+
+  function frame(now) {
+    if (ex && state) {
+      const dt = Math.min(100, last ? now - last : 16);
+      if (!paused) handle(cstr(ex.sim_advance(Math.round(dt * +$("speed").value))));
+      draw(now);
+    }
+    last = now;
+    requestAnimationFrame(frame);
+  }
+
+  function start() {
+    const [gx, gy, mr, mc] = $("layout").value.split(",").map(Number);
+    handle(cstr(ex.sim_init(gx, gy, mr, mc)));
+    cmd("parallel " + $("par").value); cmd("width " + Math.round($("width").value * 1000));
+    if ($("scene").value !== "life") cmd("scene " + $("scene").value);
+  }
+
+  $("layout").onchange = start;
+  $("scene").onchange = e => { cmd("scene " + e.target.value); if (e.target.value === "text") cmd("text " + $("msg").value); };
+  $("order").onchange = e => cmd("order " + e.target.value);
+  $("show").onclick = () => { $("scene").value = "text"; cmd("scene text"); cmd("text " + $("msg").value); };
+  $("msg").onkeydown = e => { if (e.key === "Enter") $("show").click(); };
+  $("par").onchange = e => cmd("parallel " + Math.max(1, Math.min(32, +e.target.value || 1)));
+  $("width").onchange = e => cmd("width " + Math.round(Math.max(2, Math.min(60, +e.target.value || 24)) * 1000));
+  $("pause").onclick = e => { paused = !paused; e.target.textContent = paused ? "Run" : "Pause"; };
+  $("resync").onclick = () => cmd("resync");
+  addEventListener("resize", () => { if (W) fit(); });
+  cv.onclick = e => {
+    if (!state) return;
+    const r = cv.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / S), y = Math.floor((e.clientY - r.top) / S);
+    if (x >= 0 && y >= 0 && x < W && y < H) cmd(`pixel ${x} ${y} ${state[y * W + x] ? 0 : 1}`);
+  };
+
+  fetch("flipflaps_sim.wasm")
+    .then(r => { if (!r.ok) throw new Error("couldn't load flipflaps_sim.wasm (" + r.status + ")"); return r.arrayBuffer(); })
+    .then(b => WebAssembly.instantiate(b, { wasi_snapshot_preview1: wasi }))
+    .then(({ instance }) => { ex = instance.exports; mem = ex.memory; ex._initialize(); start(); requestAnimationFrame(frame); })
+    .catch(err => {
+      $("stats").innerHTML = "";
+      const f = $("fail"); f.hidden = false;
+      f.textContent = "The simulator couldn't start in this browser: " + err.message +
+        ". It needs WebAssembly; a current Chrome, Safari, Firefox or Edge has it.";
+    });
+})();
+</script>
+
+</body></html>

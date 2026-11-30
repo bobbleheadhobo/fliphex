@@ -73,7 +73,7 @@ block, which already prints an HA temperature sensor in an 8 px font.
 
 ```bash
 cmake -S firmware -B firmware/build && cmake --build firmware/build
-./firmware/build/flipflaps_tests                           # 17 tests, 0 failures
+./firmware/build/flipflaps_tests                           # 21 tests, 0 failures
 python3 firmware/tools/check_bitmap.py firmware/build/dump_bitmap   # PCB wiring == firmware
 cmake -S firmware -B firmware/build-rel -DCMAKE_BUILD_TYPE=Release && cmake --build firmware/build-rel
 python3 firmware/sim/serve.py --grid 5x3                 # open http://127.0.0.1:8080
@@ -83,6 +83,19 @@ The simulator runs the real engine and scenes on a virtual 5 x 3 wall. Every pul
 goes through the electrical model, and the status line shows `electrical errors 0`.
 Click dots to toggle them, pick scenes and effects, and try `Coils/pulse` and
 `Pulse ms` to see the speed and energy trade-off.
+
+**In the browser, no install:** the [FlipFlaps simulator](https://claude.ai/artifact/XajQfVc3pusjCnw1AEV9dr)
+runs the same engine compiled to WebAssembly (`sim/wasm_sim.cpp`), and animates each
+flip as a flap turning over its hinge. To rebuild it or host it yourself:
+
+```bash
+pip install ziglang==0.14.0                     # Zig compiles the C++ to WebAssembly
+python3 firmware/sim/web/build_web.py           # flipflaps_sim.wasm + index.html
+python3 -m http.server -d firmware/sim/web 8000 # open http://localhost:8000
+```
+
+`sim/web/` is a complete static site (`index.html` + `flipflaps_sim.wasm`), so it can
+also be served by GitHub Pages or any web host.
 
 **ESP32-S3 or ESP32-C6 (ESPHome ≥ 2025.x, ESP-IDF framework):**
 
