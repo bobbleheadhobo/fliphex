@@ -21,9 +21,10 @@ NS = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
 
 
 def objects(path):
-    """One mesh per printable object (a 3MF object = all its parts; an STL = one)."""
+    """One list of meshes per printable object: a 3MF object's parts (e.g. its white and
+    black parts), or an STL's one mesh."""
     if path.endswith(".stl"):
-        return [trimesh.load(path)]
+        return [[trimesh.load(path)]]
     root = ET.fromstring(zipfile.ZipFile(path).read("3D/3dmodel.model"))
     meshes, groups = {}, []
     for o in root.iter(NS + "object"):
@@ -35,7 +36,7 @@ def objects(path):
         comps = o.find(NS + "components")
         if comps is not None:
             groups.append([c.get("objectid") for c in comps.iter(NS + "component")])
-    return [trimesh.util.concatenate([meshes[i] for i in g]) for g in (groups or [[k] for k in meshes])]
+    return [[meshes[i] for i in g] for g in (groups or [[k] for k in meshes])]
 
 
 def open_edges(mesh):
@@ -44,12 +45,27 @@ def open_edges(mesh):
     return int((n != 2).sum())
 
 
-def floating(mesh, lh=0.15):
-    lo, hi = mesh.bounds
+def _layer(meshes, z):
+    """The union of every part's section at height z (parts that touch, such as a white
+    and a black part, are sliced one by one and merged, as a slicer does)."""
+    polys = []
+    for m in meshes:
+        sec = m.section(plane_origin=[0, 0, z], plane_normal=[0, 0, 1])
+        if sec is not None:
+            polys += list(sec.to_2D(to_2D=np.eye(4))[0].polygons_full)
+    u = unary_union(polys) if polys else None
+    return [] if u is None or u.is_empty else list(getattr(u, "geoms", [u]))
+
+
+def floating(meshes, lh=0.15, first=0.2):
+    """Slices where a slicer would: the middle of a 0.2 mm first layer, then the middle
+    of each lh layer (a plane exactly at a feature's edge, e.g. the bottom of a round
+    hole, gives a degenerate section and false islands)."""
+    lo = np.min([m.bounds[0] for m in meshes], axis=0)
+    hi = np.max([m.bounds[1] for m in meshes], axis=0)
     found, prev = [], None
-    for z in np.arange(lo[2] + 0.1, hi[2], lh):
-        sec = mesh.section(plane_origin=[0, 0, z], plane_normal=[0, 0, 1])
-        polys = list(sec.to_2D(to_2D=np.eye(4))[0].polygons_full) if sec is not None else []
+    for z in np.concatenate([[lo[2] + first / 2], np.arange(lo[2] + first + lh / 2, hi[2], lh)]):
+        polys = _layer(meshes, z)
         if prev is not None:
             for p in polys:
                 if p.area > 1e-3 and not p.buffer(0.01).intersects(prev):
@@ -66,8 +82,8 @@ if __name__ == "__main__":
     for f in files:
         obs = objects(f)
         if f.endswith(".stl"):          # STL is always a triangle soup; slicers weld it on load
-            obs = [trimesh.Trimesh(m.vertices, m.faces, process=True) for m in obs]
-        leaks = sum(open_edges(m) for m in obs)
+            obs = [[trimesh.Trimesh(m.vertices, m.faces, process=True) for m in g] for g in obs]
+        leaks = sum(open_edges(m) for g in obs for m in g)
         hits = [h for m in obs for h in floating(m)]
         bad += bool(hits or leaks)
         problems = ([f"{leaks} open edges"] if leaks else []) + ([f"{len(hits)} floating region(s)"] if hits else [])
