@@ -3,7 +3,7 @@ Expect 0 between the stops (+stop .. 180-stop) and >0 beyond them (the stop
 boss hitting the groove end). Then the same with the rotor shifted toward the
 coil by its bore play plus the rod's play in the wall (the coil-side magnet
 pulls it there). Run after changing params.yaml."""
-import fliphex_cad as F
+import flipflaps_cad as F
 
 fr = F.frame(2, 1)          # two cells: the rotor in cell 0 meets an interior wall and its boss
 w, b = F.rotor_halves() if F.PX.get("rotor_style") == "halves" else F.rotor()

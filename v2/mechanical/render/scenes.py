@@ -4,7 +4,7 @@ import json, math, os, subprocess, sys
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cad"))
 import cadquery as cq
-import fliphex_cad as F
+import flipflaps_cad as F
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSET = os.path.join(HERE, "assets")

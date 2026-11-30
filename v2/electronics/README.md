@@ -14,6 +14,10 @@ plugging it onto the end of the chain and adding one line to the YAML.
 - [Wiring the controller](#wiring-the-controller)
 - [Regenerating the boards](#regenerating-the-boards)
 
+
+> The board files (`pcb/*/fliphex_*`) and the footprint library (`lib/fliphex.pretty`) keep the
+> project's old name until the boards are regenerated for the flap (decision 42).
+
 ## Architecture
 
 ```
@@ -28,7 +32,7 @@ to node `N`, Schottky `DS` from `N` to row line `SETr`, Schottky `DR` from row l
 - **ON (white):** COLc high + SETr low. Current flows COL → coil → DS → SET.
 - **OFF (black):** RSTr high + COLc low. Current flows RST → DR → coil → COL.
 - Undriven lines float. The diodes block every path through two or more coils.
-  The firmware's electrical model (`firmware/esphome/components/fliphex/fhx_electrical.cpp`) checks this
+  The firmware's electrical model (`firmware/esphome/components/flipflaps/ffl_electrical.cpp`) checks this
   for every pulse in tests and in the simulator.
 
 **Line drivers** ([sheet 2](schematics/2_drivers.svg)): per row an N-FET (SET) and a
@@ -205,7 +209,7 @@ The **ESP32-S3** is the recommended controller (decision 24): on its second core
 flip engine runs away from Wi-Fi. The ESP32-C6 works the same way with its own config.
 Both are 3.3 V parts; the module's input buffers (74AHCT1G125) accept 3.3 V.
 
-| J1 pin | signal | ESP32-S3 DevKitC-1 (`fliphex.yaml`) | ESP32-C6 DevKitC-1 (`fliphex_c6.yaml`) |
+| J1 pin | signal | ESP32-S3 DevKitC-1 (`flipflaps.yaml`) | ESP32-C6 DevKitC-1 (`flipflaps_c6.yaml`) |
 |---|---|---|---|
 | 1 | +5V: **leave unconnected** while the ESP32 has its USB cable in (Espressif: USB power and the 5V pin must not both be used). To run the ESP32 from the wall later, unplug USB, or put a Schottky diode in this lead | (5V) | (5V) |
 | 2, 8 | GND | GND | GND |

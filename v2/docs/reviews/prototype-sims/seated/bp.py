@@ -1,3 +1,5 @@
+import os as _os
+ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(__file__), "..", "..", "..", ".."))
 """Demo-size prototypes of the two candidate pixels (decision 40): the hinged flap
 and the seated rotor. Built for the parts on hand: 5 mm cube magnets, a 5 V
 relay's coil as the electromagnet, and 0.7 mm (21 AWG) copper wire for the axle.
@@ -14,8 +16,8 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CAD = "/home/user/fliphex/v2/mechanical/cad"
-RENDER = "/home/user/fliphex/v2/mechanical/render/render.mjs"
+CAD = ROOT + "/mechanical/cad"
+RENDER = ROOT + "/mechanical/render/render.mjs"
 sys.path.insert(0, CAD)
 RENDER_TOO = "--render" in sys.argv
 sys.argv = sys.argv[:1]          # build.py reads its own flags from argv

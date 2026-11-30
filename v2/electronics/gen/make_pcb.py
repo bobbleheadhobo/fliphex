@@ -1,4 +1,4 @@
-"""Generate the Fliphex coil/driver PCB with KiCad's pcbnew API.
+"""Generate the FlipFlaps coil/driver PCB with KiCad's pcbnew API.
 
   /usr/bin/python3.12 make_pcb.py --rows 16 --cols 16 --out ../pcb/module_16x16
   /usr/bin/python3.12 make_pcb.py --rows 4  --cols 4  --strip 38 --out ../pcb/block_4x4

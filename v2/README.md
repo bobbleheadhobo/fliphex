@@ -1,4 +1,4 @@
-# Fliphex v2: a DIY flip-dot wall
+# FlipFlaps: a DIY flip-dot wall
 
 A modular flip-dot display you can print and assemble yourself: 16 x 16-dot modules
 (240 mm square) that join seamlessly into a **1.20 x 0.72 m wall of 80 x 48 = 3,840
@@ -63,9 +63,9 @@ buy, print, assemble and test, in build order:
 | area | read | key files |
 |---|---|---|
 | **Research**: options, comparison, simulation, calculated vs measured | [research/README.md](research/README.md) | `research/sim/*.py`, `results_*.json`, [figure](research/figures/torque_vs_angle.png) |
-| **Mechanical**: rotor, frames, joins, wall mount, fixtures, P2S settings | [mechanical/README.md](mechanical/README.md) | `mechanical/cad/fliphex_cad.py`, `export/*.3mf`, `renders/` |
+| **Mechanical**: rotor, frames, joins, wall mount, fixtures, P2S settings | [mechanical/README.md](mechanical/README.md) | `mechanical/cad/flipflaps_cad.py`, `export/*.3mf`, `renders/` |
 | **Electronics**: architecture, schematics, PCBs, BOM, hand vs factory | [electronics/README.md](electronics/README.md) | `electronics/schematics/`, `pcb/*/fab/`, `gen/make_pcb.py` |
-| **Firmware**: engine, effects, calibration, HA, tests, simulator | [firmware/README.md](firmware/README.md) | `firmware/esphome/components/fliphex/`, `esphome/fliphex.yaml`, `sim/serve.py` |
+| **Firmware**: engine, effects, calibration, HA, tests, simulator | [firmware/README.md](firmware/README.md) | `firmware/esphome/components/flipflaps/`, `esphome/flipflaps.yaml`, `sim/serve.py` |
 | **Plan**: the stages (buy, print, assemble, test), costs | [roadmap](plan/roadmap.md) · [stage 0](plan/stage-0-rig.md) · [1](plan/stage-1-board.md) · [2](plan/stage-2-module.md) · [3](plan/stage-3-wall.md) · [cost model](plan/cost-model.md) | `plan/costs.yaml`, `plan/cost_model.py` |
 | **Demo**: a one-off flip demo with parts on hand (5 mm cube magnets, a relay coil) | [demo_cube](demo_cube/README.md) | `demo_cube/build_demo.py`, `demo_cube/export/` |
 | **Decisions** and why | [docs/decision-log.md](docs/decision-log.md) | |
@@ -90,10 +90,8 @@ buy, print, assemble and test, in build order:
 ```bash
 python3 mechanical/cad/build.py                      # 3MF plates from params.yaml (--extras: variants)
 python3 mechanical/render/scenes.py                  # renders
-cmake -S firmware -B firmware/build && cmake --build firmware/build && firmware/build/fliphex_tests
+cmake -S firmware -B firmware/build && cmake --build firmware/build && firmware/build/flipflaps_tests
 python3 plan/cost_model.py                           # cost tables
 /usr/bin/python3.12 electronics/gen/make_pcb.py --rows 16 --cols 16 --out electronics/pcb/module_16x16/fliphex_module
 ```
 
-The original 2025 Fliphex files (Rev1-Rev3, Blender sim) are untouched in the
-repository root.

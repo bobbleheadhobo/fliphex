@@ -31,7 +31,7 @@ def _mesh_xml(vertices, triangles):
     return f"<mesh><vertices>{v}</vertices><triangles>{t}</triangles></mesh>"
 
 
-def write_3mf(path, objects, plate_center=(128.0, 128.0), title="fliphex"):
+def write_3mf(path, objects, plate_center=(128.0, 128.0), title="flipflaps"):
     """objects: list of dict(name, parts=[dict(name, vertices, triangles, extruder)],
     offset=(x,y,z)). Meshes are in mm; offset places the object on the bed
     (plate origin is the bed corner)."""
@@ -60,7 +60,7 @@ def write_3mf(path, objects, plate_center=(128.0, 128.0), title="fliphex"):
              '<model unit="millimeter" xml:lang="en-US" '
              'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
              f'<metadata name="Title">{escape(title)}</metadata>'
-             '<metadata name="Designer">fliphex v2 (generated)</metadata>'
+             '<metadata name="Designer">flipflaps v2 (generated)</metadata>'
              f'<resources>{"".join(res)}</resources><build>{"".join(build)}</build></model>')
     ct = ('<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
           '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'

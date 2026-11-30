@@ -17,7 +17,7 @@ from contextlib import contextmanager
 import cadquery as cq
 import numpy as np
 
-import fliphex_cad as F
+import flipflaps_cad as F
 from mf3 import write_3mf
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "export")

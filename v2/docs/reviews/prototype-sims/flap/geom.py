@@ -1,6 +1,8 @@
+import os as _os
+ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(__file__), "..", "..", "..", ".."))
 import sys, math
-sys.path.insert(0, "/home/user/fliphex/v2/mechanical/cad")
-sys.path.insert(0, "/home/user/fliphex/v2/prototypes")
+sys.path.insert(0, ROOT + "/mechanical/cad")
+sys.path.insert(0, ROOT + "/prototypes")
 import build_prototypes as BP
 import cadquery as cq
 import numpy as np

@@ -1,6 +1,6 @@
-#include "fhx_encoder.h"
+#include "ffl_encoder.h"
 
-namespace fliphex {
+namespace flipflaps {
 
 void FrameEncoder::idle_frame(std::vector<uint8_t>* out) const {
   out->assign(layout_.chain_bytes(), 0);
@@ -41,4 +41,4 @@ bool FrameEncoder::encode(bool set_polarity, const std::vector<ActiveCoil>& coil
   return true;
 }
 
-}  // namespace fliphex
+}  // namespace flipflaps

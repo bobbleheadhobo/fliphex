@@ -32,7 +32,7 @@ to edge into a 5 x 3 wall (1.20 x 0.72 m, 80 x 48 dots) and hung on a French cle
 3. **Power:** connect its J3 to the 16 AWG pair of that wall row (red +5 V, black GND).
 4. **YAML:** append `- { x: <col>, y: <row> }` in chain order (in dots: module n of row r
    at x = 16·n, y = 16·r); add `rotated: true` if you mounted it upside down. Then
-   `esphome run fliphex.yaml` (over Wi-Fi).
+   `esphome run flipflaps.yaml` (over Wi-Fi).
 5. **Mechanics:** screw joiner plates across the seams to its neighbours. For the top
    row, screw two hangers to the top joiner holes and hang them on the cleat; for the
    bottom row, a standoff into each free bottom joiner hole.

@@ -3,17 +3,17 @@
 #include <set>
 
 #include "fake_bus.h"
-#include "fhx_canvas.h"
-#include "fhx_encoder.h"
-#include "fhx_engine.h"
-#include "fhx_scenes.h"
+#include "ffl_canvas.h"
+#include "ffl_encoder.h"
+#include "ffl_engine.h"
+#include "ffl_scenes.h"
 #include "minitest.h"
 
-using namespace fliphex;
+using namespace flipflaps;
 
 static Layout two_modules(int rows = 16, int cols = 16) {
   Layout l;
-  l.add_type(module_type_fliphex(uint8_t(rows), uint8_t(cols)));
+  l.add_type(module_type_flipflaps(uint8_t(rows), uint8_t(cols)));
   l.add_module({0, 0, 0, 0});
   l.add_module({0, int16_t(cols), 0, 2});  // second module to the right, mounted upside down
   return l;
@@ -41,9 +41,9 @@ TEST(layout_roundtrip) {
 }
 
 TEST(module_bitmap_sizes) {
-  ModuleType t = module_type_fliphex(16, 16);
+  ModuleType t = module_type_flipflaps(16, 16);
   CHECK_EQ(t.frame_bytes, 8);
-  ModuleType s = module_type_fliphex(4, 4);
+  ModuleType s = module_type_flipflaps(4, 4);
   CHECK_EQ(s.frame_bytes, 4);
   std::set<uint16_t> all;
   for (auto v : t.col_h) all.insert(v);
@@ -92,7 +92,7 @@ TEST(sneak_paths_absent_even_when_all_lines_driven) {
   // Worst case: every column high and every SET row low at once is legal
   // electrically (it flips every pixel); it must still be one coil per path.
   Layout l;
-  l.add_type(module_type_fliphex(4, 4));
+  l.add_type(module_type_flipflaps(4, 4));
   l.add_module({0, 0, 0, 0});
   FrameEncoder enc(l);
   std::vector<ActiveCoil> all;

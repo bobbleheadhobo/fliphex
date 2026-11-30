@@ -1,3 +1,5 @@
+import os as _os
+ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(__file__), "..", "..", "..", ".."))
 """Seated-rotor magnetics for the review: cube or disc magnets in a rotor whose
 axle is at (y=0, z=z_axle) above the plate top (z=0); soft-iron core (relay core,
 CD54 drum or a steel washer) below the plate; coil current I.
@@ -5,7 +7,7 @@ Returns total force (y, z) and torque about the axle (x axis) on the rotor's
 magnets, from the iron + coil only (the rotor's own magnets act on each other
 with internal forces, which cancel)."""
 import sys
-sys.path.insert(0, "/home/user/fliphex/v2/research/sim")
+sys.path.insert(0, ROOT + "/research/sim")
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 from magpylib import func as mf

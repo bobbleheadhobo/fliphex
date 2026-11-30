@@ -1,8 +1,8 @@
-#include "fhx_electrical.h"
+#include "ffl_electrical.h"
 
 #include <deque>
 
-namespace fliphex {
+namespace flipflaps {
 
 namespace {
 enum Drive : uint8_t { Z = 0, H = 1, L = 2, SHORT = 3 };
@@ -94,4 +94,4 @@ PulseResult evaluate_pulse(const Layout& layout, const std::vector<uint8_t>& fra
   return res;
 }
 
-}  // namespace fliphex
+}  // namespace flipflaps

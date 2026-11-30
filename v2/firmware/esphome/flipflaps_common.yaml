@@ -1,6 +1,6 @@
-# Fliphex v2 - the wall config shared by every controller board.
-# Do not run this file; run fliphex.yaml (ESP32-S3), fliphex_c6.yaml (ESP32-C6) or
-# fliphex_block4x4.yaml (the 4x4 board). Those files may override these defaults.
+# FlipFlaps - the wall config shared by every controller board.
+# Do not run this file; run flipflaps.yaml (ESP32-S3), flipflaps_c6.yaml (ESP32-C6) or
+# flipflaps_block4x4.yaml (the 4x4 board). Those files may override these defaults.
 substitutions:
   module_rows: "16"
   module_cols: "16"
@@ -40,7 +40,7 @@ external_components:
 logger:
 api:
   actions:
-    # Home Assistant: esphome.fliphex_show_text {message: "HELLO"}
+    # Home Assistant: esphome.flipflaps_show_text {message: "HELLO"}
     - action: show_text
       variables: { message: string }
       then:
@@ -139,7 +139,7 @@ time:
               if (t.is_valid()) id(wall).set_time(t.hour, t.minute, t.second);
 
 display:
-  - platform: fliphex
+  - platform: flipflaps
     id: wall
     data_pin: ${data_pin}
     clock_pin: ${clock_pin}

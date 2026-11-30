@@ -1,4 +1,4 @@
-"""Fliphex module circuit, parametric in rows x cols (pure Python, no KiCad).
+"""FlipFlaps module circuit, parametric in rows x cols (pure Python, no KiCad).
 
 Electrical design (see electronics/README.md for the schematic):
   * pixel (r,c): coil L between COL_c and node N_r_c;
@@ -19,7 +19,7 @@ Electrical design (see electronics/README.md for the schematic):
     a stuck pulse.
   * Inputs buffered by 74AHCT1G125 (3.3 V in, 5 V out); DATA_OUT is buffered
     too, so every module re-drives the chain.
-Bit numbering MUST match firmware/esphome/components/fliphex/fhx_layout.cpp module_type_fliphex():
+Bit numbering MUST match firmware/esphome/components/flipflaps/ffl_layout.cpp module_type_flipflaps():
 frame bit b -> register b//8 (0 = first after DATA in), output Q(b%8).
 """
 import math
@@ -61,13 +61,13 @@ class Part:
 def pinwheel(rows, cols):
     """Large boards spread the drivers over all four edges (two line groups
     of 8 per side), small ones keep rows on the left and columns at the bottom.
-    MUST match firmware/esphome/components/fliphex/fhx_layout.cpp."""
+    MUST match firmware/esphome/components/flipflaps/ffl_layout.cpp."""
     return rows >= 16 and cols >= 16
 
 
 def shift_bits(rows, cols):
     """Bit index (within the module frame) of every driver line.
-    MUST match firmware/esphome/components/fliphex/fhx_layout.cpp module_type_fliphex().
+    MUST match firmware/esphome/components/flipflaps/ffl_layout.cpp module_type_flipflaps().
 
     The registers are chained in board order so that the chain and the
     control bus follow the edges instead of zig-zagging across the board;

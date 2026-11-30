@@ -1,9 +1,9 @@
-#include "fhx_engine.h"
+#include "ffl_engine.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace fliphex {
+namespace flipflaps {
 
 static const char* kOrderNames[] = {"fastest", "raster", "column_wipe", "random",
                                     "center_out", "diagonal", "rain", "sparkle"};
@@ -256,4 +256,4 @@ uint32_t Engine::tick(uint32_t now) {
   return 1000;
 }
 
-}  // namespace fliphex
+}  // namespace flipflaps

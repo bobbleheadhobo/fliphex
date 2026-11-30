@@ -1,4 +1,4 @@
-#include "fliphex_display.h"
+#include "flipflaps_display.h"
 
 #include "esphome/core/application.h"
 #include "esphome/core/log.h"
@@ -12,9 +12,9 @@
 #endif
 
 namespace esphome {
-namespace fliphex_wall {
+namespace flipflaps_wall {
 
-static const char *const TAG = "fliphex";
+static const char *const TAG = "flipflaps";
 static constexpr size_t CAL_MAX_BYTES = 16384;  // NVS blob (~4000 pixels)
 
 // ------------------------------------------------------------------ bus
@@ -62,12 +62,12 @@ static uint32_t now_us() {
 }
 
 // ------------------------------------------------------------------ setup
-void FliphexDisplay::setup() {
+void FlipFlapsDisplay::setup() {
   for (auto *p : {bus_.data, bus_.clk, bus_.latch_pin, bus_.pol, bus_.pulse}) {
     p->setup();
     p->digital_write(false);
   }
-  layout_.add_type(::fliphex::module_type_fliphex(rows_, cols_));
+  layout_.add_type(::flipflaps::module_type_flipflaps(rows_, cols_));
   for (auto &p : placements_) layout_.add_module({0, (int16_t) p.x, (int16_t) p.y, (uint8_t) (p.rotated ? 2 : 0)});
   std::string err = layout_.validate();
   if (!err.empty()) {
@@ -75,20 +75,20 @@ void FliphexDisplay::setup() {
     this->mark_failed();
     return;
   }
-  ::fliphex::EngineConfig cfg;
+  ::flipflaps::EngineConfig cfg;
   cfg.max_parallel = max_parallel_;
   cfg.max_per_module = max_per_module_;
   cfg.supply_volts = supply_v_;
   cfg.max_coil_amps = supply_a_ * 0.85f;   // headroom for the logic and the controller
   layout_.types[0].coil_ohms = coil_ohms_;
   cal_.base_us = (uint32_t) (pulse_ms_ * 1000.0f);
-  engine_.reset(new ::fliphex::Engine(layout_, bus_, cal_, cfg));
-  player_.reset(new ::fliphex::Player(*engine_));
+  engine_.reset(new ::flipflaps::Engine(layout_, bus_, cal_, cfg));
+  player_.reset(new ::flipflaps::Player(*engine_));
   draw_.resize(layout_.width(), layout_.height());
 
   // calibration from flash. One key for every layout: deserialize() keeps each
   // module whose size matches and starts an added module at the defaults
-  pref_ = global_preferences->make_preference<std::array<uint8_t, CAL_MAX_BYTES>>(fnv1_hash("fliphex-cal"));
+  pref_ = global_preferences->make_preference<std::array<uint8_t, CAL_MAX_BYTES>>(fnv1_hash("flipflaps-cal"));
   auto blob = std::unique_ptr<std::array<uint8_t, CAL_MAX_BYTES>>(new std::array<uint8_t, CAL_MAX_BYTES>());
   if (pref_.load(blob.get())) {
     uint32_t len = (*blob)[0] | ((*blob)[1] << 8) | ((*blob)[2] << 16);
@@ -108,25 +108,25 @@ void FliphexDisplay::setup() {
      (defined(portNUM_PROCESSORS) && portNUM_PROCESSORS > 1))
   // dual-core chips (ESP32-S3, ESP32): run the pulse engine on core 1, so Wi-Fi
   // and the network stack (core 0) never delay a pulse edge
-  xTaskCreatePinnedToCore(&FliphexDisplay::task_trampoline, "fliphex", 6144, this, 5, nullptr, 1);
+  xTaskCreatePinnedToCore(&FlipFlapsDisplay::task_trampoline, "flipflaps", 6144, this, 5, nullptr, 1);
 #else
-  xTaskCreate(&FliphexDisplay::task_trampoline, "fliphex", 6144, this, 5, nullptr);
+  xTaskCreate(&FlipFlapsDisplay::task_trampoline, "flipflaps", 6144, this, 5, nullptr);
 #endif
 #endif
   // No resync: the engine starts with every dot unknown, so the first frame
   // pulses them all, after on_boot has applied the saved pulse width.
 }
 
-void FliphexDisplay::start() {
+void FlipFlapsDisplay::start() {
   if (!engine_) return;
   ready_ = true;
 }
 
-void FliphexDisplay::task_trampoline(void *self) { static_cast<FliphexDisplay *>(self)->engine_task(); }
+void FlipFlapsDisplay::task_trampoline(void *self) { static_cast<FlipFlapsDisplay *>(self)->engine_task(); }
 
 // Pulse timing runs in its own task so Wi-Fi / API work in loop() cannot
 // stretch a pulse. tick() says how long it wants to sleep.
-void FliphexDisplay::engine_task() {
+void FlipFlapsDisplay::engine_task() {
 #ifdef USE_ESP32
   for (;;) {
     uint32_t wait = 5000;
@@ -141,7 +141,7 @@ void FliphexDisplay::engine_task() {
 #endif
 }
 
-void FliphexDisplay::loop() {
+void FlipFlapsDisplay::loop() {
   if (!engine_) return;
   if (!ready_ && millis() > 15000) ready_ = true;   // a config without start() in on_boot
 #ifndef USE_ESP32
@@ -169,19 +169,19 @@ void FliphexDisplay::loop() {
 }
 
 // update(): the display lambda (if scene == "lambda") draws into draw_
-void FliphexDisplay::update() {
+void FlipFlapsDisplay::update() {
   if (!engine_ || scene_name_ != "lambda") return;
   draw_.clear();
   this->do_update_();
   publish_target();
 }
 
-void FliphexDisplay::draw_absolute_pixel_internal(int x, int y, Color color) {
+void FlipFlapsDisplay::draw_absolute_pixel_internal(int x, int y, Color color) {
   if (x < 0 || y < 0 || x >= draw_.width() || y >= draw_.height()) return;
   draw_.set(x, y, color.is_on() != invert_);
 }
 
-void FliphexDisplay::publish_target() {
+void FlipFlapsDisplay::publish_target() {
   if (!engine_) return;
   Lock l(mutex_);
   engine_->target() = draw_;
@@ -189,7 +189,7 @@ void FliphexDisplay::publish_target() {
 }
 
 // ------------------------------------------------------------------ API
-void FliphexDisplay::set_scene(const std::string &name) {
+void FlipFlapsDisplay::set_scene(const std::string &name) {
   if (!engine_) {               // called before setup (a restored select): remember it
     start_scene_ = name;
     return;
@@ -203,7 +203,7 @@ void FliphexDisplay::set_scene(const std::string &name) {
     if (name == "manual" && !was_manual) draw_ = engine_->target();
     return;
   }
-  auto s = ::fliphex::make_scene(name);
+  auto s = ::flipflaps::make_scene(name);
   if (!s) {
     ESP_LOGW(TAG, "Unknown scene '%s'", name.c_str());
     return;
@@ -212,42 +212,42 @@ void FliphexDisplay::set_scene(const std::string &name) {
   player_->play(std::move(s), millis(), random_uint32());
 }
 
-void FliphexDisplay::set_order(const std::string &name) {
+void FlipFlapsDisplay::set_order(const std::string &name) {
   if (!engine_) return;
   Lock l(mutex_);
-  ::fliphex::FlipOrder o;
+  ::flipflaps::FlipOrder o;
   if (name == "auto") {
     player_->follow_scene_order = true;
-  } else if (::fliphex::flip_order_from_name(name, &o)) {
+  } else if (::flipflaps::flip_order_from_name(name, &o)) {
     player_->follow_scene_order = false;
     engine_->set_order(o);
   }
 }
 
-void FliphexDisplay::set_text(const std::string &t) {
+void FlipFlapsDisplay::set_text(const std::string &t) {
   if (!engine_) return;
   Lock l(mutex_);
   if (player_->scene()) player_->scene()->set_text(t);
 }
-void FliphexDisplay::set_value(float v) {
+void FlipFlapsDisplay::set_value(float v) {
   if (!engine_) return;
   Lock l(mutex_);
   if (player_->scene()) player_->scene()->set_value(v);
 }
-void FliphexDisplay::set_time(int h, int m, int s) {
+void FlipFlapsDisplay::set_time(int h, int m, int s) {
   if (!engine_) return;
   Lock l(mutex_);
   if (player_->scene()) player_->scene()->set_time(h, m, s);
 }
 
-void FliphexDisplay::show_bitmap_base64(const std::string &b64, int w, int h) {
+void FlipFlapsDisplay::show_bitmap_base64(const std::string &b64, int w, int h) {
   // 1 bpp, rows top to bottom, MSB = leftmost pixel, row stride = ceil(w/8)
   if (!engine_ || w <= 0 || h <= 0) return;
   w = std::min(w, (int) layout_.width());     // a bigger image is cropped (and can't run the heap out)
   h = std::min(h, (int) layout_.height());
   std::vector<uint8_t> raw(b64.size() * 3 / 4 + 4);
   raw.resize(base64_decode(b64, raw.data(), raw.size()));
-  ::fliphex::Bitmap img(w, h);
+  ::flipflaps::Bitmap img(w, h);
   const int stride = (w + 7) / 8;
   for (int y = 0; y < h; ++y)
     for (int x = 0; x < w; ++x) {
@@ -259,13 +259,13 @@ void FliphexDisplay::show_bitmap_base64(const std::string &b64, int w, int h) {
   if (player_->scene()) player_->scene()->set_image(img);
 }
 
-bool FliphexDisplay::pixel_on(int x, int y) {
+bool FlipFlapsDisplay::pixel_on(int x, int y) {
   if (!engine_) return false;
   Lock l(mutex_);
   return engine_->target().get(x, y);
 }
 
-void FliphexDisplay::set_pixel(int x, int y, bool on) {
+void FlipFlapsDisplay::set_pixel(int x, int y, bool on) {
   if (!engine_) return;
   // "manual" keeps every dot set this way (the display lambda would redraw
   // the whole buffer every update_interval)
@@ -274,26 +274,26 @@ void FliphexDisplay::set_pixel(int x, int y, bool on) {
   publish_target();
 }
 
-void FliphexDisplay::resync() {
+void FlipFlapsDisplay::resync() {
   if (!engine_) return;
   Lock l(mutex_);
   engine_->resync();
 }
 
-void FliphexDisplay::set_pixel_trim(int x, int y, bool set_pol, int percent) {
-  ::fliphex::PixelAddr a;
+void FlipFlapsDisplay::set_pixel_trim(int x, int y, bool set_pol, int percent) {
+  ::flipflaps::PixelAddr a;
   if (!engine_ || !layout_.locate(x, y, &a)) return;
   Lock l(mutex_);
   cal_.set_trim(a, set_pol, (uint8_t) std::max(10, std::min(250, percent)));
 }
 
-void FliphexDisplay::set_module_trim(int module, int percent) {
+void FlipFlapsDisplay::set_module_trim(int module, int percent) {
   if (!engine_) return;
   Lock l(mutex_);
   cal_.set_module_trim(module, (uint8_t) std::max(10, std::min(250, percent)));
 }
 
-void FliphexDisplay::save_calibration() {
+void FlipFlapsDisplay::save_calibration() {
   if (!engine_) return;
   std::vector<uint8_t> v;
   {
@@ -316,7 +316,7 @@ void FliphexDisplay::save_calibration() {
   resume();
 }
 
-void FliphexDisplay::pause() {
+void FlipFlapsDisplay::pause() {
   if (!engine_) return;
   {
     Lock l(mutex_);
@@ -335,54 +335,54 @@ void FliphexDisplay::pause() {
   }
 }
 
-void FliphexDisplay::resume() {
+void FlipFlapsDisplay::resume() {
   if (!engine_) return;
   Lock l(mutex_);
   engine_->set_hold(false);
 }
 
-void FliphexDisplay::on_shutdown() {
+void FlipFlapsDisplay::on_shutdown() {
   // reboot / OTA: end any pulse and leave every switch off
   if (!engine_) return;
   hold_bus_ = true;
   bus_.set_pulse(false);
-  ::fliphex::FrameEncoder enc(layout_);
+  ::flipflaps::FrameEncoder enc(layout_);
   std::vector<uint8_t> f;
   enc.idle_frame(&f);
   bus_.shift(f.data(), f.size());
   bus_.latch();
 }
 
-void FliphexDisplay::set_quiet(bool q) {
+void FlipFlapsDisplay::set_quiet(bool q) {
   quiet_ = q;                 // a restored switch can call this before setup()
   if (!engine_) return;
   Lock l(mutex_);
   apply_quiet_();
 }
 
-void FliphexDisplay::apply_quiet_() {
+void FlipFlapsDisplay::apply_quiet_() {
   // quiet: one coil at a time and slower frames (a gentle patter)
   engine_->config().max_parallel = quiet_ ? 1 : max_parallel_;
   player_->min_frame_ms = quiet_ ? 4000 : 0;
 }
 
-void FliphexDisplay::set_runtime_pulse_ms(float ms) {
+void FlipFlapsDisplay::set_runtime_pulse_ms(float ms) {
   if (!engine_) return;
   Lock l(mutex_);
   cal_.base_us = (uint32_t) (std::max(1.0f, std::min(cal_.max_us / 1000.0f, ms)) * 1000.0f);
 }
 
-void FliphexDisplay::set_runtime_parallel(int n) {
+void FlipFlapsDisplay::set_runtime_parallel(int n) {
   if (!engine_) return;
   Lock l(mutex_);
   max_parallel_ = std::max(1, n);
   apply_quiet_();             // quiet mode keeps its one coil
 }
 
-void FliphexDisplay::flip_test_pixel(int x, int y, bool on, float ms) {
+void FlipFlapsDisplay::flip_test_pixel(int x, int y, bool on, float ms) {
   // Calibration helper: pulse one pixel with exactly `ms` (no trims), even if it
   // already shows that colour. The engine task sends it like any pulse.
-  ::fliphex::PixelAddr a;
+  ::flipflaps::PixelAddr a;
   if (!engine_ || !layout_.locate(x, y, &a)) return;
   Lock l(mutex_);
   if (scene_name_ != "manual") {
@@ -394,11 +394,11 @@ void FliphexDisplay::flip_test_pixel(int x, int y, bool on, float ms) {
   engine_->pulse_one(x, y, on, (uint32_t) (std::max(0.0f, ms) * 1000.0f));
 }
 
-void FliphexDisplay::identify_modules() {
+void FlipFlapsDisplay::identify_modules() {
   if (!engine_) return;
   set_scene("manual");        // "lambda" would be redrawn by the next update()
   draw_.clear();
-  ::fliphex::Canvas cv(draw_);
+  ::flipflaps::Canvas cv(draw_);
   for (size_t m = 0; m < layout_.modules.size(); ++m) {
     const auto &pl = layout_.modules[m];
     const auto &t = layout_.types[pl.type];
@@ -409,8 +409,8 @@ void FliphexDisplay::identify_modules() {
   publish_target();
 }
 
-void FliphexDisplay::limiter_test(int x, int y, uint32_t ms) {
-  ::fliphex::PixelAddr a;
+void FlipFlapsDisplay::limiter_test(int x, int y, uint32_t ms) {
+  ::flipflaps::PixelAddr a;
   if (!engine_ || !layout_.locate(x, y, &a)) return;
   set_scene("manual");        // no scene may start new flips meanwhile
   {
@@ -420,9 +420,9 @@ void FliphexDisplay::limiter_test(int x, int y, uint32_t ms) {
       return;
     }
     hold_bus_ = true;
-    ::fliphex::FrameEncoder enc(layout_);
+    ::flipflaps::FrameEncoder enc(layout_);
     std::vector<uint8_t> f;
-    enc.encode(true, {::fliphex::ActiveCoil{a}}, &f);
+    enc.encode(true, {::flipflaps::ActiveCoil{a}}, &f);
     bus_.shift(f.data(), f.size());
     bus_.latch();
     bus_.set_polarity(true);
@@ -432,7 +432,7 @@ void FliphexDisplay::limiter_test(int x, int y, uint32_t ms) {
   this->set_timeout("limiter", ms, [this, x, y]() {
     Lock l(mutex_);
     bus_.set_pulse(false);
-    ::fliphex::FrameEncoder enc(layout_);
+    ::flipflaps::FrameEncoder enc(layout_);
     std::vector<uint8_t> f;
     enc.idle_frame(&f);
     bus_.shift(f.data(), f.size());
@@ -443,8 +443,8 @@ void FliphexDisplay::limiter_test(int x, int y, uint32_t ms) {
   });
 }
 
-void FliphexDisplay::dump_config() {
-  ESP_LOGCONFIG(TAG, "Fliphex flip-dot display");
+void FlipFlapsDisplay::dump_config() {
+  ESP_LOGCONFIG(TAG, "FlipFlaps flip-dot display");
   ESP_LOGCONFIG(TAG, "  Size: %dx%d (%u modules of %dx%d)", layout_.width(), layout_.height(),
                 (unsigned) layout_.modules.size(), rows_, cols_);
   ESP_LOGCONFIG(TAG, "  Chain bytes: %u", (unsigned) layout_.chain_bytes());
@@ -457,5 +457,5 @@ void FliphexDisplay::dump_config() {
   LOG_PIN("  Pulse: ", bus_.pulse);
 }
 
-}  // namespace fliphex_wall
+}  // namespace flipflaps_wall
 }  // namespace esphome

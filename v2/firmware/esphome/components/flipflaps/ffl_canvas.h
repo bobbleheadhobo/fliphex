@@ -1,12 +1,12 @@
-// fliphex/canvas.h - minimal drawing on a Bitmap (lines, boxes, circles,
+// flipflaps/canvas.h - minimal drawing on a Bitmap (lines, boxes, circles,
 // 5x7 text) so scenes and the host simulator share the same code.
 #pragma once
 #include <cstdint>
 #include <string>
 
-#include "fhx_bitmap.h"
+#include "ffl_bitmap.h"
 
-namespace fliphex {
+namespace flipflaps {
 
 class Canvas {
  public:
@@ -26,4 +26,4 @@ class Canvas {
 
 const uint8_t* glyph5x7(char c);  // 5 column bytes, bit0 = top row
 
-}  // namespace fliphex
+}  // namespace flipflaps

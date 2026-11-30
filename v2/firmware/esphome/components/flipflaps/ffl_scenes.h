@@ -1,4 +1,4 @@
-// fliphex/scenes.h - generative content. Each scene renders a full target
+// flipflaps/scenes.h - generative content. Each scene renders a full target
 // frame; the Engine works out which pixels actually need to flip.
 #pragma once
 #include <cstdint>
@@ -6,10 +6,10 @@
 #include <string>
 #include <vector>
 
-#include "fhx_bitmap.h"
-#include "fhx_engine.h"
+#include "ffl_bitmap.h"
+#include "ffl_engine.h"
 
-namespace fliphex {
+namespace flipflaps {
 
 class Scene {
  public:
@@ -69,4 +69,4 @@ class Player {
   uint32_t t0_ = 0, next_ = 0;
 };
 
-}  // namespace fliphex
+}  // namespace flipflaps

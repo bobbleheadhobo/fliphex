@@ -1,8 +1,8 @@
-#include "fhx_calibration.h"
+#include "ffl_calibration.h"
 
 #include <algorithm>
 
-namespace fliphex {
+namespace flipflaps {
 
 uint16_t crc16(const uint8_t* d, size_t n) {
   uint16_t crc = 0xFFFF;
@@ -92,4 +92,4 @@ bool Calibration::deserialize(const std::vector<uint8_t>& b) {
   return true;
 }
 
-}  // namespace fliphex
+}  // namespace flipflaps

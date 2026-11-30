@@ -1,6 +1,6 @@
 #pragma once
-// ESPHome glue for the Fliphex flip-dot wall. The portable engine is in the
-// fhx_* files (the portable engine; the host tests build the same files).
+// ESPHome glue for the FlipFlaps flip-dot wall. The portable engine is in the
+// ffl_* files (the portable engine; the host tests build the same files).
 #include <memory>
 #include <string>
 #include <vector>
@@ -10,15 +10,15 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/preferences.h"
 
-#include "fhx_engine.h"
-#include "fhx_scenes.h"
-#include "fhx_canvas.h"
+#include "ffl_engine.h"
+#include "ffl_scenes.h"
+#include "ffl_canvas.h"
 
 namespace esphome {
-namespace fliphex_wall {
+namespace flipflaps_wall {
 
 // GPIO bit-banged shift chain. Clock idles low, data valid on rising edge.
-class GpioBus : public ::fliphex::DriveBus {
+class GpioBus : public ::flipflaps::DriveBus {
  public:
   InternalGPIOPin *data{nullptr}, *clk{nullptr}, *latch_pin{nullptr}, *pol{nullptr}, *pulse{nullptr};
   void shift(const uint8_t *bytes, size_t n) override;
@@ -27,7 +27,7 @@ class GpioBus : public ::fliphex::DriveBus {
   void set_pulse(bool on) override { pulse->digital_write(on); }
 };
 
-class FliphexDisplay : public display::DisplayBuffer {
+class FlipFlapsDisplay : public display::DisplayBuffer {
  public:
   // ---- configuration (from display.py)
   void set_data_pin(InternalGPIOPin *p) { bus_.data = p; }
@@ -111,11 +111,11 @@ class FliphexDisplay : public display::DisplayBuffer {
   std::string start_scene_{"clock"}, scene_name_;
 
   GpioBus bus_;
-  ::fliphex::Layout layout_;
-  ::fliphex::Calibration cal_;
-  std::unique_ptr<::fliphex::Engine> engine_;
-  std::unique_ptr<::fliphex::Player> player_;
-  ::fliphex::Bitmap draw_;      // what the lambda / scene drew (ESPHome side)
+  ::flipflaps::Layout layout_;
+  ::flipflaps::Calibration cal_;
+  std::unique_ptr<::flipflaps::Engine> engine_;
+  std::unique_ptr<::flipflaps::Player> player_;
+  ::flipflaps::Bitmap draw_;      // what the lambda / scene drew (ESPHome side)
   bool draw_dirty_{false};
   volatile bool hold_bus_{false};
   void *mutex_{nullptr};
@@ -127,5 +127,5 @@ class FliphexDisplay : public display::DisplayBuffer {
   uint32_t last_stats_ms_{0};
 };
 
-}  // namespace fliphex_wall
+}  // namespace flipflaps_wall
 }  // namespace esphome

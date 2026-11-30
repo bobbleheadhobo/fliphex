@@ -20,11 +20,11 @@
 #include <string>
 #include <thread>
 
-#include "fhx_electrical.h"
-#include "fhx_engine.h"
-#include "fhx_scenes.h"
+#include "ffl_electrical.h"
+#include "ffl_engine.h"
+#include "ffl_scenes.h"
 
-using namespace fliphex;
+using namespace flipflaps;
 
 struct VirtualPanel : DriveBus {
   explicit VirtualPanel(const Layout& l) : layout(l) { regs.assign(l.chain_bytes(), 0); latched = regs; }
@@ -75,7 +75,7 @@ int main(int argc, char** argv) {
     else if (a == "--realtime") realtime = next() != "0";
   }
   Layout layout;
-  layout.add_type(module_type_fliphex(uint8_t(mr), uint8_t(mc)));
+  layout.add_type(module_type_flipflaps(uint8_t(mr), uint8_t(mc)));
   // serpentine chain order, as cabled on the wall (see docs/assembly)
   for (int y = 0; y < gy; ++y)
     for (int k = 0; k < gx; ++k) {

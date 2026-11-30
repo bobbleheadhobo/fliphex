@@ -1,10 +1,10 @@
-# Fliphex v2 - ESPHome config for an ESP32-C6 (DevKitC-1) driving the flip-dot wall.
-# Same wall as fliphex.yaml (ESP32-S3); only the chip and the pins differ.
+# FlipFlaps - ESPHome config for an ESP32-C6 (DevKitC-1) driving the flip-dot wall.
+# Same wall as flipflaps.yaml (ESP32-S3); only the chip and the pins differ.
 # Wiring (ESP32-C6 -> module 0 header J1): see electronics/README.md.
-#   esphome run fliphex_c6.yaml
+#   esphome run flipflaps_c6.yaml
 substitutions:
-  name: fliphex
-  friendly: Fliphex
+  name: flipflaps
+  friendly: FlipFlaps
   data_pin: GPIO18
   clock_pin: GPIO19
   latch_pin: GPIO20
@@ -18,4 +18,4 @@ esp32:
     type: esp-idf
 
 packages:
-  wall: !include fliphex_common.yaml
+  wall: !include flipflaps_common.yaml

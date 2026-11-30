@@ -16,7 +16,7 @@ sys.argv = sys.argv[:1]          # build.py reads its own flags from argv
 
 import numpy as np               # noqa: E402
 import cadquery as cq            # noqa: E402
-import fliphex_cad as F          # noqa: E402
+import flipflaps_cad as F          # noqa: E402
 import build as B                # noqa: E402
 from mf3 import write_3mf        # noqa: E402
 

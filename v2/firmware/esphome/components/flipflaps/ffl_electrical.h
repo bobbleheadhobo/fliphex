@@ -1,4 +1,4 @@
-// fliphex/electrical.h - a model of the module's coil matrix used by tests
+// flipflaps/electrical.h - a model of the module's coil matrix used by tests
 // and the simulator to check that every pulse energizes exactly the coils
 // it should, in the right direction, with no sneak paths or shoot-through.
 #pragma once
@@ -6,9 +6,9 @@
 #include <string>
 #include <vector>
 
-#include "fhx_layout.h"
+#include "ffl_layout.h"
 
-namespace fliphex {
+namespace flipflaps {
 
 struct CoilCurrent {
   PixelAddr addr;
@@ -25,4 +25,4 @@ struct PulseResult {
 PulseResult evaluate_pulse(const Layout& layout, const std::vector<uint8_t>& frame,
                            bool polarity_set, bool pulse_on);
 
-}  // namespace fliphex
+}  // namespace flipflaps

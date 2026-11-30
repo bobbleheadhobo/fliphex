@@ -2,10 +2,10 @@
 
 ```
 esphome/     configs for the ESP32-S3 (default) and ESP32-C6, and the ESPHome
-             component in components/fliphex: fliphex_display.* (the ESPHome side) and
-             fhx_* (the portable C++17 engine, no ESP-IDF: layout, frame encoder, flip
+             component in components/flipflaps: flipflaps_display.* (the ESPHome side) and
+             ffl_* (the portable C++17 engine, no ESP-IDF: layout, frame encoder, flip
              engine, effects, calibration, scenes, 5x7 font, electrical model)
-tests/       host tests (17) + dump_bitmap (PCB cross-check); they build the same fhx_* files
+tests/       host tests (17) + dump_bitmap (PCB cross-check); they build the same ffl_* files
 sim/         flipsim (C++, runs the real engine) + serve.py/viewer.html (browser view)
 tools/       check_bitmap.py (firmware == PCB)
 ```
@@ -50,7 +50,7 @@ tools/       check_bitmap.py (firmware == PCB)
 
 ## Home Assistant
 
-`esphome/fliphex.yaml` exposes:
+`esphome/flipflaps.yaml` exposes:
 
 | entity / service | does |
 |---|---|
@@ -63,7 +63,7 @@ tools/       check_bitmap.py (firmware == PCB)
 | services `show_text`, `show_bitmap` (base64 1 bpp), `set_pixel`, `trim_pixel`, `trim_module`, `test_pixel`, `sweep_pixel`, `save_calibration` | automations, calibration. `set_pixel {x, y, white}` switches to the `manual` scene, where the dots you set stay set. `test_pixel {x, y, white, ms}` pulses only its own dot, at exactly `ms`, even if it already shows that colour. `sweep_pixel {x, y, ms, count, gap_ms}` flips one dot back and forth `count` times each way (first away from what it shows), at least `gap_ms` apart and never closer than the coil's rest time |
 | `time: homeassistant` | feeds the clock scene |
 
-Example automation: when the washer finishes, call `esphome.fliphex_show_text` with
+Example automation: when the washer finishes, call `esphome.flipflaps_show_text` with
 `message: "LAUNDRY"`. For live data, set Scene to `lambda` and edit the `lambda:`
 block, which already prints an HA temperature sensor in an 8 px font.
 
@@ -73,7 +73,7 @@ block, which already prints an HA temperature sensor in an 8 px font.
 
 ```bash
 cmake -S firmware -B firmware/build && cmake --build firmware/build
-./firmware/build/fliphex_tests                           # 17 tests, 0 failures
+./firmware/build/flipflaps_tests                           # 17 tests, 0 failures
 python3 firmware/tools/check_bitmap.py firmware/build/dump_bitmap   # PCB wiring == firmware
 cmake -S firmware -B firmware/build-rel -DCMAKE_BUILD_TYPE=Release && cmake --build firmware/build-rel
 python3 firmware/sim/serve.py --grid 5x3                 # open http://127.0.0.1:8080
@@ -89,16 +89,16 @@ Click dots to toggle them, pick scenes and effects, and try `Coils/pulse` and
 ```bash
 cd firmware/esphome
 cp secrets.yaml.example secrets.yaml         # add Wi-Fi
-esphome run fliphex.yaml                     # ESP32-S3; USB the first time, then OTA
-esphome run fliphex_c6.yaml                  # or: ESP32-C6
+esphome run flipflaps.yaml                     # ESP32-S3; USB the first time, then OTA
+esphome run flipflaps_c6.yaml                  # or: ESP32-C6
 ```
 
 | file | for |
 |---|---|
-| `fliphex.yaml` / `fliphex_c6.yaml` | the wall on an ESP32-S3 / ESP32-C6: chip and pins only |
-| `fliphex_common.yaml` | everything else (scenes, Home Assistant entities, modules); edit this one. Module size, coils per pulse, pulse width, `coil_ohms` and `supply_amps` are substitutions a board file can override |
+| `flipflaps.yaml` / `flipflaps_c6.yaml` | the wall on an ESP32-S3 / ESP32-C6: chip and pins only |
+| `flipflaps_common.yaml` | everything else (scenes, Home Assistant entities, modules); edit this one. Module size, coils per pulse, pulse width, `coil_ohms` and `supply_amps` are substitutions a board file can override |
 | `rig_pixel.yaml` / `rig_pixel_c6.yaml` | the Stage 0 loose-coil rig (coils in a printed base, DRV8833) on an S3 / C6 |
-| `fliphex_block4x4.yaml` | the 4x4 board (Stage 1): `fliphex.yaml` with one 4x4 module, 4 coils per pulse, plus a supply-dip sensor on GPIO4 |
+| `flipflaps_block4x4.yaml` | the 4x4 board (Stage 1): `flipflaps.yaml` with one 4x4 module, 4 coils per pulse, plus a supply-dip sensor on GPIO4 |
 | `rig_common.yaml` | the Stage 0 loose-coil rig itself (now the flap rig, decision 42): pulse buttons (centre, neighbour, both at once) up to 60 ms, sweep (its first flip always goes away from the centre's last pulse), crosstalk test, 10-minute heat test at the boards' 1/31 duty with a stop button, a 2 s hold of the centre coil to read its current on the multimeter, and the supply monitor |
 
 On dual-core chips (the S3) the component pins the flip engine to core 1, so Wi-Fi and
@@ -111,7 +111,7 @@ Verification status, all against **ESPHome 2026.11.1**:
 
 - `esphome config` passes for all five configs (the wall on S3 and C6, the 4x4 board, and the Stage 0 loose-coil rig on S3 and C6).
 - `esphome compile --only-generate` produces `main.cpp` with every component file
-  copied into the build tree (rechecked for `rig_pixel.yaml` and `fliphex_block4x4.yaml`
+  copied into the build tree (rechecked for `rig_pixel.yaml` and `flipflaps_block4x4.yaml`
   after the latest changes).
 - The wall config builds and runs on ESPHome's host platform (the 4x4 layout, with
   Wi-Fi left out); its GPIO trace, decoded back into coils, shows no pulse before

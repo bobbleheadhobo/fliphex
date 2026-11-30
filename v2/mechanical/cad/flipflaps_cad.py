@@ -1,5 +1,5 @@
 """
-Fliphex v2 parametric CAD (CadQuery). Every number comes from v2/params.yaml.
+FlipFlaps parametric CAD (CadQuery). Every number comes from v2/params.yaml.
 
 Coordinates (display frame): x along a row (= rotor axle), y up, z toward the
 viewer. Rotor axles sit at z = 0. A module's cell (col i, row j) is centred at

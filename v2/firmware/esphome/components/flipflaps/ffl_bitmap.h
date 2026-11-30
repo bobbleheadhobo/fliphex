@@ -1,10 +1,10 @@
-// fliphex/bitmap.h - 1-bit image used for targets, physical state and masks.
+// flipflaps/bitmap.h - 1-bit image used for targets, physical state and masks.
 #pragma once
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
-namespace fliphex {
+namespace flipflaps {
 
 class Bitmap {
  public:
@@ -53,4 +53,4 @@ class Bitmap {
   std::vector<uint8_t> bits_;
 };
 
-}  // namespace fliphex
+}  // namespace flipflaps

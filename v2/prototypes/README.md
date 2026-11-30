@@ -10,10 +10,6 @@ Each one rests against something solid that its magnet pulls it onto:
 | ![flap](renders/flap_prototype.png) | ![seated rotor](renders/seated_rotor_prototype.png) |
 | A flap half the width of the cell turns over like a page and lies flat on the base either way. The uncovered half of the base is coloured, so the whole cell changes colour. One magnet, next to the hinge. | A deep rotor with two flat faces and round sides. Its axle sits in a short slot, so the rotor drops onto a flat face, like a pencil lying on a table. Two magnets, set off-centre so the coil's push turns it. |
 
-Colton's last Fliphex parts (`Rev3/Mechanical NX/dev_halfhex*`) were half-hexagon
-hinged flaps. The flap here is the same idea, square, with the magnet moved next to the
-hinge so a single coil reaches it in both states.
-
 Both are **demo size**, built for the parts already on the bench: **5 mm cube magnets**,
 the **relay coil** from the octagon demo, and **0.7 mm (21 AWG) copper wire**. They test
 the mechanics (does it flip, does it land and stay without rocking), not the real

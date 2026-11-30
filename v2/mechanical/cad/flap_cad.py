@@ -1,6 +1,6 @@
 """Real-size hinged flap (decisions 40-42), parametric from params.yaml `flap:`.
 
-Display frame as in fliphex_cad: x across a row, y up, z toward the viewer. Here
+Display frame as in flipflaps_cad: x across a row, y up, z toward the viewer. Here
 z = 0 is the top of the base the flaps lie on. Cell (i, j) is a square of side
 PITCH centred at ((i + 0.5) PITCH, (j + 0.5) PITCH). Its hinge runs up the cell's
 centre line at height ZA, on a rod carried by fins at the cell's top and bottom
@@ -17,7 +17,7 @@ import math
 
 import cadquery as cq
 
-import fliphex_cad as F
+import flipflaps_cad as F
 
 P, PX, COIL = F.P, F.PX, F.COIL
 FL = P["flap"]

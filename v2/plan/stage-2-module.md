@@ -36,7 +36,7 @@ From `mechanical/export/` (about 18 h on the P2S in total):
    minus, to GND).
 3. **Power up without rotors:** 5 V → 5 A fuse → J3 through the multimeter on its 10 A
    range: idle current < 20 mA. Connect the ESP32 to J1 IN (pin 1 unconnected while it
-   is on USB), flash `firmware/esphome/fliphex.yaml` with one module, and check the log:
+   is on USB), flash `firmware/esphome/flipflaps.yaml` with one module, and check the log:
    "Size: 16x16". Scene `checker`: a loose disc magnet held over a coil jumps when it
    fires (every coil fires every 3 s).
 4. **Frame:** place it on the front so the 9 bosses sit on the 9 board holes.

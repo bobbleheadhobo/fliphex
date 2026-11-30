@@ -1,9 +1,9 @@
-// fliphex/hal.h - the only hardware the engine touches.
+// flipflaps/hal.h - the only hardware the engine touches.
 #pragma once
 #include <cstddef>
 #include <cstdint>
 
-namespace fliphex {
+namespace flipflaps {
 
 // Shift-chain bus shared by all modules:
 //   DATA/CLK -> 74HC595 chain, LATCH -> all RCLK pins,
@@ -21,4 +21,4 @@ class DriveBus {
   virtual void set_pulse(bool on) = 0;
 };
 
-}  // namespace fliphex
+}  // namespace flipflaps

@@ -7,10 +7,10 @@
 #   Supply monitor at the module: VCC -- 100k --+-- 47k -- GND, midpoint to the ADC pin.
 #   No hardware pulse limiter here (the boards have one): a pulse ends when its script's
 #   busy-wait ends, so stay with the rig during the long tests.
-# Everything is a button/number in Home Assistant or the web page (http://fliphex-rig.local).
+# Everything is a button/number in Home Assistant or the web page (http://flipflaps-rig.local).
 esphome:
-  name: fliphex-rig
-  friendly_name: Fliphex loose-coil rig
+  name: flipflaps-rig
+  friendly_name: FlipFlaps loose-coil rig
 
 logger:
 api:

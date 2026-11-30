@@ -1,4 +1,4 @@
-// fliphex/engine.h - flips only the pixels that differ from the target, in a
+// flipflaps/engine.h - flips only the pixels that differ from the target, in a
 // chosen visual order, batching as many coils per pulse as the current
 // budget allows. Non-blocking: call tick() often (or from a timer task).
 #pragma once
@@ -6,13 +6,13 @@
 #include <string>
 #include <vector>
 
-#include "fhx_bitmap.h"
-#include "fhx_calibration.h"
-#include "fhx_encoder.h"
-#include "fhx_hal.h"
-#include "fhx_layout.h"
+#include "ffl_bitmap.h"
+#include "ffl_calibration.h"
+#include "ffl_encoder.h"
+#include "ffl_hal.h"
+#include "ffl_layout.h"
 
-namespace fliphex {
+namespace flipflaps {
 
 enum class FlipOrder : uint8_t {
   Fastest = 0,   // pack batches as tightly as possible
@@ -148,4 +148,4 @@ class Engine {
   std::vector<uint8_t> frame_;
 };
 
-}  // namespace fliphex
+}  // namespace flipflaps

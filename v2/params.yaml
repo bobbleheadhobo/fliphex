@@ -1,4 +1,4 @@
-# Fliphex v2 - the single source of design numbers (millimetres unless noted).
+# FlipFlaps - the single source of design numbers (millimetres unless noted).
 # CAD (mechanical/cad), PCB generator (electronics/gen) and docs read this file.
 # Prototype results should change NUMBERS here, not the models.
 # Status tags: [sim] from research/sim, [assumed] engineering guess,

@@ -1,4 +1,4 @@
-"""Draw the Fliphex module schematic sheets (SVG + PNG) with schemdraw.
+"""Draw the FlipFlaps module schematic sheets (SVG + PNG) with schemdraw.
 The PCB is generated from circuit.py; these drawings explain it."""
 import os
 import schemdraw
@@ -52,7 +52,7 @@ def matrix():
         d += elm.Label().at((0.6, -0.2)).label(
             "Turn pixel ON (white): COLc -> +V (P-FET), SETr -> GND (N-FET): current COL -> coil -> DS -> SET.\n"
             "Turn pixel OFF (black): RSTr -> +V (P-FET), COLc -> GND (N-FET): current RST -> DR -> coil -> COL.\n"
-            "Undriven lines float; the diodes block every path through more than one coil (checked in firmware fhx_electrical.cpp).",
+            "Undriven lines float; the diodes block every path through more than one coil (checked in firmware ffl_electrical.cpp).",
             loc="right", fontsize=10)
     save(d, "1_matrix")
 

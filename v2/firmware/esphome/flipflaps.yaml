@@ -1,11 +1,11 @@
-# Fliphex v2 - ESPHome config for an ESP32-S3 (DevKitC-1) driving the flip-dot wall.
+# FlipFlaps - ESPHome config for an ESP32-S3 (DevKitC-1) driving the flip-dot wall.
 # The S3 is the recommended controller (decision 24): the flip engine runs on its
-# own core, away from Wi-Fi. For an ESP32-C6 use fliphex_c6.yaml instead.
+# own core, away from Wi-Fi. For an ESP32-C6 use flipflaps_c6.yaml instead.
 # Wiring (ESP32-S3 -> module 0 header J1): see electronics/README.md.
-#   esphome run fliphex.yaml
+#   esphome run flipflaps.yaml
 substitutions:
-  name: fliphex
-  friendly: Fliphex
+  name: flipflaps
+  friendly: FlipFlaps
   # GPIO11/12 are the S3's general-purpose SPI MOSI/CLK pins (room for hardware SPI
   # later); none of these is a strapping, USB or flash/PSRAM pin.
   data_pin: GPIO11
@@ -21,4 +21,4 @@ esp32:
     type: esp-idf
 
 packages:
-  wall: !include fliphex_common.yaml
+  wall: !include flipflaps_common.yaml

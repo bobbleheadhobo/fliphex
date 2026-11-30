@@ -2077,7 +2077,7 @@ z
      <use xlink:href="#DejaVuSans-2f" transform="translate(4895.71875 0)"/>
      <use xlink:href="#DejaVuSans-11" transform="translate(4951.4375 0)"/>
     </g>
-    <!-- Undriven lines float; the diodes block every path through more than one coil (checked in firmware fhx_electrical.cpp). -->
+    <!-- Undriven lines float; the diodes block every path through more than one coil (checked in firmware ffl_electrical.cpp). -->
     <g transform="translate(0 361.100313) scale(0.1 -0.1)">
      <defs>
       <path id="DejaVuSans-38" d="M 556 4666 

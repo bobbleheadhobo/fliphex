@@ -82,7 +82,7 @@ discs, and test 1.5 is repeated with them.
    J1 IN (pins in the electronics README; **J1 pin 1 stays unconnected**, the ESP32 runs
    from its own USB cable). Optional supply monitor: 5 V -- 100 k --+-- 47 k -- GND,
    midpoint to GPIO4.
-5. Flash `firmware/esphome/fliphex_block4x4.yaml` with `coil_ohms` set to R1's value
+5. Flash `firmware/esphome/flipflaps_block4x4.yaml` with `coil_ohms` set to R1's value
    (`supply_amps` stays "5", the fuse), and check the log: "Size: 4x4". Scene
    `checker`: a loose disc magnet held over a coil should jump when the coil fires.
 6. **Frame and rotors:** set the frame on the front, bosses on the board's holes. Drop 4

@@ -1,11 +1,11 @@
-// fliphex/encoder.h - turn "these coils, this polarity" into chain bytes.
+// flipflaps/encoder.h - turn "these coils, this polarity" into chain bytes.
 #pragma once
 #include <cstdint>
 #include <vector>
 
-#include "fhx_layout.h"
+#include "ffl_layout.h"
 
-namespace fliphex {
+namespace flipflaps {
 
 // One pulse = one polarity for the whole chain. Within one module all active
 // coils must share a row (row lines carry the summed current; columns are
@@ -34,4 +34,4 @@ class FrameEncoder {
   const Layout& layout_;
 };
 
-}  // namespace fliphex
+}  // namespace flipflaps

@@ -1,11 +1,11 @@
-// fliphex/layout.h - how modules are wired in the shift chain and placed on
+// flipflaps/layout.h - how modules are wired in the shift chain and placed on
 // the wall. Adding a module = appending one ModulePlacement.
 #pragma once
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace fliphex {
+namespace flipflaps {
 
 // Electrical description of one module board type. Each module has R rows
 // and C columns of coils. Every line driver is one bit in the module's shift
@@ -22,17 +22,17 @@ struct ModuleType {
   uint16_t frame_bytes = 0;  // number of 74HC595s on the module
   std::vector<uint16_t> col_h, col_l, row_set, row_rst;
   // Bits whose switch is ON when the bit is 0 (P-FET gates driven directly by
-  // a 74HC595 output: COL_H and ROW_RST on the fliphex board). The encoder
+  // a 74HC595 output: COL_H and ROW_RST on the flipflaps board). The encoder
   // writes 1 to these bits for every switch that must stay off.
   std::vector<uint16_t> active_low;
   // electrical defaults for the coil (used by the power budget)
   float coil_ohms = 5.5f;
 };
 
-// The Fliphex board of any size (v2/electronics). The bit map must match the
+// The FlipFlaps board of any size (v2/electronics). The bit map must match the
 // PCB generator (electronics/gen/circuit.py: shift_bits()); tools/check_bitmap.py
 // checks it.
-ModuleType module_type_fliphex(uint8_t rows, uint8_t cols);
+ModuleType module_type_flipflaps(uint8_t rows, uint8_t cols);
 
 struct ModulePlacement {
   uint16_t type = 0;        // index into Layout::types
@@ -75,4 +75,4 @@ class Layout {
   std::vector<int32_t> lookup_;  // width*height -> packed module/row/col or -1
 };
 
-}  // namespace fliphex
+}  // namespace flipflaps

@@ -1,12 +1,12 @@
-// fliphex/calibration.h - pulse widths: global default x supply compensation
+// flipflaps/calibration.h - pulse widths: global default x supply compensation
 // x per-module trim x per-pixel trim (separately for SET and RESET).
 #pragma once
 #include <cstdint>
 #include <vector>
 
-#include "fhx_layout.h"
+#include "ffl_layout.h"
 
-namespace fliphex {
+namespace flipflaps {
 
 class Calibration {
  public:
@@ -36,4 +36,4 @@ class Calibration {
 
 uint16_t crc16(const uint8_t* d, size_t n);
 
-}  // namespace fliphex
+}  // namespace flipflaps

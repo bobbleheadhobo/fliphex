@@ -1,13 +1,13 @@
-#include "fhx_scenes.h"
+#include "ffl_scenes.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <deque>
 
-#include "fhx_canvas.h"
+#include "ffl_canvas.h"
 
-namespace fliphex {
+namespace flipflaps {
 
 namespace {
 
@@ -172,7 +172,7 @@ class Text : public Scene {
   }
 
  private:
-  std::string text_ = "FLIPHEX";
+  std::string text_ = "FLIPFLAPS";
   int offset_ = 0;
 };
 
@@ -371,4 +371,4 @@ void Player::update(uint32_t now_ms) {
   next_ = now_ms + std::max(wait, min_frame_ms);
 }
 
-}  // namespace fliphex
+}  // namespace flipflaps

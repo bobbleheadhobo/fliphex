@@ -1,10 +1,10 @@
-#include "fhx_layout.h"
+#include "ffl_layout.h"
 
 #include <algorithm>
 
-namespace fliphex {
+namespace flipflaps {
 
-ModuleType module_type_fliphex(uint8_t rows, uint8_t cols) {
+ModuleType module_type_flipflaps(uint8_t rows, uint8_t cols) {
   // Two driver groups (SET: COL_H + ROW_SET, RESET: COL_L + ROW_RST), each on
   // its own 74HC595s with a separate /OE. The registers are chained in board
   // order, SET/RESET (H/L) of a line group side by side. Small boards: row
@@ -14,7 +14,7 @@ ModuleType module_type_fliphex(uint8_t rows, uint8_t cols) {
   // 8k..8k+7; frame bit b -> register b/8 (0 = nearest DATA in), output Q(b%8).
   // MUST match electronics/gen/circuit.py shift_bits().
   ModuleType t;
-  t.name = "fliphex" + std::to_string(rows) + "x" + std::to_string(cols);
+  t.name = "flipflaps" + std::to_string(rows) + "x" + std::to_string(cols);
   t.rows = rows;
   t.cols = cols;
   const uint16_t cr = uint16_t((cols + 7) / 8), rr = uint16_t((rows + 7) / 8);
@@ -121,4 +121,4 @@ std::string Layout::validate() const {
   return "";
 }
 
-}  // namespace fliphex
+}  // namespace flipflaps

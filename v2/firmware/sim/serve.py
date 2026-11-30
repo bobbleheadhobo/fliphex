@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Browser simulator for the Fliphex firmware core.
+"""Browser simulator for the FlipFlaps firmware core.
 
     cmake -S .. -B ../build-rel -DCMAKE_BUILD_TYPE=Release && make -C ../build-rel flipsim
     python3 serve.py --grid 5x3      # then open http://localhost:8080
@@ -67,5 +67,5 @@ if __name__ == "__main__":
     threading.Thread(target=pump, args=(proc,), daemon=True).start()
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), H)
     srv.proc = proc
-    print(f"Fliphex simulator on http://127.0.0.1:{a.port}  (grid {a.grid})")
+    print(f"FlipFlaps simulator on http://127.0.0.1:{a.port}  (grid {a.grid})")
     srv.serve_forever()

@@ -1,8 +1,8 @@
-#include "fhx_canvas.h"
+#include "ffl_canvas.h"
 
 #include <cstdlib>
 
-namespace fliphex {
+namespace flipflaps {
 
 // Classic public-domain 5x7 ASCII font, columns left->right, bit0 = top.
 static const uint8_t kFont[95][5] = {
@@ -85,4 +85,4 @@ int Canvas::text(int x, int y, const std::string& s, bool on, int scale) {
   return cx - x;
 }
 
-}  // namespace fliphex
+}  // namespace flipflaps

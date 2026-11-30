@@ -5,8 +5,8 @@ from esphome.components import display
 from esphome.const import CONF_ID, CONF_LAMBDA, CONF_UPDATE_INTERVAL
 
 DEPENDENCIES = []
-fliphex_ns = cg.esphome_ns.namespace("fliphex_wall")
-FliphexDisplay = fliphex_ns.class_("FliphexDisplay", display.DisplayBuffer)
+flipflaps_ns = cg.esphome_ns.namespace("flipflaps_wall")
+FlipFlapsDisplay = flipflaps_ns.class_("FlipFlapsDisplay", display.DisplayBuffer)
 
 CONF_DATA_PIN = "data_pin"
 CONF_CLOCK_PIN = "clock_pin"
@@ -35,7 +35,7 @@ MODULE_SCHEMA = cv.Schema({
 })
 
 CONFIG_SCHEMA = display.FULL_DISPLAY_SCHEMA.extend({
-    cv.GenerateID(): cv.declare_id(FliphexDisplay),
+    cv.GenerateID(): cv.declare_id(FlipFlapsDisplay),
     cv.Required(CONF_DATA_PIN): pins.internal_gpio_output_pin_schema,
     cv.Required(CONF_CLOCK_PIN): pins.internal_gpio_output_pin_schema,
     cv.Required(CONF_LATCH_PIN): pins.internal_gpio_output_pin_schema,

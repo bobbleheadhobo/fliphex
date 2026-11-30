@@ -1,10 +1,12 @@
+import os as _os
+ROOT = _os.path.abspath(_os.path.join(_os.path.dirname(__file__), "..", "..", "..", ".."))
 """Hinged-flap torque model on top of v2/research/sim/magsim.py (read-only import).
 World frame (mm): base/plate top at z = 0, hinge along x through (0, 0, zh).
 Flap frame: hinge on the x axis, flap toward -y, white face +z. theta 0 = lying on
 the -y half; theta 180 = lying on the +y half. tau_theta > 0 drives theta up."""
 import sys, os
 os.environ.setdefault("OMP_NUM_THREADS", "4")
-sys.path.insert(0, "/home/user/fliphex/v2/research/sim")
+sys.path.insert(0, ROOT + "/research/sim")
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 from magpylib import func as mf
