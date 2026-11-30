@@ -42,7 +42,7 @@ PLATE = 40.0        # both cell plates are 40 x 40 and drop into the same stand
 PLATE_T = 3.0       # solid: the review found a relay core closer than ~2 mm under it holds the cube
                     # too hard to flip, so there is no recess to bring it closer
 INLAY = 1.0         # white top layer on the flap cell's uncovered half (thinner reads grey over black)
-UNDER = 25.0        # stand: plate underside this high above the table
+UNDER = 16.0        # stand: plate underside this high above the table (room to hold a cube under it)
 WHITE, BLACK = 1, 2  # filament slots, as in mechanical/
 
 
@@ -223,38 +223,37 @@ def check_rotor():
 
 
 # ---------------------------------------------------------------- test stand
-STAND_O = 46.0       # outside
-POCKET = PLATE + 0.5  # the plate drops in with 0.25 mm all round
-LEDGE_OPEN = 33.0    # the plate rests on a ledge around this opening
+POCKET = PLATE + 0.5      # the plate drops in with 0.25 mm all round
+LIP = 2.0                 # posts stand this far outside the plate
+STAND_O = POCKET + 2 * LIP
+POST = 6.0                # square corner posts: 4 mm under a plate corner, 2 mm outside it
+RING_W, RING_H = 3.0, 1.6  # the ring on the table that ties the posts together
 
 
 def stand():
-    """A square tube the plate drops into, its underside UNDER above the table. Each
-    side has a 30 x 16 mm doorway, so the relay and spacers go in underneath. The
-    ledge has a 45-degree chamfer below it so it prints without supports."""
-    top = UNDER + 2.5
-    t = box(-STAND_O / 2, STAND_O / 2, -STAND_O / 2, STAND_O / 2, 0, top)
-    t = t.cut(box(-POCKET / 2, POCKET / 2, -POCKET / 2, POCKET / 2, -1, top + 1))
-    w = (POCKET - LEDGE_OPEN) / 2
-    ledge = box(-POCKET / 2, POCKET / 2, -POCKET / 2, POCKET / 2, UNDER - 2 - w, UNDER)
-    cone = (cq.Workplane("XY").workplane(offset=UNDER - 2 - w - 0.01).rect(POCKET, POCKET)
-            .workplane(offset=w + 0.01).rect(LEDGE_OPEN, LEDGE_OPEN).loft())
-    ledge = ledge.cut(cone).cut(box(-LEDGE_OPEN / 2, LEDGE_OPEN / 2, -LEDGE_OPEN / 2, LEDGE_OPEN / 2, UNDER - 2.01, UNDER + 1))
-    t = t.union(ledge)
-    for ax in ("x", "y"):
-        door = box(-15, 15, -40, 40, 2.5, 18.5) if ax == "x" else box(-40, 40, -15, 15, 2.5, 18.5)
-        t = t.cut(door)
-    return t
+    """Four square corner posts on a thin ring. Each plate corner rests on a post, UNDER
+    above the table, and a 2.5 mm lip on the post's outer corner keeps the plate in
+    place. The sides and the middle are open: a hand with a cube fits underneath, and
+    with the stand on its side the relay reaches the plate's underside through the ring.
+    Nothing overhangs, so it prints upright with no supports."""
+    o = STAND_O / 2
+    t = box(-o, o, -o, o, 0, RING_H).cut(box(-o + RING_W, o - RING_W, -o + RING_W, o - RING_W, -1, RING_H + 1))
+    for sx in (1, -1):
+        for sy in (1, -1):
+            x0, x1 = sorted((sx * o, sx * (o - POST)))
+            y0, y1 = sorted((sy * o, sy * (o - POST)))
+            t = t.union(box(x0, x1, y0, y1, 0, UNDER + 2.5))
+    return t.cut(box(-POCKET / 2, POCKET / 2, -POCKET / 2, POCKET / 2, UNDER, UNDER + 3))
 
 
 def spacers():
-    """Stackable spacers for the relay (as in the octagon demo): the notches on an
-    edge give the thickness, 1 = 0.5 mm, 2 = 1, 3 = 2, 4 = 4."""
+    """Three spacers for setting the relay's gap in test 3: 1, 2 and 3 mm thick, with
+    that many notches on one edge. Together they make any gap from 1 to 6 mm."""
     out = []
-    for th, notches in ((0.5, 1), (1.0, 2), (2.0, 3), (4.0, 4), (4.0, 4)):
-        sp = box(-12, 12, -10, 10, 0, th)
-        for k in range(notches):
-            sp = sp.cut(box(-10 + k * 2.2, -9 + k * 2.2, -10.01, -9.2, -0.01, th + 0.01))
+    for th in (1.0, 2.0, 3.0):
+        sp = box(-8, 8, -7, 7, 0, th)
+        for k in range(int(th)):
+            sp = sp.cut(box(-6 + k * 2.2, -5 + k * 2.2, -7.01, -6.2, -0.01, th + 0.01))
         out.append((th, sp))
     return out
 
@@ -262,12 +261,13 @@ def spacers():
 def check_stand(cells):
     st = stand()
     assert st.val().isValid() and len(st.solids().vals()) == 1, "stand"
-    for c in cells:                                        # a cell drops into the pocket, on the ledge
+    for c in cells:                                        # a cell drops in, on the four posts
         assert overlap(st, c.translate((0, 0, UNDER + PLATE_T + 0.02))) < 1e-3, "cell doesn't fit the stand"
-        assert overlap(st, c.translate((0, 0, UNDER + PLATE_T - 0.2))) > 1e-2, "cell isn't held by the ledge"
-    relay = box(-9.5, 9.5, -8, 8, 3, 18)                  # an SRD relay passes through a doorway
-    for d in range(-40, 1, 4):
-        assert overlap(st, relay.translate((d, 0, 0))) < 1e-3, "the relay won't go in"
+        assert overlap(st, c.translate((0, 0, UNDER + PLATE_T - 0.2))) > 1e-2, "cell isn't held by the posts"
+    relay = box(-9.5, 9.5, -8, 8, -30, UNDER - 0.1)       # the relay reaches the plate through the ring
+    assert overlap(st, relay) < 1e-3 and overlap(st, relay.rotate((0, 0, 0), (0, 0, 1), 90)) < 1e-3, "relay"
+    hand = box(-30, 30, -12, 12, RING_H + 0.1, UNDER - 0.1)   # and a hand gets in from the side
+    assert overlap(st, hand) < 1e-3, "no room under the plate"
     return st
 
 
@@ -301,8 +301,8 @@ def export(fl, fcell, inlay, rot, rcell, st):
         obj("rotor_1", [("white", rw, WHITE), ("black", rb, BLACK)], (0, -14)),
         obj("rotor_2", [("white", rw, WHITE), ("black", rb, BLACK)], (0, 14))], title="rotors")
     write_3mf(os.path.join(OUT, "test_stand.3mf"),
-              [obj("test_stand", [("stand", st, BLACK)], (-28, 0))]
-              + [obj(f"spacer_{th:.1f}mm", [(f"spacer_{th:.1f}mm", sp, BLACK)], (32, -48 + k * 23))
+              [obj("test_stand", [("stand", st, BLACK)], (-16, 0))]
+              + [obj(f"spacer_{th:.0f}mm", [(f"spacer_{th:.0f}mm", sp, BLACK)], (24, -18 + k * 18))
                  for k, (th, sp) in enumerate(spacers())], title="test_stand")
 
 
@@ -327,7 +327,7 @@ def render(fl, fcell, inlay, rot, rcell, st):
             dict(stl=stl(flap_at(fw, th), f"fw{th}"), color="#f1efe7", pos=[0, 0, z0]),
             dict(stl=stl(flap_at(fb, th), f"fb{th}"), color="#1d1d1f", pos=[0, 0, z0]),
             dict(stl=stl(axle_f.translate((0, 0, ZA)), "faxle"), color="#c9773a", metal=0.5, pos=[0, 0, z0])]
-        _render(tmp, name, items, [60, 120, 95], [0, 0, 17])
+        _render(tmp, name, items, [60, 120, 95], [0, 0, UNDER])
     rw, rb = halves(rot)
     axle_r = xcyl(0.35, -LR / 2 - END_GAP - BOSS_H - WALL_T - 2, LR / 2 + END_GAP + BOSS_H + WALL_T + 2)
     items = common + [
@@ -335,7 +335,7 @@ def render(fl, fcell, inlay, rot, rcell, st):
         dict(stl=stl(rotor_at(rw, 0, F + 0.05), "rw"), color="#f1efe7", pos=[0, 0, z0]),
         dict(stl=stl(rotor_at(rb, 0, F + 0.05), "rb"), color="#1d1d1f", pos=[0, 0, z0]),
         dict(stl=stl(axle_r.translate((0, 0, F + 0.05)), "raxle"), color="#c9773a", metal=0.5, pos=[0, 0, z0])]
-    _render(tmp, "seated_rotor_prototype", items, [70, 120, 100], [0, 0, 19])
+    _render(tmp, "seated_rotor_prototype", items, [70, 120, 100], [0, 0, UNDER + 3])
 
 
 def _render(tmp, name, items, cam, target):
@@ -355,7 +355,7 @@ def main():
           f"axle drops {R - F:.1f} mm to sit down; cubes {E:.0f} mm off-centre, {wall:.2f} mm wall at the "
           f"tunnel corner; sits flat, can't turn without lifting, spins clear when lifted")
     st = check_stand([fcell.union(inlay), rcell])
-    print("stand: both cells drop in, the relay fits through a doorway")
+    print(f"stand: {vol(st) / 1000:.1f} cm3; both cells drop in; a hand fits under the plate, the relay reaches it")
     export(fl, fcell, inlay, rot, rcell, st)
     print("written to", OUT)
     if RENDER_TOO:

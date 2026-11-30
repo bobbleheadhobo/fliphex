@@ -58,7 +58,7 @@ supports, at **0.15 mm layers** for the flaps and rotors. The cells and the stan
 | `flap_cell.3mf` | the flap's cell: plate and two end walls | black, with a white top on the plate's right half |
 | `rotors.3mf` | 2 seated rotors (one spare) | white + black on the AMS: black below, white above |
 | `rotor_cell.3mf` | the rotor's cell: plate and two slotted end walls | black |
-| `test_stand.3mf` | the stand both cells drop into, and 5 spacers | any (black) |
+| `test_stand.3mf` | the stand both cells drop into (four corner posts on a ring), and 3 spacers: 1, 2 and 3 mm | any (black) |
 
 The moving parts and the cells are separate files on purpose: on one plate, the parts'
 white layers and the cells' black walls would need a filament swap on every layer.
@@ -111,7 +111,7 @@ here are 5.5 mm, its 2-notch slot. If the cube needs a bigger slot, change `FIT`
 Do the tests on both prototypes and note what each does.
 
 **1. A magnet in your hand.** Stand flat on the table. Hold the spare cube about 1 cm
-under the notch cross, through a doorway, and turn it over and back.
+under the notch cross, reaching in from the side, and turn it over and back.
 
 - Each turn of the cube should flip the dot.
 - Watch the landing: does it stay put, bounce once, or rock?
@@ -145,8 +145,8 @@ stand on its side.
    the end walls, not one of the plate's halves. Otherwise it pushes harder one way than
    the other.
 2. Put spacers between the relay's core and the plate's underside, under the notch
-   cross, to set the gap. Start with **6 mm** (a 4 and a 2), and hold or tape the relay
-   against them.
+   cross, to set the gap. Start with **6 mm** (all three spacers), and hold or tape the
+   relay against them. The relay reaches the plate through the stand's open bottom.
 3. Touch its wires to the 5 V supply through the fuse for **half a second**. Swap the
    wires and touch again.
 4. If nothing happens, take 1 mm out and try again, down to **2 mm**.
@@ -171,7 +171,7 @@ and the cubes than about the designs. Note the gap where each one worked best.
 - the rotor sits flat on either face, can't turn without lifting, has no second resting
   place on its corner facets, and spins clear at the top of its slot;
 - every cube slides in, and can't come back out past the end wall at any angle;
-- both cells fit the stand, and the relay fits through a doorway.
+- both cells sit on the stand's posts, and a hand or the relay reaches the plate's underside.
 
 Add `--render` to redraw `renders/`. The sizes are constants at the top of the file:
 
