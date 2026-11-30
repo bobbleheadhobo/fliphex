@@ -14,3 +14,4 @@ firmware/esphome/.esphome/
 firmware/esphome/secrets.yaml
 firmware/esphome/components/flipflaps/__pycache__/
 electronics/pcb/*/fab/gerbers/
+*.o
