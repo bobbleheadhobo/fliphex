@@ -21,6 +21,20 @@ coil or the real magnets. Whichever works best gets a real-size version for the 
 discs and the CD54 coil, and [Stage 0](../plan/stage-0-rig.md) is rewritten around it.
 Until then, don't order the Stage 0 parts.
 
+**What the design review found** ([details](../docs/reviews/README.md#prototype-review-2026-11-30)):
+
+- **The flap looks sound.** At real size it works with the coil a little farther back
+  than the rotor's (~1.5 mm under the base) and with 3x1 discs on the 470 µH coil, or 2x1
+  discs on 1 mH.
+- **The seated rotor has a deeper problem.** To leave its flat it has to be lifted, so
+  the coil must overpower the magnet's whole pull on the iron, not just turn it. At real
+  size that only works in a narrow band of coil gaps, about as wide as the coils' own
+  height tolerance. It's still worth printing to see how it moves and lands, but the
+  flap is the stronger candidate.
+- **The 5 mm cubes are far stronger than the real discs**, so the relay can only flip
+  these prototypes in a narrow band of distances (test 3), and only standing up as in a
+  wall. Closer is worse, not better.
+
 ## You need
 
 - 3 cube magnets for the prototypes (1 for the flap, 2 for the rotor), plus a spare to
@@ -28,20 +42,26 @@ Until then, don't order the Stage 0 parts.
 - 2 pieces of the copper wire, 40 mm each
 - the relay with its armature removed, your 5 V supply with the fuse, and two wires (as
   in the octagon demo)
-- a steel washer or a screw with a flat head (any steel, ~6-12 mm), and a bit of tape
+- a steel washer or a screw with a flat head (any steel, ~6-12 mm), and some tape
 - a toothpick and a marker
 
 ## Print
 
-All three files are in `export/`. Use the rotor-half settings from
+All five files are in `export/`. Use the rotor-half settings from
 [mechanical/README.md](../mechanical/README.md#printing-on-the-p2s): textured PEI and no
-supports, at **0.15 mm layers** for the flap and rotor files. The stand prints at 0.20 mm.
+supports, at **0.15 mm layers** for the flaps and rotors. The cells and the stand print at
+0.20 mm.
 
 | file | what's in it | filament |
 |---|---|---|
-| `flap_prototype.3mf` | the flap cell (plate + two end walls) and 2 flaps (one spare) | white + black on the AMS: each flap is black below, white above; the plate's right half has a white top |
-| `seated_rotor_prototype.3mf` | the rotor cell and 2 rotors (one spare) | white + black on the AMS: each rotor is black below, white above |
-| `test_stand.3mf` | the stand both cells drop into, and 5 spacers for the relay | any (black) |
+| `flaps.3mf` | 2 flaps (one spare) | white + black on the AMS: black below, white above |
+| `flap_cell.3mf` | the flap's cell: plate and two end walls | black, with a white top on the plate's right half |
+| `rotors.3mf` | 2 seated rotors (one spare) | white + black on the AMS: black below, white above |
+| `rotor_cell.3mf` | the rotor's cell: plate and two slotted end walls | black |
+| `test_stand.3mf` | the stand both cells drop into, and 5 spacers | any (black) |
+
+The moving parts and the cells are separate files on purpose: on one plate, the parts'
+white layers and the cells' black walls would need a filament swap on every layer.
 
 The two-colour parts are named `white` and `black` and set to filament 1 and filament 2.
 If Bambu Studio loads them all in one colour, set each part named `white` to your white
@@ -57,13 +77,13 @@ here are 5.5 mm, its 2-notch slot. If the cube needs a bigger slot, change `FIT`
 **The flap**
 
 1. Find the cube's poles: the faces that snap flat onto another cube.
-2. One end face of the flap has a square hole. Slide the cube in with a toothpick, pole
-   faces toward the flap's white and black faces (either way up), until it stops in the
-   middle.
-3. Set the flap between the end walls, its square hole against a wall: the wall keeps the
-   cube in.
-4. Push a wire through the wall, the flap's hinge edge, and the other wall. Bend both
-   ends down so it can't slide out.
+2. One end face of the flap has a square hole. Push the cube in with a toothpick, pole
+   faces toward the flap's white and black faces (either way up), until it stops about
+   5 mm in.
+3. Set the flap between the end walls, its square hole against a wall. The wall keeps
+   the cube in.
+4. Push a wire through the wall, the flap's hinge edge and the other wall. Bend both ends
+   down so it can't slide out.
 5. Flick the flap over and back: it should swing freely and lie flat on either half.
 
 **The rotor**
@@ -74,13 +94,17 @@ here are 5.5 mm, its 2-notch slot. If the cube needs a bigger slot, change `FIT`
    black face) and one high (under the white face).
 3. Slide a cube into each hole with a toothpick until it stops in the middle. Keep the
    arrow on the face toward you, pointing **up, to the white face**, both times. The
-   arrows must point the same way: that makes the two cubes one compass needle.
-4. Set the rotor between the end walls, push a wire through one wall's slot, the rotor,
+   second cube should pull itself in toward the first one. If it pushes back out, it's
+   the wrong way round.
+4. Set the rotor between the end walls, push a wire through one wall's slot, the rotor
    and the other slot, and bend both ends down.
 5. It should sit flat on either face and only turn if you lift it a little first.
 
-**Both:** drop the cell into the top of the stand. The notches in the plate's edges mark
-where the coil goes: under the point where lines between opposite notches cross.
+**Both:**
+- Drop the cell into the top of the stand.
+- The notches in the plate's edges mark where the coil goes: under the point where lines
+  between opposite notches cross. On the flap that's under the cube, near one end wall.
+- Before you turn the stand on its side, tape the plate to the stand on two sides.
 
 ## Test
 
@@ -91,46 +115,69 @@ under the notch cross, through a doorway, and turn it over and back.
 
 - Each turn of the cube should flip the dot.
 - Watch the landing: does it stay put, bounce once, or rock?
-- The rotor: does it lift, turn and sit down on its other face? Or does it stop short on
-  its round side (too much friction), or roll past its flat?
+- On the rotor: does it lift, turn and sit down on its other face? Or does it stop short
+  on its round side (too much friction), or roll past its flat?
+- This test has no iron under the dot, so it only shows the motion. Tests 2 and 3 show
+  whether the dot can be held and still be flipped.
 
-**2. The latch, in the wall position.** Tape the steel washer or screw head into the
-recess under the plate, under the notch cross. The steel stands in for the coil's iron
-core. Turn the stand on its side the way a wall would hold the dot:
+**2. Landing on a latch, in the wall position.** Tape the steel washer or screw head to
+the underside of the plate, under the notch cross. The steel stands in for the coil's
+iron core. Turn the stand on its side the way a wall would hold the dot:
 
 - flap: end walls at the top and bottom (hinge upright)
 - rotor: end walls left and right (axle level), white face toward you
 
-Flip the dot with a toothpick each way. It should snap onto its face and stay there, and
-a light tap shouldn't move it. Compare how firmly the two hold. Remove the steel after.
+With a toothpick, push the dot just past halfway and let go. It should finish the turn
+on its own, snap onto its face and stay there without rocking.
 
-**3. The relay as the coil.** As in the [octagon demo](../demo_cube/README.md#test-2-the-relay-as-the-coil):
-the relay under the notch cross on the spacers, its core as close to the plate's
-underside as you can get it (it can rise into the recess). Touch its wires to the 5 V
-supply through the fuse for half a second: the dot flips. Swap the wires: it flips back.
-Try it flat, then on its side, holding the relay against the plate. The relay's core is
-iron, so it also holds the dot between pulses, like the steel in test 2.
+- On the rotor, watch whether it finishes the turn or stops on its round side: that's
+  the friction question.
+- The steel holds far harder than a real coil could flip, so this test is about the
+  landing, not the holding.
 
-- Nothing happens: add a spacer to bring the core closer.
-- The dot flips but jumps back, or won't flip back: note it; that's the useful part.
+Remove the steel afterwards.
 
-**What to tell me** for each design: does it flip both ways, how does it land (stays,
-one bounce, rocks), any stalls or rubbing, how firmly it holds in test 2, and how many
-spacers the relay needed.
+**3. The relay as the coil (wall position only).** Lying flat on the table, gravity
+holds both dots down harder than the relay can push, so this test only works with the
+stand on its side.
+
+1. Turn the relay so its L-shaped metal bracket (up the side of the coil) faces one of
+   the end walls, not one of the plate's halves. Otherwise it pushes harder one way than
+   the other.
+2. Put spacers between the relay's core and the plate's underside, under the notch
+   cross, to set the gap. Start with **6 mm** (a 4 and a 2), and hold or tape the relay
+   against them.
+3. Touch its wires to the 5 V supply through the fuse for **half a second**. Swap the
+   wires and touch again.
+4. If nothing happens, take 1 mm out and try again, down to **2 mm**.
+
+Closer isn't better. The iron core also holds the cube, and that hold grows faster than
+the coil's push, so below ~2 mm the dot just stays put. The relay is a long shot with
+cubes this strong. If it flips neither dot at any gap, that says more about the relay
+and the cubes than about the designs. Note the gap where each one worked best.
+
+**What to tell me** for each design:
+- does it flip both ways;
+- how it lands: stays, bounces once, or rocks;
+- any stalls or rubbing;
+- test 2: does it finish the turn on its own;
+- test 3: did the relay flip it, and at what gap.
 
 ## Rebuild
 
 `python3 prototypes/build_prototypes.py` (from `v2/`) regenerates `export/` and checks:
 
 - the flap swings from one half to the other without touching the cell;
-- the rotor sits flat on either face, can't turn without lifting, and spins clear at
-  the top of its slot;
+- the rotor sits flat on either face, can't turn without lifting, has no second resting
+  place on its corner facets, and spins clear at the top of its slot;
 - every cube slides in, and can't come back out past the end wall at any angle;
 - both cells fit the stand, and the relay fits through a doorway.
 
 Add `--render` to redraw `renders/`. The sizes are constants at the top of the file:
 
-- flap: 6.7 mm thick, 12 mm from hinge to edge, 22 mm long, the cube centre 4.6 mm from
-  the hinge
-- rotor: 20 mm round, flats 10.5 mm wide and 17 mm apart, 20 mm long; the axle drops
-  1.5 mm as a flat sits down; cubes 2 mm off-centre
+- **Flap:** 6.7 mm thick, 12 mm from hinge to edge, 22 mm long. The cube centre is
+  4.6 mm from the hinge and 8.2 mm from the middle along it.
+- **Rotor:** 20 mm round, flats 10.5 mm wide and 17 mm apart, 20 mm long. The axle drops
+  1.5 mm as a flat sits down, and the cubes sit 2 mm off-centre.
+- **Both:** the end walls have 0.4 mm thrust bosses around the axle, so a dot resting on
+  its end wall rubs only near the axle, not on its whole end face.
