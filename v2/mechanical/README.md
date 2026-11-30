@@ -12,6 +12,39 @@ face, front at left) sits at its 10° rest angle, with a 3x1 mm disc magnet in a
 pocket at each face (a slide-in tunnel in the two-piece rotor). The CD54 coil stands on the PCB 0.6 mm behind the rotor's swept
 circle. The dark column wall carries the axle and the stop boss.*
 
+## The hinged flap (Stage 0, decision 42)
+
+The pixel is now a hinged flap. `cad/flap_cad.py` draws it from the `flap:` section of
+`params.yaml`, and `cd cad && python3 build_flap.py` checks it and exports its Stage 0
+parts (add `--render` for the pictures). The octagon rotor below stays until Stage 0
+confirms the flap.
+
+![a section through one row of the flap test block](renders/flap_section.png)
+
+- **Flap:** 7 mm from the hinge axis to the free edge, 12.8 mm long and 2.6 mm thick,
+  white on one side and black on the other.
+  - The hinge edge is a round knuckle on a 1.0 mm brass rod, 1.35 mm above the base.
+  - One disc magnet lies flat in a slot that opens at the hinge edge. It slides in past
+    the bore, and the rod then keeps it in. Its centre sits 2.2 mm from the hinge (3x1
+    disc) or 1.7 mm (2x1).
+- **Cell:** 15 mm square. The base's left half is black and its right half has a white
+  top layer, so the whole cell turns white or black.
+  - Fins at each cell's top and bottom edge carry the rod, with a 0.2 mm thrust boss on
+    each face so a flap's end rubs only near the rod.
+  - The coil stands under the hinge, 1.6 mm below the base top, under the disc in both
+    states.
+- **Checks** (`build_flap.py`):
+  - each disc slides in, and the rod keeps it there;
+  - the flap swings over without touching the base, the fins or its neighbours;
+  - CD54s at both ends of their ±0.35 mm height tolerance fit.
+
+| file | what | print |
+|---|---|---|
+| `flap_plate_3x1.3mf`, `flap_plate_2x1.3mf` | 12 flaps each, for 3x1 or 2x1 discs | white + black on the AMS, 0.15 mm layers, textured PEI, black face down |
+| `flap_block_3x3.3mf` | the test block: base plate, fins, coil pockets underneath | black + a white top layer, 0.20 mm, plate-down |
+| `flap_coil_base_3x3.3mf` | loose coils on shims in collars, with a rim the block screws onto (M3 x 8 from the top) | any, 0.20 mm |
+| `flap_shims.3mf` | 9 each of 0.6, 1.0, 1.4 mm, 4 each of 0.8, 1.2 mm | any |
+
 ## The parts
 
 `python3 cad/build.py` writes what a build needs (27 files). `--extras` adds the

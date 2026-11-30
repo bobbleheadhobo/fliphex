@@ -45,6 +45,21 @@ pixel:
                          #   trial, decision 34: each half reaches round the axle at both ends, so the axle holds
                          #   them; the pins only line them up). Stage 0 test 0.4 prints both
 
+flap:                    # the hinged flap (decisions 40-42): square cells, hinge upright in the wall (along y).
+                         # Rod, bore and slot clearances come from pixel: axle_d, axle_clear_rotor (flap bore),
+                         # axle_clear_wall (fin hole), magnet_fit and tunnel_clear (disc slot)
+  pitch: 15.0            # cell size, both ways
+  thickness: 2.6         # 0.6 skins over a 1.4 mm disc slot; the hinge edge is a round knuckle   [review sim]
+  reach: 7.0             # hinge axis to the free edge (neighbouring flaps clear by 0.76 mm mid-swing)
+  fin_t: 1.2             # rod supports on the hinge line between cells
+  fin_gap: 0.3           # flap end to thrust boss
+  boss_d: 1.8            # thrust boss round the rod on each fin face: the flap's end rubs inside r 0.9
+  boss_h: 0.2
+  disc_play: 0.2         # disc edge to rod: the rod keeps the disc in its slot
+  disc: "3x1"            # "3x1" (with the 470 uH coil) or "2x1" (with 1 mH): Stage 0 tests both
+  base_skin: 0.8         # base over each coil
+  inlay: 0.8             # white top layer on the white half of each cell (thinner reads grey over black)
+  coil_gap: 1.6          # base top to coil top: closer, the latch outgrows the push   [review sim 1.2-1.6; measure]
 coil:
   part: "CD54-102M (1 mH, 5.5 ohm, unshielded SMD drum)"   # LCSC C2826674 [part, re-check]
   body_x: 5.8
