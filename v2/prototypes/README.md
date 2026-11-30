@@ -40,7 +40,7 @@ Until then, don't order the Stage 0 parts.
 - 3 cube magnets for the prototypes (1 for the flap, 2 for the rotor), plus a spare to
   test with
 - 2 pieces of the copper wire, 40 mm each
-- the relay with its armature removed, your 5 V supply with the fuse, and two wires (as
+- the relay with its armature and contacts removed (see test 3), your 5 V supply with the fuse, and two wires (as
   in the octagon demo)
 - a steel washer or a screw with a flat head (any steel, ~6-12 mm), and some tape
 - a toothpick and a marker
@@ -141,12 +141,17 @@ Remove the steel afterwards.
 holds both dots down harder than the relay can push, so this test only works with the
 stand on its side.
 
-1. Turn the relay so its L-shaped metal bracket (up the side of the coil) faces one of
-   the end walls, not one of the plate's halves. Otherwise it pushes harder one way than
-   the other.
-2. Put spacers between the relay's core and the plate's underside, under the notch
-   cross, to set the gap. Start with **6 mm** (all three spacers), and hold or tape the
-   relay against them. The relay reaches the plate through the stand's open bottom.
+1. **Find the magnetic end.** In this relay the coil lies on its side, so the iron
+   core's round end is at the **end** of the coil, the end with the switch contacts, not
+   on top. Pull the leftover hinged plate (the armature) and the contact springs off
+   that end with pliers until the core's end is bare. Keep the two coil pins and the
+   thin wires to them. Check it: with 5 V on, the bare end should grab a paperclip.
+2. With the stand on its side, stand the relay upright on its pins, its bare core end
+   facing the plate's underside under the notch cross. Turn it so its top (where the
+   metal bracket runs) points at one of the end walls, not at one of the plate's halves;
+   otherwise it pushes harder one way than the other. Put spacers between the core end
+   and the plate to set the gap. Start with **6 mm** (all three spacers), and hold or
+   tape the relay against them.
 3. Touch its wires to the 5 V supply through the fuse for **half a second**. Swap the
    wires and touch again.
 4. If nothing happens, take 1 mm out and try again, down to **2 mm**.

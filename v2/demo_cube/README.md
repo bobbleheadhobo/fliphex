@@ -67,8 +67,11 @@ off the wire.
 
 1. Multimeter Ω on the relay's pins: the two that read ~70 Ω are the coil (at 5 V,
    ~70 mA, safe to touch).
-2. Bend away or remove the hinged plate on top of the coil (the armature), so the round
-   end of the iron core points up.
+2. In this relay the coil lies on its side: the iron core's round end is at the **end**
+   of the coil with the switch contacts, not on top. Pull the hinged plate (the
+   armature) and the contact springs off that end until the core's end is bare, and
+   stand the relay on its other end so the bare core end points up. With 5 V on, it
+   should grab a paperclip.
 3. Stand the relay on spacers with the core under the cross, about 4 mm below the
    rotor (the rotor's lowest point is 28.6 mm above the table).
 4. Touch the coil's two wires to your 5 V supply, through the fuse, for half a second:
