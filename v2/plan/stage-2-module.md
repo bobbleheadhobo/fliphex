@@ -1,5 +1,8 @@
 # Stage 2: the first 16x16 module (about $190, with a spare board)
 
+> **Written for the octagon rotor.** The pixel is now a hinged flap ([decision 42](../docs/decision-log.md));
+> this page will be updated with [Stage 0](stage-0-rig.md)'s results before anything here is ordered.
+
 One full module: 256 dots on a 240 mm board, a printed frame and 256 rotors. It's the
 building block of the wall and works on its own.
 

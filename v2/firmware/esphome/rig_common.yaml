@@ -1,5 +1,5 @@
-# Stage 0 loose-coil rig: first pixels on the 3x3 test block, no PCB. Shared by every
-# controller; run rig_pixel.yaml (ESP32-S3) or rig_pixel_c6.yaml (ESP32-C6).
+# Stage 0 loose-coil rig: the first real-size flaps on the 3x3 test block, no PCB (decision 42).
+# Shared by every controller; run rig_pixel.yaml (ESP32-S3) or rig_pixel_c6.yaml (ESP32-C6).
 #   ESP32 -> DRV8833 module -> centre coil (channel A) + one neighbour coil (B)
 #   DRV8833 module: VCC (= VM, the coil supply) to the 5 V supply, NEVER to the ESP32.
 #   Only EEP (nSLEEP, the enable pin) goes to the ESP32's 3.3 V, and only if the module
@@ -60,9 +60,9 @@ number:
     name: Pulse width
     unit_of_measurement: ms
     min_value: 1
-    max_value: 40
+    max_value: 60          # the hard flip with 2x1 discs on 1 mH may need ~50 ms (review, decision 41)
     step: 1
-    initial_value: 16
+    initial_value: 24
     optimistic: true
     restore_value: true
   - platform: template
@@ -85,7 +85,7 @@ script:
           if (ch == 0 || ch == 2) on.push_back(dir ? (output::BinaryOutput *) id(ain1) : (output::BinaryOutput *) id(ain2));
           if (ch == 1 || ch == 2) on.push_back(dir ? (output::BinaryOutput *) id(bin1) : (output::BinaryOutput *) id(bin2));
           if (ch == 0 || ch == 2) id(centre_white) = dir;
-          if (ms > 40) ms = 40;                     // never cook a coil
+          if (ms > 60) ms = 60;                     // never cook a coil
           float vm = 99;
           for (auto *o : on) o->turn_on();
           const uint32_t t0 = micros();
@@ -122,16 +122,16 @@ script:
                 id(pulse).execute(1, (k++) % 2 == 0, id(pulse_ms).state);
             - delay: 300ms
 
-  # heating (test R11): 1200 centre flips at 2 per second (10 min), then read R again.
-  # 2 per second is the most the board firmware lets one dot flip (its coil rests ~30 pulse widths).
+  # heating (test R11): 10 min of centre flips at the most the board firmware allows one coil
+  # (a pulse, then 30 pulse widths of rest: 1/31 duty), then read R again.
   - id: heat
     mode: single
     then:
       - repeat:
-          count: 1200
+          count: !lambda 'return (int) (600000.0f / (31.0f * id(pulse_ms).state));'
           then:
             - lambda: id(pulse).execute(0, !id(centre_white), id(pulse_ms).state);
-            - delay: !lambda 'return (uint32_t) std::max(50.0f, 500.0f - id(pulse_ms).state);'
+            - delay: !lambda 'return (uint32_t) (30.0f * id(pulse_ms).state);'
   # current check: hold the centre coil on for 2 s, so the multimeter (10 A range, in the
   # 5 V lead) can settle on the coil's current. Once per coil, not repeatedly
   - id: hold_centre

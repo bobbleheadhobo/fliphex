@@ -13,11 +13,12 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 | ![pixel section](mechanical/renders/pixel_section.png) | ![module](mechanical/renders/module_iso.png) |
 | **One pixel:** a two-colour octagonal rotor with a 3x1 mm disc magnet in each face, flipped by a $0.03 SMD drum inductor standing on the PCB behind it | **One module:** 256 rotors in a printed egg-crate frame on a factory-assembled coil board |
 
-> **The pixel is being re-chosen ([decision 40](docs/decision-log.md)).** The demo showed the
-> octagon rotor rocks after every flip, with no physical on/off state. Two replacements,
-> a hinged flap and a seated rotor, are ready to print and test in
-> [prototypes/](prototypes/README.md). Don't order the Stage 0 parts until one is picked;
-> the rotor pages below describe the octagon.
+> **The pixel is now a hinged flap ([decisions 40-42](docs/decision-log.md)).** The demo showed
+> the octagon rotor rocks after every flip, with no physical on/off state. A flap, half a
+> cell wide, turns over like a page and lies flat on a two-colour base either way; its
+> demo-size [prototype](prototypes/README.md) passed the hand test. [Stage 0](plan/stage-0-rig.md)
+> now tests it at real size. The pictures above and the pages for Stages 1-3 still show
+> the octagon rotor; they follow once Stage 0 confirms the flap.
 
 > **Status: designed and simulated, not yet built.** Simulations, CAD, PCB, firmware
 > tests and the config checks are done. No hardware exists. Every number that only a
@@ -27,14 +28,15 @@ including estimated tariffs, versus ~€1.1 for commercial panels.
 
 ## Start here
 
-**Now:** print and test the two [prototypes](prototypes/README.md) (parts on hand, no order).
+**Now:** [Stage 0](plan/stage-0-rig.md), the real-size flap rig. (The seated-rotor
+[prototype](prototypes/README.md) can still be tried for comparison.)
 
 The [roadmap](plan/roadmap.md) is one screen; each stage has one page with what to
 buy, print, assemble and test, in build order:
 
-0. **[Stage 0, the loose-coil rig](plan/stage-0-rig.md) (~$40):** loose coils in three
-   values on a printed 3x3 block. Shows whether the rotor flips and picks the coil,
-   gap, magnet and axle before any board is bought.
+0. **[Stage 0, the flap rig](plan/stage-0-rig.md) (~$40):** nine real-size flaps on a
+   printed 3x3 block over loose coils. Shows whether the flap flips and picks the coil
+   and magnet pair, gap and rod before any board is bought.
 1. **[Stage 1, the 4x4 board](plan/stage-1-board.md) (~$60-75):** a factory-assembled
    16-dot board with the chosen coil: the circuit, the array and the firmware.
 2. **[Stage 2, the first module](plan/stage-2-module.md) (~$190 with a spare board):** 256 dots, the wall's

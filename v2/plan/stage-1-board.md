@@ -1,5 +1,8 @@
 # Stage 1: the 4x4 board (about $60-75)
 
+> **Written for the octagon rotor.** The pixel is now a hinged flap ([decision 42](../docs/decision-log.md));
+> this page will be updated with [Stage 0](stage-0-rig.md)'s results before anything here is ordered.
+
 Sixteen dots on a small factory-assembled board: the same circuit as the 16x16
 module, with the coil Stage 0 picked. It tests what the rig couldn't: the MOSFET
 drivers, the diodes, the shift-register chain, the pulse limiter, several coils per

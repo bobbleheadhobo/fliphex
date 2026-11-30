@@ -1,5 +1,8 @@
 # Stage 3: the wall (about $63-69 per module)
 
+> **Written for the octagon rotor.** The pixel is now a hinged flap ([decision 42](../docs/decision-log.md));
+> this page will be updated with [Stage 0](stage-0-rig.md)'s results before anything here is ordered.
+
 Fourteen more modules, built like the first, ordered in batches of five, joined edge
 to edge into a 5 x 3 wall (1.20 x 0.72 m, 80 x 48 dots) and hung on a French cleat.
 

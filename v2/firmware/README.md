@@ -99,7 +99,7 @@ esphome run fliphex_c6.yaml                  # or: ESP32-C6
 | `fliphex_common.yaml` | everything else (scenes, Home Assistant entities, modules); edit this one. Module size, coils per pulse, pulse width, `coil_ohms` and `supply_amps` are substitutions a board file can override |
 | `rig_pixel.yaml` / `rig_pixel_c6.yaml` | the Stage 0 loose-coil rig (coils in a printed base, DRV8833) on an S3 / C6 |
 | `fliphex_block4x4.yaml` | the 4x4 board (Stage 1): `fliphex.yaml` with one 4x4 module, 4 coils per pulse, plus a supply-dip sensor on GPIO4 |
-| `rig_common.yaml` | the Stage 0 loose-coil rig itself: pulse buttons (centre, neighbour, both at once), sweep (its first flip always goes away from the centre's last pulse), crosstalk test, 10-minute heat test with a stop button, a 2 s hold of the centre coil to read its current on the multimeter, and the supply monitor |
+| `rig_common.yaml` | the Stage 0 loose-coil rig itself (now the flap rig, decision 42): pulse buttons (centre, neighbour, both at once) up to 60 ms, sweep (its first flip always goes away from the centre's last pulse), crosstalk test, 10-minute heat test at the boards' 1/31 duty with a stop button, a 2 s hold of the centre coil to read its current on the multimeter, and the supply monitor |
 
 On dual-core chips (the S3) the component pins the flip engine to core 1, so Wi-Fi and
 the network stack on core 0 never delay a pulse edge. On the single-core C6 it shares
